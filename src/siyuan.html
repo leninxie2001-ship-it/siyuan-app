@@ -1270,7 +1270,7 @@ function viewHome() {
   const monSum = S.payments.filter(p => (p.date || "").startsWith(mon) && (!S.loc || payLocId(p) === S.loc)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const oweN = S.students.filter(s => inLoc(s) && owe(s.id)).length;
   const todays = CL().filter(c => c.date === t && (!S.loc || c.locationId === S.loc)).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
-  return `${rqPanel()}${noPay() ? "" : bakBanner() + locDuePanel()}${hyDuePanel()}
+  return `${rqPanel()}${tmpPanel()}${noPay() ? "" : bakBanner() + locDuePanel()}${hyDuePanel()}
   <div class="tiles">
     <div class="tile"><b>${active}</b><span>${L("上课中的学生")}</span></div>
     <div class="tile"><b>${waiting}</b><span>${L("待排课")}</span></div>
@@ -1394,7 +1394,7 @@ function courseView(k) {
   const sids = k.studentIds || [], loc = locOf(k.locationId), canEdit = !isTch() || k.createdBy === S.acct?.id;
   const stat = sid => { const o = { p: 0, l: 0, a: 0, x: 0, n: 0, hw: [] }; for (const c of past) { const m = attOf(c.id)?.marks?.[sid]; if (!m?.st) continue; o[m.st]++; o.n++; const a = attOf(c.id); if (m.hw != null && a?.hwTotal) o.hw.push(m.hw / a.hwTotal * 100); } return o; };
   const pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : "—";
-  const stRows = sids.map(id => { const s = stu(id), o = stat(id); return `<tr><td class="nm"><span data-open="${id}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"><b>${esc(s ? sname(s) : id)}</b></span></td><td>${o.p}</td><td>${o.l}</td><td>${o.a}</td><td>${o.x}</td><td><b>${pct(o.p + o.l, o.n)}</b></td><td>${o.hw.length ? Math.round(o.hw.reduce((a, b) => a + b, 0) / o.hw.length) : "—"}</td></tr>`; }).join("");
+  const stRows = sids.map(id => { const s = stu(id), o = stat(id); return `<tr><td class="nm"><span data-open="${id}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"><b>${esc(s ? sname(s) : id)}</b></span>${k.tmp?.[id] ? ` <span class="pill st-试听" title="${esc(L("{0} 临时加的", `${k.tmp[id].by || ""} ${k.tmp[id].date || ""}`))}">${L("临时")}</span>${tmpBtns("k", k.id, id)}` : ""}</td><td>${o.p}</td><td>${o.l}</td><td>${o.a}</td><td>${o.x}</td><td><b>${pct(o.p + o.l, o.n)}</b></td><td>${o.hw.length ? Math.round(o.hw.reduce((a, b) => a + b, 0) / o.hw.length) : "—"}</td></tr>`; }).join("");
   const stLab = Object.fromEntries(ATT_ST);
   const sessHtml = c => { const a = attOf(c.id), mk = a?.marks || {};
     return `<div class="ksess"><div class="row" style="gap:4px 8px"><b>${esc(c.date)} ${esc(wd(c.date))}</b> <span class="muted">${esc(c.start || "")}–${esc(c.end || "")} · ${esc(tLabel(c))}</span> ${attPill(c)} <span class="muted" style="font-size:12.5px">${esc(attCount(c))}</span></div>
@@ -4400,7 +4400,7 @@ function attForm(c) {
     ${id ? `<a href="${blobUrl(id)}" target="_blank" rel="noopener" data-lb="${id}" data-lbcap="${esc(L(lab))}"><img src="${blobUrl(id)}" alt="${esc(L(lab))}"></a><span class="muted" style="font-size:12px">${esc(L("上传于 {0}", fmtTime(ph[k + "At"])))}</span>` : `<div class="attph0">${L(k === "photoStart" ? "上课开始时拍一张全班照片" : "下课时再拍一张")}${future ? "" : `<small class="phpaste">${L("也可以点这里，按 Ctrl+V 粘贴截图")}</small>`}</div>`}
     <label class="btn small ${id ? "" : "primary"}" ${future ? 'aria-disabled="true"' : ""}>${L(id ? "换一张" : "拍照 / 选照片")}<input type="file" accept="image/*" data-ph="${k}" hidden ${future ? "disabled" : ""}></label></div>`; };
   const row = id => { const s = stu(id), m = a0.marks?.[id] || {}; return `<div class="attstu" data-sid="${id}">
-    <span class="row" style="gap:8px;flex-wrap:nowrap;min-width:0">${avatar(s)}<b style="overflow:hidden;text-overflow:ellipsis">${esc(sname(s))}</b>${guests.has(id) ? `<span class="pill st-试听" title="${esc(L("只上这一节"))}">${L("临时")}</span>` : ""}</span>
+    <span class="row" style="gap:8px;flex-wrap:nowrap;min-width:0">${avatar(s)}<b style="overflow:hidden;text-overflow:ellipsis">${esc(sname(s))}</b>${guests.has(id) || tmpOf(c, id) ? `<span class="pill st-试听" title="${esc(L("临时加进班级名单，等办公室确认"))}">${L("临时")}</span>` : ""}</span>
     <span class="payseg attseg" role="group">${ATT_ST.map(([k, l]) => `<button type="button" data-st="${k}" aria-pressed="${m.st === k}">${L(l)}</button>`).join("")}</span>
     <input class="atthw" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(m.hw ?? "")}" placeholder="${L("作业分")}" aria-label="${L("作业分")}">
     <input class="attnt" value="${esc(m.note || "")}" placeholder="${L("备注")}" aria-label="${L("备注")}"></div>`; };
@@ -4423,15 +4423,15 @@ function attForm(c) {
   </form>`);
   if (me && c.teacherId === myTid() && c.date >= today()) wireRq(el, c);
   if (future) el.querySelectorAll("#attform input:not(.sa):not(.rqin), #attform textarea:not([data-rqr]), #attform [data-st]").forEach(x => x.disabled = true);
-  // 临时上课 puts a student in this one session only; 加进这个班 adds them to every session of the class
+  // both put the student on the roster; 临时上课 also marks them so the office can make them regular or take them out
   let mode = "tmp";
-  el.addEventListener("click", e => { const b = e.target.closest("[data-samode]"); if (b) { mode = b.dataset.samode; const q = el.querySelector(".sasearch"); if (q) q.placeholder = L(mode === "tmp" ? "临时上这一节的学生：搜名字、学号或电话" : "加进这个班的学生：搜名字、学号或电话"); el.querySelectorAll("[data-samode]").forEach(x => x.classList.toggle("primary", x === b)); } }, true);
+  el.addEventListener("click", e => { const b = e.target.closest("[data-samode]"); if (b) { mode = b.dataset.samode; const q = el.querySelector(".sasearch"); if (q) q.placeholder = L(mode === "tmp" ? "临时上课的学生：搜名字、学号或电话" : "加进这个班的学生：搜名字、学号或电话"); el.querySelectorAll("[data-samode]").forEach(x => x.classList.toggle("primary", x === b)); } }, true);
   if (canAdd) wireAdder(el, () => ids, c, async sid => {
-    if (mode === "tmp") { await addGuest(c, sid); guests.add(sid); } else await setInClass([c], sid, true);
+    if (mode === "tmp") { await setInClass([c], sid, true, { at: new Date().toISOString(), by: S.acct?.id || "", date: c.date }); guests.add(sid); } else await setInClass([c], sid, true);
     ids.push(sid);
     const list = $(".attlist", el); if (!list.querySelector(".attstu")) list.innerHTML = "";
     list.insertAdjacentHTML("beforeend", row(sid)); if (future) list.lastElementChild.querySelectorAll("input, [data-st]").forEach(x => x.disabled = true);
-    toast(L(mode === "tmp" ? "{0} 临时上这一节" : "已加进这个班：{0}", sname(stu(sid))));
+    toast(L(mode === "tmp" ? "{0} 临时加进班级，等办公室确认" : "已加进这个班：{0}", sname(stu(sid))));
   });
   el.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) closeSheet();
@@ -4481,17 +4481,39 @@ function attForm(c) {
 }
 
 // adding or removing a student changes the whole class for a repeating class (and any session that has its own list), or the one-off class itself
-// a drop-in student for one session: a course session keeps it in its own record, so the class roster stays as it is
-async function addGuest(c, sid) {
-  const now = new Date().toISOString(), by = S.acct?.id || "", d = S.classes.find(x => x.id === c.id);
-  const ids = [...new Set([...(c.studentIds || []), sid])], gs = [...new Set([...(c.guests || []), sid])];
-  if (d) await S.db.collection("classes").doc(c.id).update({ studentIds: ids, guests: gs, updatedAt: now, updatedBy: by });
-  else if (c.courseId) await S.db.collection("classes").doc(c.id).set({ courseId: c.courseId, date: c.date, studentIds: ids, guests: gs, createdAt: now, createdBy: by, updatedAt: now, updatedBy: by });
+// tmp: a 临时上课 student joins the roster, marked for the office to make regular or take out later
+async function setInClass(sess, sid, add, tmp) {
+  const now = new Date().toISOString(), up = (list, doc, owner) => { const x = new Set(list || []); if (add) x.add(sid); else x.delete(sid);
+    const o = { studentIds: [...x], updatedAt: now, updatedBy: S.acct?.id || "" };
+    if (add && tmp && owner) o["tmp." + sid] = tmp; else if (!add && doc?.tmp?.[sid]) o["tmp." + sid] = firebase.firestore.FieldValue.delete();
+    return o; };
+  for (const kid of new Set(sess.map(c => c.courseId).filter(Boolean))) { const k = S.courses.find(x => x.id === kid); if (k) await S.db.collection("courses").doc(kid).update(up(k.studentIds, k, true)); }
+  for (const c of sess) { const d = S.classes.find(x => x.id === c.id); if (d && (!c.courseId || d.studentIds)) await S.db.collection("classes").doc(c.id).update(up(d.studentIds, d, !c.courseId)); }
 }
-async function setInClass(sess, sid, add) {
-  const now = new Date().toISOString(), up = list => { const x = new Set(list || []); if (add) x.add(sid); else x.delete(sid); return { studentIds: [...x], updatedAt: now, updatedBy: S.acct?.id || "" }; };
-  for (const kid of new Set(sess.map(c => c.courseId).filter(Boolean))) { const k = S.courses.find(x => x.id === kid); if (k) await S.db.collection("courses").doc(kid).update(up(k.studentIds)); }
-  for (const c of sess) { const d = S.classes.find(x => x.id === c.id); if (d && (!c.courseId || d.studentIds)) await S.db.collection("classes").doc(c.id).update(up(d.studentIds)); }
+// where a session's 临时 marks live: its course, or the one-off class itself
+const tmpHome = c => c.courseId ? S.courses.find(k => k.id === c.courseId) : S.classes.find(x => x.id === c.id);
+const tmpOf = (c, sid) => tmpHome(c)?.tmp?.[sid] || null;
+// every 临时 student still waiting for the office, newest first
+function tmpList() {
+  const out = [];
+  for (const k of S.courses) for (const [sid, x] of Object.entries(k.tmp || {})) if ((k.studentIds || []).includes(sid) && (!S.loc || k.locationId === S.loc)) out.push({ kind: "k", id: k.id, sid, x, name: cname(k), tid: k.teacherId });
+  for (const c of S.classes) if (!c.courseId) for (const [sid, x] of Object.entries(c.tmp || {})) if ((c.studentIds || []).includes(sid) && (!S.loc || c.locationId === S.loc)) out.push({ kind: "c", id: c.id, sid, x, name: `${cname(c) || L("课程")} · ${c.date}`, tid: c.teacherId });
+  return out.sort((a, b) => (b.x.at || "").localeCompare(a.x.at || ""));
+}
+const tmpBtns = (kind, id, sid) => isTch() ? "" : `<span class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="btn small primary" data-tmpok="${kind}|${esc(id)}|${esc(sid)}">${L("转正式")}</button><button type="button" class="btn small" data-tmprm="${kind}|${esc(id)}|${esc(sid)}">${L("移出班级")}</button></span>`;
+function tmpPanel() {
+  const list = tmpList(); if (!list.length) return "";
+  return `<section class="panel" id="tmppanel"><div class="row"><h2>${L("临时上课的学生")}</h2><span class="pill st-待排课">${esc(L("{0} 个等待处理", list.length))}</span><span class="muted">${L("老师在考勤里临时加的，已经在班级名单上")}</span></div>
+    <div class="tablewrap"><table><thead><tr><th>${L("学生")}</th><th>${L("班级")}</th><th>${L("老师")}</th><th>${L("加的人")}</th><th>${L("处理")}</th></tr></thead><tbody>
+    ${list.map(r => `<tr><td class="nm"><span data-open="${esc(r.sid)}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"><b>${esc(sname(stu(r.sid)) || r.sid)}</b></span></td><td>${r.kind === "k" ? `<span data-k="${esc(r.id)}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px">${esc(r.name)}</span>` : esc(r.name)}</td><td>${esc(tdisp(tch(r.tid)) || "")}</td><td class="muted" style="font-size:12.5px">${esc(r.x.by || "")}<br>${esc(L("{0} 那节课", r.x.date || ""))}</td><td>${tmpBtns(r.kind, r.id, r.sid)}</td></tr>`).join("")}
+    </tbody></table></div></section>`;
+}
+// 转正式 drops the mark; 移出班级 takes the student off the roster from today on (past attendance stays)
+async function tmpResolve(spec, keep) {
+  const [kind, id, sid] = spec.split("|"), now = new Date().toISOString(), by = S.acct?.id || "";
+  if (keep) return S.db.collection(kind === "k" ? "courses" : "classes").doc(id).update({ ["tmp." + sid]: firebase.firestore.FieldValue.delete(), updatedAt: now, updatedBy: by });
+  const sess = kind === "k" ? [{ courseId: id, id: "" }, ...CL().filter(c => c.courseId === id && c.date >= today())] : [{ id }];
+  await setInClass(sess, sid, false);
 }
 const stuAdderHtml = () => `<div class="tstuadd" hidden>
   <input class="sa sasearch" placeholder="${L("搜学生：名字、学号或电话")}" autocomplete="off">
@@ -4684,6 +4706,7 @@ Object.assign(ES, {"老师的课表跟着这个班走：改了时间、老师、
 Object.assign(ES, {"外聘老师课程表": "Horario de docentes externos", "思源老师": "Docentes Siyuan", "转成系统里的班": "Convertir en grupo del sistema", "转成系统里的班（{0} 个）": "Convertir en grupos del sistema ({0})", "把“{0}”的 {1} 个班转成系统里的班：老师、学生、上课时间都带过去，以后考勤、成绩、课表、代课都和思源的班一样。": "Convertir los {1} grupos de «{0}» en grupos del sistema: pasan el profesor, los estudiantes y el horario, y desde ahí la asistencia, las notas, el horario y los reemplazos funcionan como en cualquier grupo de Siyuan.", "已转好 {0} 个班": "{0} grupos convertidos", "转了以后考勤、成绩、课表、代课都和思源的班一样": "Después, la asistencia, las notas, el horario y los reemplazos funcionan como en los grupos de Siyuan", "把“{0}”转成系统里的班？老师、学生、上课时间都带过去。没保存的修改请先保存。": "¿Convertir «{0}» en grupo del sistema? Pasan el profesor, los estudiantes y el horario. Guarda antes los cambios pendientes."});
 Object.assign(ES, {"上课日历": "Calendario de clases", "我的上课日历": "Mi calendario de clases", "这个月有 {0} 天要上课": "{0} días con clases este mes", "要上课": "Con clases", "别人代课": "Lo reemplazan", "代": "Reempl.", "没颜色的日子不用上课。点一天看那天的课。": "Los días sin color no hay clases. Toca un día para ver sus clases.", "这天不用上课": "Este día no hay clases", "这天的课都换成": "Todas las clases de este día las da", "本月": "Este mes"});
 Object.assign(ES, {"＋ 临时上课": "＋ Clase suelta", "＋ 加进这个班": "＋ Añadir al grupo", "只上这一节": "Solo esta clase", "临时": "Suelta", "临时上这一节的学生：搜名字、学号或电话": "Estudiante solo para esta clase: busca nombre, código o teléfono", "加进这个班的学生：搜名字、学号或电话": "Estudiante para todo el grupo: busca nombre, código o teléfono", "{0} 临时上这一节": "{0} toma solo esta clase"});
+Object.assign(ES, {"转正式": "Hacer regular", "移出班级": "Sacar de la clase", "临时上课的学生": "Estudiantes temporales", "{0} 个等待处理": "{0} por revisar", "老师在考勤里临时加的，已经在班级名单上": "Añadidos por el profesor en la asistencia; ya están en la lista", "加的人": "Añadido por", "{0} 那节课": "clase del {0}", "{0} 临时加的": "añadido temporal: {0}", "临时加进班级名单，等办公室确认": "En la lista como temporal, pendiente de la oficina", "临时上课的学生：搜名字、学号或电话": "Estudiante temporal: busca nombre, código o teléfono", "{0} 临时加进班级，等办公室确认": "{0} añadido como temporal; la oficina lo revisará", "{0} 转成正式学生了": "{0} ahora es regular", "已把 {0} 移出班级": "{0} salió de la clase", "把 {0} 从这个班的名单里移出？已经上过的课和考勤会保留。": "¿Sacar a {0} de la lista de esta clase? Las clases y asistencias pasadas se conservan."});
 Object.assign(ES, {"外聘": "Externo", "外聘老师": "Profesores externos"});
 Object.assign(ES, {"结束日期不能早于开始日期": "La fecha de fin no puede ser anterior a la de inicio"});
 Object.assign(ES, {"网络较慢，付款记录还在同步，现在看到的可能不完整。": "La conexión va lenta: los pagos aún se están sincronizando y la lista puede estar incompleta.", "首页": "Inicio", "教学安排": "Clases", "老师管理": "Profesores", "财务": "Finanzas", "行政": "Administración"});
@@ -5124,6 +5147,9 @@ document.addEventListener("click", e => {
   if (noPay() && t.closest("[data-newpay],[data-locpay],[data-pay],[data-fampay],[data-act=backup],[data-act=owef]")) return;
   const vw = t.closest("[data-lb]"); if (vw && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openViewer(vw); return; }
   if (tCalClick(t)) return;
+  const tq = t.closest("[data-tmpok],[data-tmprm]"); if (tq) { const ok = !!tq.dataset.tmpok, spec = tq.dataset.tmpok || tq.dataset.tmprm, who = sname(stu(spec.split("|")[2]));
+    const go = async () => { try { await tmpResolve(spec, ok); toast(L(ok ? "{0} 转成正式学生了" : "已把 {0} 移出班级", who)); if (ok) { const td = tq.closest(".sheet td"); if (td) { td.querySelector(".pill.st-试听")?.remove(); tq.parentElement.remove(); } } else closeSheet(); } catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); } };
+    if (ok) go(); else confirmBox(L("移出班级"), L("把 {0} 从这个班的名单里移出？已经上过的课和考勤会保留。", who), go); return; }
   if (!t.closest(".sheet") && tPortalClick(t)) return;
   const lg = t.closest("[data-lang]"); if (lg) { S.lang = lg.dataset.lang; try { localStorage.setItem("sy-lang", S.lang); } catch { } const open = sheetEl && S.openId; render(); if (open) openStudent(S.openId); else closeSheet(); return; }
   const tab = t.closest("[data-tab]"); if (tab) { S.tab = tab.dataset.tab; try { localStorage.setItem("sy-tab", S.tab); } catch { } render(); return; }

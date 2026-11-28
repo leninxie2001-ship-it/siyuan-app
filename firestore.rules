@@ -61,17 +61,17 @@ service cloud.firestore {
     function madeByMe() { return resource.data.get('createdBy', '') == request.auth.token.uname; }
     function makingMine() { return staysMine() && request.resource.data.get('createdBy', '') == request.auth.token.uname; }
     match /courses/{id} {
-      allow update: if mine() && onlyChanges(['studentIds', 'updatedAt', 'updatedBy']);
+      allow update: if mine() && onlyChanges(['studentIds', 'tmp', 'updatedAt', 'updatedBy']);
       allow create: if makingMine();
       allow update, delete: if mine() && madeByMe() && (request.method == 'delete' || makingMine());
     }
     match /classes/{id} {
       allow create: if makingMine() && request.resource.data.get('courseId', '') == '';
       allow update, delete: if mine() && madeByMe() && (request.method == 'delete' || makingMine());
-      // a drop-in student for one session of the teacher's own course
+      // a drop-in student for one session of the teacher's own course (older 临时 records)
       allow create: if isTeacher() && request.resource.data.get('courseId', '') != '' && get(/databases/$(database)/documents/courses/$(request.resource.data.courseId)).data.get('teacherId', '') == tid()
         && request.resource.data.keys().hasOnly(['courseId', 'date', 'studentIds', 'guests', 'createdAt', 'createdBy', 'updatedAt', 'updatedBy']);
-      allow update: if isTeacher() && onlyChanges(['studentIds', 'guests', 'updatedAt', 'updatedBy'])
+      allow update: if isTeacher() && onlyChanges(['studentIds', 'guests', 'tmp', 'updatedAt', 'updatedBy'])
         && (resource.data.get('teacherId', '') == tid() || (resource.data.get('courseId', '') != '' && get(/databases/$(database)/documents/courses/$(resource.data.courseId)).data.get('teacherId', '') == tid()));
     }
     match /zoom/{id} {
