@@ -5,7 +5,7 @@
   // what each type asks of the student; auto = marked by the system, photo = answered on paper and photographed
   const TYPES = {
     listen: { auto: true }, tf: { auto: true }, mc: { auto: true }, order: { auto: true }, match: { auto: true },
-    text: { auto: true }, line: { auto: true }, write: { hand: true }, draw: { hand: true },
+    text: { auto: true }, line: { auto: true }, fill: { auto: true }, read: { auto: true }, write: { hand: true }, draw: { hand: true },
   };
   // 画画 and 抄写 are done on paper and photographed, or (online: true) drawn on the screen
   const isPhoto = s => !!TYPES[s.t]?.hand && !s.online;
@@ -24,6 +24,14 @@
   }
   // typed answers: compare without spaces, punctuation, tone marks or case, so "Wǒ māma de ěrduo dà。" equals "wo mama de erduo da"
   const norm = s => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ü/g, "v").toLowerCase().replace(/[\s.,，。!！?？、;；:："'“”‘’()（）\-]/g, "");
+  // 填空: blanks are written as ___ in the sentence; answers for several blanks are split with |, alternatives with ;
+  const BLANK = /_{2,}/;
+  const blanks = s => Math.max(1, Z(s).t.split(BLANK).length - 1);
+  const alts = (v, extra) => String(v || "").split(/[;；\n]/).concat(extra || []).map(norm).filter(Boolean);
+  const fillAns = it => String(it.ans || "").split(/[|｜]/);
+  // 阅读理解 holds a passage and questions of several kinds
+  const READ_KINDS = ["mc", "tf", "fill", "text"];
+  const kindOf = (s, it) => s.t === "read" ? (READ_KINDS.includes(it.k) ? it.k : "mc") : s.t;
   const ptsOf = sec => Math.max(0, Number(sec.pts) || 0);
   const r2 = x => Math.round(x * 100) / 100;
 
@@ -33,6 +41,8 @@
       title: exam.title || "", label: exam.label || "", minutes: exam.minutes || 0, plays: exam.plays ?? 2, maxLeave: exam.maxLeave ?? 3,
       secs: (exam.secs || []).map((s, si) => {
         const o = { t: s.t, es: s.es || "", zh: s.zh || "", pts: ptsOf(s), audio: s.audio || "" }, items = s.items || [];
+        if (Z(s.pass).t || s.pimg) { o.pass = Z(s.pass); o.pimg = s.pimg || ""; }
+        const mcOf = (it, ii) => { const op = (it.opts || []).map(Z).filter(x => x.t), p = perm(op.length, `${seed}|${si}|${ii}`); return { q: Z(it.q), audio: it.audio || "", opts: p.map(j => op[j]) }; };
         if (s.t === "listen" || s.t === "mc") o.items = items.map((it, ii) => { const op = (it.opts || []).map(Z).filter(x => x.t), p = perm(op.length, `${seed}|${si}|${ii}`); return { q: Z(it.q), audio: it.audio || "", opts: p.map(j => op[j]) }; });
         else if (s.t === "tf") o.items = items.map(it => ({ s: Z(it.s) }));
         else if (s.t === "order") o.items = items.map((it, ii) => { const ts = tilesPy(it.s), p = perm(ts.length, `${seed}|${si}|${ii}`); return { tiles: p.map(j => ts[j]) }; });
@@ -41,6 +51,8 @@
         else if (s.t === "line") { const p = perm(items.length, `${seed}|${si}`); o.left = items.map(it => ({ w: Z(it.a), img: it.aimg || "" })); o.right = p.map(j => ({ w: Z(items[j].b), img: items[j].bimg || "" })); }
         else if (s.t === "write") o.items = items.map(it => ({ ch: String(it.ch || ""), p: String(it.p || ""), es: it.es || "" }));
         else if (s.t === "draw") o.items = items.map(it => ({ w: Z(it.w) }));
+        else if (s.t === "fill") { o.items = items.map(it => ({ s: Z(it.s), n: blanks(it.s) })); const b = String(s.bank || "").split(/[\s,，、;；]+/).filter(Boolean); if (b.length) { const p = perm(b.length, `${seed}|${si}|bank`); o.bank = p.map(j => b[j]); } }
+        else if (s.t === "read") o.items = items.map((it, ii) => { const k = kindOf(s, it); return k === "mc" ? { k, ...mcOf(it, ii) } : k === "tf" ? { k, s: Z(it.s) } : k === "fill" ? { k, s: Z(it.s), n: blanks(it.s) } : { k, q: Z(it.q), hint: it.hint || "" }; });
         if (TYPES[s.t]?.hand) o.online = !!s.online;
         return o;
       }),
@@ -49,18 +61,23 @@
   // one answer per item: ans[si][ii] (for match: ans[si][position on screen] = letter)
   function itemOk(exam, seed, si, ii, a) {
     const s = exam.secs[si], it = (s.items || [])[ii];
-    if (a == null || a === "") return false;
-    if (s.t === "listen" || s.t === "mc") { const op = (it.opts || []).map(Z); return op[+it.key]?.t === a; }
-    if (s.t === "tf") return it.key === a;
-    if (s.t === "order") return Array.isArray(a) && a.join("") === tiles(it.s).join("");
-    if (s.t === "text") { const ok = String(it.ans || "").split(/[;；\n]/).concat(it.ansPy || []).map(norm).filter(Boolean); return ok.includes(norm(a)); }
+    if (a == null || a === "" || !it) return false;
+    const k = kindOf(s, it);
+    if (k === "listen" || k === "mc") { const op = (it.opts || []).map(Z); return op[+it.key]?.t === a; }
+    if (k === "tf") return it.key === a;
+    if (k === "order") return Array.isArray(a) && a.join("") === tiles(it.s).join("");
+    if (k === "text") return alts(it.ans, it.ansPy).includes(norm(a));
+    // every blank has to be right (ansPy holds one "a;b" string per blank, as Firestore keeps no nested arrays)
+    if (k === "fill") { const want = fillAns(it); if (!Array.isArray(a)) a = [a]; return want.length >= blanks(it.s) && want.every((w, n) => alts(w, String((it.ansPy || [])[n] || "").split(";")).includes(norm(a[n]))); }
     if (s.t === "match") { const p = perm(s.items.length, `${seed}|${si}`); return a === LETTERS[p[ii]]; }
     // 连线: the answer for left item ii is the position of the right item it was joined to
     if (s.t === "line") { const p = perm(s.items.length, `${seed}|${si}`); return p[+a] === ii; }
     return false;
   }
   // a typed answer with no reference answer is left for the teacher
-  const manualSec = s => !!TYPES[s.t]?.hand || (s.t === "text" && !(s.items || []).some(it => String(it.ans || "").trim()));
+  // in 填空 and 阅读理解 one question without an answer is enough for the teacher to mark the section
+  const noKey = (k, it) => (k === "text" || k === "fill") && !String(it.ans || "").replace(/[|｜]/g, "").trim();
+  const manualSec = s => !!TYPES[s.t]?.hand || (s.t === "text" && !(s.items || []).some(it => String(it.ans || "").trim())) || ((s.t === "fill" || s.t === "read") && (s.items || []).some(it => noKey(kindOf(s, it), it)));
   function grade(exam, seed, ans) {
     const auto = {}, marks = {}; let autoTot = 0, autoMax = 0, manMax = 0;
     (exam.secs || []).forEach((s, si) => {
@@ -79,5 +96,5 @@
   const strokes = v => String(v || "").split(";").filter(Boolean).map(t => { const [c, pts] = t.includes("|") ? t.split("|") : ["0", t]; return { c: +c || 0, pts: pts.trim().split(" ").map(q => q.split(",").map(Number)).filter(q => q.length === 2 && q.every(Number.isFinite)) }; });
   const INK = ["#1d2621", "#c0392b", "#1f6fd1", "#1e8a4c", "#e08a00"];
   const svgOf = (v, grid, ghost) => `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;background:#fff;border-radius:6px">${grid ? `<rect x="1" y="1" width="298" height="298" fill="none" stroke="#e3a9a9" stroke-width="2"/><path d="M150 0V300M0 150H300" stroke="#e3a9a9" stroke-dasharray="6 6"/>` : ""}${ghost ? `<text x="150" y="228" font-size="230" text-anchor="middle" fill="#f1d3d3" font-family="KaiTi,STKaiti,serif">${String(ghost).replace(/[<&]/g, "")}</text>` : ""}${strokes(v).map(k => k.pts.length === 1 ? `<circle cx="${k.pts[0][0]}" cy="${k.pts[0][1]}" r="${grid ? 5 : 3}" fill="${INK[k.c] || INK[0]}"/>` : `<polyline points="${k.pts.map(q => q.join(",")).join(" ")}" fill="none" stroke="${INK[k.c] || INK[0]}" stroke-width="${grid ? 10 : 5}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>`;
-  return { TYPES, isPhoto, strokes, svgOf, INK, LETTERS, Z, tiles, tilesPy, norm, perm, forStudent, grade, itemOk, manualSec, startMs, endMs };
+  return { TYPES, READ_KINDS, kindOf, blanks, fillAns, BLANK, isPhoto, strokes, svgOf, INK, LETTERS, Z, tiles, tilesPy, norm, perm, forStudent, grade, itemOk, manualSec, startMs, endMs };
 });
