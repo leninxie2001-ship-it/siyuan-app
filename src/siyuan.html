@@ -5165,13 +5165,14 @@ const EX_TYPES = [
   ["order", "连词成句", "Ordena las palabras para formar una oración correcta.", "连词成句。"],
   ["text", "回答问题", "Responde las preguntas.", "回答问题，写汉字或拼音。"],
   ["match", "看图对应", "Mira cada dibujo y elige la letra correcta.", "看图，选出对应的字母。"],
-  ["write", "抄写汉字", "Copia los caracteres en tu hoja.", "在纸上照着写，写完拍照上传。"],
-  ["draw", "画画", "Dibuja en tu hoja.", "在纸上画，画完拍照上传。"],
+  ["line", "连线题", "Une con una línea cada palabra con su pareja.", "连线：把左右对应的连起来。"],
+  ["write", "抄写汉字", "Copia los caracteres.", "照着写汉字。"],
+  ["draw", "画画", "Dibuja.", "画画。"],
 ];
 const EXT = Object.fromEntries(EX_TYPES.map(([k, n, es, zh]) => [k, { n, es, zh }]));
 const EX_ST = { draft: ["草稿", ""], review: ["等办公室审核", "st-待排课"], published: ["已发布", "st-上课中"], closed: ["已结束", "st-暂停"] };
 const examUrl = () => (FB ? location.origin : "") + "/exam.html";
-const exTotal = x => (x.secs || []).reduce((a, s) => a + (Number(s.pts) || 0), 0);
+const exTotal = x => Math.round((x.secs || []).reduce((a, s) => a + (Number(s.pts) || 0), 0) * 100) / 100;
 const exStart = x => `${x.date || ""} ${x.start || ""}`;
 const exOf = id => S.exams.find(x => x.id === id);
 const canExam = x => !isTch() || x.teacherId === myTid();
@@ -5219,7 +5220,7 @@ function examNew() {
 /* the paper editor: one card per section; every Chinese box has a pinyin box under it, filled in automatically and editable for 多音字 */
 function examForm(x0) {
   const isNew = !x0.id, E = JSON.parse(JSON.stringify(x0)); E.secs = E.secs || [];
-  const blank = t => ({ listen: { audio: "", opts: [{ t: "", p: "" }, { t: "", p: "" }], key: 0 }, tf: { s: { t: "", p: "" }, key: "V" }, mc: { q: { t: "", p: "" }, opts: [{ t: "", p: "" }, { t: "", p: "" }, { t: "", p: "" }], key: 0 }, order: { s: { t: "", p: "" } }, text: { q: { t: "", p: "" }, hint: "", ans: "" }, match: { img: "", w: { t: "", p: "" } }, write: { ch: "", p: "", es: "" }, draw: { w: { t: "", p: "" } } }[t]);
+  const blank = t => ({ listen: { audio: "", opts: [{ t: "", p: "" }, { t: "", p: "" }], key: 0 }, tf: { s: { t: "", p: "" }, key: "V" }, mc: { q: { t: "", p: "" }, opts: [{ t: "", p: "" }, { t: "", p: "" }, { t: "", p: "" }], key: 0 }, order: { s: { t: "", p: "" } }, text: { q: { t: "", p: "" }, hint: "", ans: "" }, match: { img: "", w: { t: "", p: "" } }, line: { a: { t: "", p: "" }, aimg: "", b: { t: "", p: "" }, bimg: "" }, write: { ch: "", p: "", es: "" }, draw: { w: { t: "", p: "" } } }[t]);
   const get = path => path.split(".").reduce((o, k) => o?.[k], E);
   const set = (path, v) => { const ks = path.split("."), last = ks.pop(); const o = ks.reduce((o, k) => o[k], E); o[last] = v; };
   // a Chinese text box and its pinyin box
@@ -5241,16 +5242,20 @@ function examForm(x0) {
       match: () => `<div class="row" style="gap:10px;align-items:flex-start">${media(`${p}.img`, "img")}<div style="display:grid;gap:4px"><b>${L("字母 {0}", ExamCore.LETTERS[ii])}</b>${zbox(`${p}.w`, L("这张图对应的词，例：眼睛"))}</div></div>`,
       write: () => `<div class="row" style="gap:8px"><input data-wch="${p}" value="${esc(it.ch || "")}" maxlength="1" style="width:3.2em;font-size:22px;text-align:center" placeholder="眼" aria-label="${L("汉字")}"><input data-pl="${p}.p" value="${esc(it.p || "")}" placeholder="${L("拼音")}" style="width:7em"><input data-pl="${p}.es" value="${esc(it.es || "")}" placeholder="${L("西语意思，例：ojo")}" style="width:10em"></div>`,
       draw: () => zbox(`${p}.w`, L("要画的东西，例：大鼻子")),
+      line: () => `<div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="display:grid;gap:4px;flex:1;min-width:200px"><span class="muted" style="font-size:12px">${L("左边")}</span>${zbox(`${p}.a`, L("例：眼睛"))}${media(`${p}.aimg`, "img")}</div><b style="align-self:center">⟷</b><div style="display:grid;gap:4px;flex:1;min-width:200px"><span class="muted" style="font-size:12px">${L("右边（和左边配对的）")}</span>${zbox(`${p}.b`, L("例：ojo，或者放一张图"))}${media(`${p}.bimg`, "img")}</div></div>`,
     }[s.t]();
     return `<div class="exitem"><div class="row" style="gap:6px"><b>(${ii + 1})</b>${ctl}</div>${body}</div>`;
   }
   const secHtml = (s, si) => `<div class="panel exsec" data-si="${si}"><div class="row" style="gap:8px"><h3 style="margin:0">${si + 1}. ${L(EXT[s.t].n)}</h3>
       <label class="row" style="gap:4px;font-size:13px">${L("分数")}<input data-num="secs.${si}.pts" type="number" min="0" step="0.1" value="${esc(s.pts ?? "")}" style="width:5em"></label>
-      <span class="muted" style="font-size:12px">${L(ExamCore.TYPES[s.t].photo ? "学生纸上写，拍照，老师批" : ExamCore.manualSec(s) ? "老师批" : "自动批改")}</span><span class="spacer"></span>
+      <span class="muted" style="font-size:12px">${L(ExamCore.isPhoto(s) ? "学生纸上写，拍照，老师批" : ExamCore.TYPES[s.t].hand ? "学生在网页上写或画，老师批" : ExamCore.manualSec(s) ? "老师批" : "自动批改")}</span>
+      ${ExamCore.TYPES[s.t].hand ? `<label class="row" style="gap:4px;font-size:13px"><input type="checkbox" data-online="${si}" ${s.online ? "checked" : ""} style="width:auto">${L(s.t === "draw" ? "在网页上画" : "在网页上写")}</label>` : ""}<span class="spacer"></span>
       <button type="button" class="btn small" data-smv="${si}|-1" ${si ? "" : "disabled"} aria-label="${L("上移")}">↑</button><button type="button" class="btn small" data-smv="${si}|1" ${si < E.secs.length - 1 ? "" : "disabled"} aria-label="${L("下移")}">↓</button><button type="button" class="btn small danger" data-sdel="${si}">${L("删除")}</button></div>
     <div class="grid2"><label class="f">${L("西语题目说明")}<input data-pl="secs.${si}.es" value="${esc(s.es || "")}"></label><label class="f">${L("中文题目说明")}<input data-pl="secs.${si}.zh" value="${esc(s.zh || "")}"></label></div>
     ${s.t === "tf" ? `<div class="row" style="gap:8px"><span class="muted" style="font-size:13px">${L("这一大题的录音")}</span>${media(`secs.${si}.audio`, "aud")}</div>` : ""}
     ${s.t === "match" ? `<p class="muted" style="margin:0;font-size:12.5px">${L("学生看到全部词（A、B、C…）和打乱顺序的图片，每张图选一个字母。")}</p>` : ""}
+    ${s.t === "line" ? `<p class="muted" style="margin:0;font-size:12.5px">${L("每一题是一对。学生看到左边按顺序、右边打乱，点左边再点右边连线，系统自动批改。")}</p>` : ""}
+    ${ExamCore.TYPES[s.t].hand ? `<p class="muted" style="margin:0;font-size:12.5px">${L(s.online ? (s.t === "draw" ? "学生用鼠标、手指或触控笔在网页上画，平板最好用。" : "学生在网页的田字格里照着淡色的字写，平板最好用；用鼠标写比较难。") : "学生在纸上做，最后用手机扫码拍照上传。")}</p>` : ""}
     <div class="exitems">${(s.items || []).map((it, ii) => itemHtml(s, si, it, ii)).join("")}</div>
     <div class="row"><button type="button" class="btn small" data-iadd="${si}">${L("＋ 加一题")}</button></div></div>`;
   const back = x0.status === "draft" && x0.note ? `<div class="banner">${esc(L("办公室退回：{0}", x0.note))}</div>` : "";
@@ -5289,6 +5294,7 @@ function examForm(x0) {
     const t = e.target;
     if (t.dataset.zt && t.closest(".exitem") && /\.s$/.test(t.dataset.zt)) draw();
     if (t.dataset.key) { set(t.dataset.key, Number(t.value)); return; }
+    if (t.dataset.online) { E.secs[+t.dataset.online].online = t.checked; draw(); return; }
     if (t.dataset.tf) { set(t.dataset.tf, t.value); return; }
     if (t.dataset.pl === "date" || t.dataset.pl === "start") set(t.dataset.pl, t.value);
     if (t.dataset.mimg && t.files[0]) { const [id] = await uploadImages([t.files[0]], IMG.photo); if (id) { set(t.dataset.mimg, id); draw(); } }
@@ -5304,7 +5310,7 @@ function examForm(x0) {
   el.addEventListener("click", async e => {
     const t = e.target, q = s => t.closest(s);
     if (q("[data-close]")) { if (rec) rec.stop(); closeSheet(); return; }
-    const sa = q("[data-sadd]"); if (sa) { const k = sa.dataset.sadd; E.secs.push({ t: k, es: EXT[k].es, zh: EXT[k].zh, pts: 1, ...(k === "tf" ? { audio: "" } : {}), items: [blank(k)] }); draw(); el.querySelector(".exsec:last-child")?.scrollIntoView({ block: "center" }); return; }
+    const sa = q("[data-sadd]"); if (sa) { const k = sa.dataset.sadd; E.secs.push({ t: k, es: EXT[k].es, zh: EXT[k].zh, pts: 1, ...(k === "tf" ? { audio: "" } : {}), ...(k === "draw" ? { online: true } : k === "write" ? { online: false } : {}), items: k === "line" ? [blank(k), blank(k), blank(k)] : [blank(k)] }); draw(); el.querySelector(".exsec:last-child")?.scrollIntoView({ block: "center" }); return; }
     const ia = q("[data-iadd]"); if (ia) { const s = E.secs[+ia.dataset.iadd]; s.items.push(blank(s.t)); draw(); return; }
     const idl = q("[data-idel]"); if (idl) { const [si, ii] = idl.dataset.idel.split(".").map(Number); E.secs[si].items.splice(ii, 1); draw(); return; }
     const sd = q("[data-sdel]"); if (sd) { E.secs.splice(+sd.dataset.sdel, 1); draw(); return; }
@@ -5338,6 +5344,7 @@ function examForm(x0) {
       const n = `${si + 1}. ${L(EXT[s.t].n)}`;
       if (!(s.pts > 0)) return L("{0}：请填分数", n);
       if (!s.items.length) return L("{0}：还没有题", n);
+      if (s.t === "line" && s.items.length < 2) return L("{0}：连线至少要两对", n);
       if (s.t === "tf" && !s.audio) return L("{0}：还没有录音", n);
       for (const [ii, it] of s.items.entries()) {
         const w = `${n} (${ii + 1})`;
@@ -5346,6 +5353,7 @@ function examForm(x0) {
         if (s.t === "order" && ExamCore.tiles(it.s).length < 2) return L("{0}：句子要用 / 分成几个词", w);
         if (s.t === "match" && (!it.img || !ExamCore.Z(it.w).t)) return L("{0}：要有图片和词", w);
         if (s.t === "write" && !it.ch) return L("{0}：请填汉字", w);
+        if (s.t === "line" && ((!ExamCore.Z(it.a).t && !it.aimg) || (!ExamCore.Z(it.b).t && !it.bimg))) return L("{0}：左右两边都要有内容", w);
         if ((s.t === "tf" && !ExamCore.Z(it.s).t) || (s.t === "text" && !ExamCore.Z(it.q).t) || (s.t === "draw" && !ExamCore.Z(it.w).t)) return L("{0}：内容是空的", w);
       }
     }
@@ -5369,7 +5377,7 @@ function examParse(text) {
   const isPy = l => !han.test(l) && !/[¿?¡!:]/.test(l) && !/^\(?\d/.test(l) && !/^[A-D][.．、]/.test(l) && l.split(/\s+/).every(w => /^[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜɡ'’]+$/.test(w)) && (tone.test(l) || l.split(/\s+/).length > 1);
   const lines = text.split(/\r?\n/).map(l => l.replace(/ /g, " ").trim()).filter(l => l && !/^\d{1,2}$/.test(l) && !/^_+$/.test(l) && !isPy(l));
   const kw = /puntos?|分\s*[)）]|escucha|según|responde|ordena|dibuj|lea |copia|elige|marca|relaciona|听|选择|回答|连词|画|抄写|看图/i;
-  const typeOf = h => /escucha|听/i.test(h) ? (/verdadero|falso|\bV\b|对错|判断/i.test(h) ? "tf" : "listen") : /ordena|连词|排序/i.test(h) ? "order" : /dibuj|画画/i.test(h) ? "draw" : /copia|抄|caracteres/i.test(h) ? "write" : /relaciona|empareja|une |对应|连线|dibujos? y/i.test(h) ? "match" : /responde|contesta|回答/i.test(h) && !/opci/i.test(h) ? "text" : "mc";
+  const typeOf = h => /escucha|听/i.test(h) ? (/verdadero|falso|\bV\b|对错|判断/i.test(h) ? "tf" : "listen") : /ordena|连词|排序/i.test(h) ? "order" : /dibuj|画画/i.test(h) ? "draw" : /copia|抄|caracteres/i.test(h) ? "write" : /une con (una )?l[ií]nea|连线/i.test(h) ? "line" : /relaciona|empareja|une |对应|dibujos? y/i.test(h) ? "match" : /responde|contesta|回答/i.test(h) && !/opci/i.test(h) ? "text" : "mc";
   const secs = []; let title = "", cur = null, item = null;
   const Z = t => ({ t: tidy(t), p: "" });
   const newItem = txt => { if (!cur) return; txt = txt.replace(/^\(?\d+[)）.．、]?\s*/, "").replace(/^\(\s*\)/, "").trim(); const t = cur.t;
@@ -5390,7 +5398,7 @@ function examParse(text) {
     const hm = /^(\d{1,2})\s*[.．、]\s*(.+)$/.exec(l);
     if (hm && kw.test(hm[2])) {
       const pm = /[(（]\s*([\d.,]+)\s*(?:puntos?|分)\s*[)）]/i.exec(hm[2]), t = typeOf(hm[2]);
-      cur = { t, es: tidy(hm[2].replace(/[(（]\s*[\d.,]+\s*(?:puntos?|分)\s*[)）]/i, "")), zh: EXT[t].zh, pts: pm ? Number(pm[1].replace(",", ".")) : 1, items: [], ...(t === "tf" ? { audio: "" } : {}) };
+      cur = { t, es: tidy(hm[2].replace(/[(（]\s*[\d.,]+\s*(?:puntos?|分)\s*[)）]/i, "")), zh: EXT[t].zh, pts: pm ? Number(pm[1].replace(",", ".")) : 1, items: [], ...(t === "tf" ? { audio: "" } : {}), ...(t === "draw" ? { online: true } : {}) };
       secs.push(cur); item = null; continue;
     }
     if (!cur) { if (!title && /考试|examen|prueba|parcial/i.test(l)) title = tidy(l); continue; }
@@ -5399,7 +5407,7 @@ function examParse(text) {
     const segs = l.split(/(?=\(\d+\)?)/).map(x => x.trim()).filter(Boolean);
     for (const sg of segs) { if (cur.t === "order" && /[\/／]/.test(sg) && item && ExamCore.Z(item.s).t) newItem(sg); else if (/^\(\d+/.test(sg) || (hm && !kw.test(hm[2]) && sg === l)) newItem(sg); else if (item) addText(sg); else newItem(sg); }
   }
-  for (const s of secs) { if (["match", "write", "draw"].includes(s.t)) s.items = [{ match: { img: "", w: Z("") }, write: { ch: "", p: "", es: "" }, draw: { w: Z("") } }[s.t]]; s.items = s.items.filter(it => !it.opts || it.opts.length); if (!s.items.length) s.items = [{ listen: { audio: "", opts: [Z(""), Z("")], key: 0 }, mc: { q: Z(""), opts: [Z(""), Z(""), Z("")], key: 0 }, tf: { s: Z(""), key: "V" }, order: { s: Z("") }, text: { q: Z(""), hint: "", ans: "" } }[s.t]]; }
+  for (const s of secs) { if (["match", "line", "write", "draw"].includes(s.t)) s.items = [{ line: { a: Z(""), aimg: "", b: Z(""), bimg: "" }, match: { img: "", w: Z("") }, write: { ch: "", p: "", es: "" }, draw: { w: Z("") } }[s.t]]; s.items = s.items.filter(it => !it.opts || it.opts.length); if (!s.items.length) s.items = [{ listen: { audio: "", opts: [Z(""), Z("")], key: 0 }, mc: { q: Z(""), opts: [Z(""), Z(""), Z("")], key: 0 }, tf: { s: Z(""), key: "V" }, order: { s: Z("") }, text: { q: Z(""), hint: "", ans: "" } }[s.t]]; }
   // the system's own pinyin over every Chinese box
   const fill = z => { if (z && typeof z === "object" && "t" in z && !z.p) z.p = pyOf(z.t); };
   for (const s of secs) for (const it of s.items) { Object.values(it).forEach(v => Array.isArray(v) ? v.forEach(fill) : fill(v)); if (it.ch !== undefined && !it.p) it.p = pyOf(it.ch); }
@@ -5459,7 +5467,10 @@ function examRun(x) {
     const ans = a.ans || {}, show = v => Array.isArray(v) ? v.join(" ") : v ?? "";
     const right = (s, it, ii, si) => s.t === "listen" || s.t === "mc" ? ExamCore.Z(it.opts[+it.key]).t : s.t === "tf" ? it.key : s.t === "order" ? ExamCore.tiles(it.s).join(" ") : s.t === "text" ? it.ans || "—" : "";
     const parts = secs.map((s, si) => {
-      if (ExamCore.TYPES[s.t].photo) return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b> <span class="muted">${L("看照片")}</span></div>`;
+      if (ExamCore.isPhoto(s)) return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b> <span class="muted">${L("看照片")}</span></div>`;
+      if (ExamCore.TYPES[s.t].hand) return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b><div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-start">${s.items.map((it, ii) => `<div style="width:170px;display:grid;gap:2px;font-size:12.5px"><span>${ii + 1}. ${esc(s.t === "write" ? it.ch : ExamCore.Z(it.w).t)}</span><div style="border:1px solid var(--line);border-radius:6px">${ExamCore.svgOf(ans[si]?.[ii], s.t === "write", s.t === "write" ? it.ch : "")}</div></div>`).join("")}</div></div>`;
+      if (s.t === "line") { const p = ExamCore.perm(s.items.length, `${a.seed}|${si}`), nm = (z, img) => ExamCore.Z(z).t || (img ? L("图") : "");
+        return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b><div class="row" style="gap:6px;flex-wrap:wrap">${s.items.map((it, ii) => { const v = ans[si]?.[ii], ok = ExamCore.itemOk(x, a.seed, si, ii, v), got = v === "" || v == null ? null : s.items[p[+v]]; return `<span class="pill ${ok ? "st-上课中" : "attmiss"}">${esc(nm(it.a, it.aimg))} — ${esc(got ? nm(got.b, got.bimg) : "—")}${ok ? "" : " → " + esc(nm(it.b, it.bimg))}</span>`; }).join("")}</div></div>`; }
       if (s.t === "match") { const p = ExamCore.perm(s.items.length, `${a.seed}|${si}`); return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b><div class="row" style="gap:6px;flex-wrap:wrap">${p.map((j, n) => { const ok = ans[si]?.[n] === ExamCore.LETTERS[j]; return `<span class="pill ${ok ? "st-上课中" : "attmiss"}">${esc(ExamCore.Z(s.items[j].w).t)}: ${esc(ans[si]?.[n] || "—")}${ok ? "" : " → " + ExamCore.LETTERS[j]}</span>`; }).join("")}</div></div>`; }
       return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b>${s.items.map((it, ii) => { const ok = ExamCore.itemOk(x, a.seed, si, ii, ans[si]?.[ii]); const man = ExamCore.manualSec(s);
         return `<div style="font-size:13.5px">(${ii + 1}) ${esc(ExamCore.Z(it.q || it.s || "").t)} — ${L("学生：")}<b>${esc(show(ans[si]?.[ii]) || "—")}</b> ${man ? "" : ok ? `<span class="pill st-上课中">✓</span>` : `<span class="pill attmiss">✗ ${esc(right(s, it, ii, si))}</span>`}</div>`; }).join("")}</div>`;

@@ -130,7 +130,7 @@ exports.examSave = onCall(examOpts, async req => {
   if (a.status === "done") return { done: true };
   if (a.dev !== dev) fail("permission-denied", "Este código está abierto en otra computadora / 这个考试码在另一台电脑上");
   const up = { seenAt: new Date(now).toISOString() };
-  if (ans && typeof ans === "object" && !a.locked && now <= deadlineOf(a, exam) + GRACE && JSON.stringify(ans).length < 100000) up.ans = ans;
+  if (ans && typeof ans === "object" && !a.locked && now <= deadlineOf(a, exam) + GRACE && JSON.stringify(ans).length < 700000) up.ans = ans;
   if (Number.isInteger(leaves) && leaves > (a.leaves || 0)) up.leaves = Math.min(leaves, 99);
   if (plays && typeof plays === "object" && JSON.stringify(plays).length < 4000) up.plays = plays;
   if (Number.isInteger(cur)) up.cur = cur;
