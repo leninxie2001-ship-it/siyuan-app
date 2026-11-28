@@ -5,8 +5,10 @@
   // what each type asks of the student; auto = marked by the system, photo = answered on paper and photographed
   const TYPES = {
     listen: { auto: true }, tf: { auto: true }, mc: { auto: true }, order: { auto: true }, match: { auto: true },
-    text: { auto: true }, write: { photo: true }, draw: { photo: true },
+    text: { auto: true }, line: { auto: true }, write: { hand: true }, draw: { hand: true },
   };
+  // 画画 and 抄写 are done on paper and photographed, or (online: true) drawn on the screen
+  const isPhoto = s => !!TYPES[s.t]?.hand && !s.online;
   const LETTERS = "ABCDEFGHIJKLMNOP";
   // a fixed shuffle per student, so a page reload shows the same order and the server can mark it
   const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
@@ -36,8 +38,10 @@
         else if (s.t === "order") o.items = items.map((it, ii) => { const ts = tilesPy(it.s), p = perm(ts.length, `${seed}|${si}|${ii}`); return { tiles: p.map(j => ts[j]) }; });
         else if (s.t === "text") o.items = items.map(it => ({ q: Z(it.q), hint: it.hint || "" }));
         else if (s.t === "match") { const p = perm(items.length, `${seed}|${si}`); o.legend = items.map((it, i) => ({ k: LETTERS[i], w: Z(it.w) })); o.pics = p.map(j => items[j].img || ""); }
+        else if (s.t === "line") { const p = perm(items.length, `${seed}|${si}`); o.left = items.map(it => ({ w: Z(it.a), img: it.aimg || "" })); o.right = p.map(j => ({ w: Z(items[j].b), img: items[j].bimg || "" })); }
         else if (s.t === "write") o.items = items.map(it => ({ ch: String(it.ch || ""), p: String(it.p || ""), es: it.es || "" }));
         else if (s.t === "draw") o.items = items.map(it => ({ w: Z(it.w) }));
+        if (TYPES[s.t]?.hand) o.online = !!s.online;
         return o;
       }),
     };
@@ -51,10 +55,12 @@
     if (s.t === "order") return Array.isArray(a) && a.join("") === tiles(it.s).join("");
     if (s.t === "text") { const ok = String(it.ans || "").split(/[;；\n]/).concat(it.ansPy || []).map(norm).filter(Boolean); return ok.includes(norm(a)); }
     if (s.t === "match") { const p = perm(s.items.length, `${seed}|${si}`); return a === LETTERS[p[ii]]; }
+    // 连线: the answer for left item ii is the position of the right item it was joined to
+    if (s.t === "line") { const p = perm(s.items.length, `${seed}|${si}`); return p[+a] === ii; }
     return false;
   }
   // a typed answer with no reference answer is left for the teacher
-  const manualSec = s => TYPES[s.t]?.photo || (s.t === "text" && !(s.items || []).some(it => String(it.ans || "").trim()));
+  const manualSec = s => !!TYPES[s.t]?.hand || (s.t === "text" && !(s.items || []).some(it => String(it.ans || "").trim()));
   function grade(exam, seed, ans) {
     const auto = {}, marks = {}; let autoTot = 0, autoMax = 0, manMax = 0;
     (exam.secs || []).forEach((s, si) => {
@@ -69,5 +75,9 @@
   // the exam's start and end as times, in Ecuador (UTC-5, no daylight saving)
   const startMs = e => Date.parse(`${e.date}T${e.start || "00:00"}:00-05:00`);
   const endMs = e => startMs(e) + (Number(e.minutes) || 0) * 60000;
-  return { TYPES, LETTERS, Z, tiles, tilesPy, norm, perm, forStudent, grade, itemOk, manualSec, startMs, endMs };
+  // a drawing is kept as its strokes: "c|x,y x,y …;c|…" on a 300×300 board (c = colour number)
+  const strokes = v => String(v || "").split(";").filter(Boolean).map(t => { const [c, pts] = t.includes("|") ? t.split("|") : ["0", t]; return { c: +c || 0, pts: pts.trim().split(" ").map(q => q.split(",").map(Number)).filter(q => q.length === 2 && q.every(Number.isFinite)) }; });
+  const INK = ["#1d2621", "#c0392b", "#1f6fd1", "#1e8a4c", "#e08a00"];
+  const svgOf = (v, grid, ghost) => `<svg viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;background:#fff;border-radius:6px">${grid ? `<rect x="1" y="1" width="298" height="298" fill="none" stroke="#e3a9a9" stroke-width="2"/><path d="M150 0V300M0 150H300" stroke="#e3a9a9" stroke-dasharray="6 6"/>` : ""}${ghost ? `<text x="150" y="228" font-size="230" text-anchor="middle" fill="#f1d3d3" font-family="KaiTi,STKaiti,serif">${String(ghost).replace(/[<&]/g, "")}</text>` : ""}${strokes(v).map(k => k.pts.length === 1 ? `<circle cx="${k.pts[0][0]}" cy="${k.pts[0][1]}" r="${grid ? 5 : 3}" fill="${INK[k.c] || INK[0]}"/>` : `<polyline points="${k.pts.map(q => q.join(",")).join(" ")}" fill="none" stroke="${INK[k.c] || INK[0]}" stroke-width="${grid ? 10 : 5}" stroke-linecap="round" stroke-linejoin="round"/>`).join("")}</svg>`;
+  return { TYPES, isPhoto, strokes, svgOf, INK, LETTERS, Z, tiles, tilesPy, norm, perm, forStudent, grade, itemOk, manualSec, startMs, endMs };
 });
