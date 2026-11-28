@@ -212,6 +212,22 @@ html.fb [data-gsimport], html.fb [data-regimport], html.fb [data-webpull] { disp
 .private h3 { color: var(--amber) }
 /* teacher portal: attendance photos and rows, grade sheet */
 .pill.attmiss { background: var(--seal-soft); color: var(--seal) }
+/* 线上考试 editor */
+.exsec { gap: 10px }
+.exitems { display: grid; gap: 8px }
+.exitem { display: grid; gap: 6px; padding: 8px 10px; border: 1px dashed var(--line); border-radius: 8px }
+.exz { display: grid; gap: 2px; min-width: 0; flex: 1 }
+.exz.wide { width: 100% }
+.exz input { min-width: 0 }
+.exzp { font-size: 12px; color: var(--muted); padding: 2px 6px }
+.exopts { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 10px; align-items: start }
+.exopts > .row:last-child { grid-column: 1 / -1 }
+.exitem > .row:first-child { min-height: 0 }
+.exmedia { display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.exmedia img { width: 96px; height: 96px; object-fit: contain; border: 1px solid var(--line); border-radius: 6px; background: #fff }
+.exmedia audio { height: 34px; max-width: 260px }
+.extile { display: inline-block; border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; margin: 2px }
+
 .attline { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center }
 .attline .thumbs a, .attline .thumbs .th { width: 48px; height: 48px }
 .th.attnone { display: grid !important; place-items: center; font-size: 11px; color: var(--muted); border-style: dashed !important }
@@ -485,7 +501,7 @@ const PAUSE_DAYS = 90;
 const LEVELS = [...Array.from({ length: 18 }, (_, i) => `Nivel ${i + 1}`), ...Array.from({ length: 6 }, (_, i) => [`HSK ${i + 1}`, `HSK ${i + 1} (individual)`]).flat(), "Curso de niños", "Curso de niños nativos", "Clases particulares"];
 // Firebase build: fb.js sets window.__FB (login, storage URLs, account functions); the claude.ai build leaves it unset
 const FB = window.__FB || null;
-const S = { db: null, assets: null, downloads: null, students: [], payments: [], classes: [], courses: [], rooms: [], holidays: [], tab: "home", q: "", stFilter: "active", weekStart: null, scores: [], groups: [], items: [], loans: [], docs: [], flyer: [], leads: [], families: [], zoom: [], attendance: [], grades: [], zoompw: [], requests: [], itemreqs: [], slotsubs: [], ready: { ss: false, iq: false, zp: false, at: false, gr: false, z: false, m: false, e: false, a: false, g: false, i: false, o: false, f: false, x: false, s: false, p: false, c: false, t: false, l: false, k: false, r: false, h: false }, accounts: [], acct: null, okKeys: new Set(), fails: 0, lockUntil: 0, teachers: [], locations: [], loc: "", tchF: "", readOnly: false, lang: "zh" };
+const S = { db: null, assets: null, downloads: null, students: [], payments: [], classes: [], courses: [], rooms: [], holidays: [], tab: "home", q: "", stFilter: "active", weekStart: null, scores: [], groups: [], items: [], loans: [], docs: [], flyer: [], leads: [], families: [], zoom: [], attendance: [], grades: [], zoompw: [], requests: [], itemreqs: [], slotsubs: [], exams: [], ready: { ss: false, iq: false, zp: false, at: false, gr: false, z: false, m: false, e: false, a: false, g: false, i: false, o: false, f: false, x: false, s: false, p: false, c: false, t: false, l: false, k: false, r: false, h: false }, accounts: [], acct: null, okKeys: new Set(), fails: 0, lockUntil: 0, teachers: [], locations: [], loc: "", tchF: "", readOnly: false, lang: "zh" };
 
 /* ---------- language ---------- */
 const ES = {
@@ -964,7 +980,7 @@ function docForm(d) {
 }
 
 /* ---------- render ---------- */
-const TAB_GROUPS = [["首页", ["home"]], ["学生", ["students", "leads", "flyer"]], ["教学安排", ["schedule", "groups", "teachers", "tatt"]], ["老师管理", ["tch", "ks", "staff", "zoom"]], ["财务", ["payments", "receipts"]], ["行政", ["docs", "loans", "vault"]], ["我的教学", ["my", "att", "grades", "mystu", "borrow", "prof"]]];
+const TAB_GROUPS = [["首页", ["home"]], ["学生", ["students", "leads", "flyer"]], ["教学安排", ["schedule", "groups", "teachers", "tatt", "exams"]], ["老师管理", ["tch", "ks", "staff", "zoom"]], ["财务", ["payments", "receipts"]], ["行政", ["docs", "loans", "vault"]], ["我的教学", ["my", "att", "grades", "mystu", "borrow", "prof"]]];
 function renderChrome() {
   document.documentElement.lang = S.lang === "es" ? "es" : "zh-CN";
   // the timetable panel spreads wider than the page; the header above stays where it is on every tab
@@ -972,8 +988,8 @@ function renderChrome() {
   $("#brandname").textContent = L("思源中文学校");
   $("#brandsub").textContent = L("内部管理 · Uso interno");
   const n = alerts().filter(a => !a.paused).length;
-  const tabs = S.acct && isTch() ? [["my", "我的课表"], ["att", "考勤"], ["grades", "我的班级"], ["mystu", "我的学生"], ["zoom", "Zoom 使用"], ["borrow", "借物品"], ["prof", "我的资料"]] : S.acct ? [["home", "首页提醒"], ["students", "学生"], ["schedule", "课程安排"], ["tch", "教师"], ["ks", "课时统计"], ["teachers", "教师课表"], ["groups", "班级总表"], ["tatt", "老师考勤"], ["flyer", "开课信息"], ["leads", "意向登记"], ...(noPay() ? [] : [["payments", "付款记录"], ["receipts", "收据"]]), ["loans", "物品借用"], ["docs", "文件库"], ["staff", "老师和教学点"], ["zoom", "Zoom 使用"], ...(canVault() ? [["vault", "账号密码"]] : []), ...(hasMyT() ? MYT_TABS : [])] : [];
-  const cnt = k => k === "home" ? n : k === "docs" ? docsDue().length : k === "leads" ? leadDue().length : k === "loans" ? dueLoans().length + iqOpen().length : k === "borrow" ? myDueLoans().length : k === "att" && hasMyT() ? myAttTodo() : 0;
+  const tabs = S.acct && isTch() ? [["my", "我的课表"], ["att", "考勤"], ["grades", "我的班级"], ["exams", "线上考试"], ["mystu", "我的学生"], ["zoom", "Zoom 使用"], ["borrow", "借物品"], ["prof", "我的资料"]] : S.acct ? [["home", "首页提醒"], ["students", "学生"], ["schedule", "课程安排"], ["tch", "教师"], ["ks", "课时统计"], ["teachers", "教师课表"], ["groups", "班级总表"], ["tatt", "老师考勤"], ["exams", "线上考试"], ["flyer", "开课信息"], ["leads", "意向登记"], ...(noPay() ? [] : [["payments", "付款记录"], ["receipts", "收据"]]), ["loans", "物品借用"], ["docs", "文件库"], ["staff", "老师和教学点"], ["zoom", "Zoom 使用"], ...(canVault() ? [["vault", "账号密码"]] : []), ...(hasMyT() ? MYT_TABS : [])] : [];
+  const cnt = k => k === "home" ? n : k === "docs" ? docsDue().length : k === "leads" ? leadDue().length : k === "loans" ? dueLoans().length + iqOpen().length : k === "borrow" ? myDueLoans().length : k === "att" && hasMyT() ? myAttTodo() : k === "exams" && !isTch() ? S.exams.filter(x => x.status === "review").length : 0;
   const badge = x => x ? `<span class="count">${x}</span>` : "";
   const tabBtn = ([k, l]) => `<button data-tab="${k}" aria-current="${S.tab === k}">${L(l)}${badge(cnt(k))}</button>`;
   // the office has many pages, so they sit under a few big headings; the chosen heading's pages show on a second row
@@ -1052,7 +1068,7 @@ const noPay = () => S.acct?.role === "edu" || S.acct?.role === "teacher";
 // 老师 accounts are tied to one name in the teacher list (tid on the sign-in) and get the teacher portal instead of the office tabs
 const isTch = () => S.acct?.role === "teacher";
 const myTid = () => (FB ? FB.claims?.tid : null) || S.acct?.teacherId || "";
-const T_TABS = ["my", "att", "grades", "mystu", "zoom", "borrow", "prof"];
+const T_TABS = ["my", "att", "grades", "exams", "mystu", "zoom", "borrow", "prof"];
 // an office account (e.g. 教务) that also teaches is linked to its own name in the teacher list, and gets its teacher pages under 我的教学
 const hasMyT = () => !!S.acct && !isTch() && !!S.acct.teacherId && !!tch(S.acct.teacherId);
 const myAttTodo = () => { const t = today(); return sessOf(myTid()).filter(c => c.date < t && c.date >= addDays(t, -30) && attMissing(c).length).length; };
@@ -1253,9 +1269,9 @@ function render() {
   if (!(S.ready.s && S.ready.g && S.ready.i && S.ready.o && S.ready.f && S.ready.e && S.ready.x && S.ready.p && S.ready.c && S.ready.t && S.ready.l && S.ready.k && S.ready.r && S.ready.h && S.ready.at && S.ready.gr)) { m.innerHTML = `<div class="empty">${L("正在加载数据……")}</div>`; return; }
   splashReady();
   const ro = S.readOnly ? `<div class="banner">${L("你目前是查看权限，只能看，不能修改。需要修改请让管理员把你设为编辑者。")}</div>` : "";
-  if (isTch()) { m.innerHTML = ro + ({ my: viewMy, att: () => viewAtt(myTid()), grades: () => viewGradeList(myTid()), mystu: viewMyStudents, zoom: viewZoom, borrow: viewBorrow, prof: viewMyProfile }[S.tab] || viewMy)(); forcePw(); return; }
+  if (isTch()) { m.innerHTML = ro + ({ my: viewMy, att: () => viewAtt(myTid()), grades: () => viewGradeList(myTid()), exams: viewExams, mystu: viewMyStudents, zoom: viewZoom, borrow: viewBorrow, prof: viewMyProfile }[S.tab] || viewMy)(); forcePw(); return; }
   const myT = hasMyT() ? { my: viewMy, att: () => viewAtt(myTid()), grades: () => viewGradeList(myTid()), mystu: viewMyStudents, borrow: viewBorrow, prof: viewMyProfile } : {};
-  m.innerHTML = ro + ({ ...myT, ks: viewKs, tch: viewTeachers, tatt: viewTAtt, home: viewHome, students: viewStudents, schedule: viewSchedule, teachers: viewTT, groups: viewGroups, loans: viewLoans, docs: viewDocs, flyer: viewFlyer, leads: viewLeads, payments: noPay() ? viewHome : viewPayments, receipts: noPay() ? viewHome : viewReceipts, staff: viewStaff, zoom: viewZoom, vault: () => canVault() ? viewVault() : viewHome() }[S.tab] || viewHome)();
+  m.innerHTML = ro + ({ ...myT, exams: viewExams, ks: viewKs, tch: viewTeachers, tatt: viewTAtt, home: viewHome, students: viewStudents, schedule: viewSchedule, teachers: viewTT, groups: viewGroups, loans: viewLoans, docs: viewDocs, flyer: viewFlyer, leads: viewLeads, payments: noPay() ? viewHome : viewPayments, receipts: noPay() ? viewHome : viewReceipts, staff: viewStaff, zoom: viewZoom, vault: () => canVault() ? viewVault() : viewHome() }[S.tab] || viewHome)();
   forcePw();
   if (S.tab === "students") { const i = $("#q"); if (i && S._focusQ) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } S._focusQ = false; }
 }
@@ -4706,6 +4722,7 @@ Object.assign(ES, {"老师的课表跟着这个班走：改了时间、老师、
 Object.assign(ES, {"外聘老师课程表": "Horario de docentes externos", "思源老师": "Docentes Siyuan", "转成系统里的班": "Convertir en grupo del sistema", "转成系统里的班（{0} 个）": "Convertir en grupos del sistema ({0})", "把“{0}”的 {1} 个班转成系统里的班：老师、学生、上课时间都带过去，以后考勤、成绩、课表、代课都和思源的班一样。": "Convertir los {1} grupos de «{0}» en grupos del sistema: pasan el profesor, los estudiantes y el horario, y desde ahí la asistencia, las notas, el horario y los reemplazos funcionan como en cualquier grupo de Siyuan.", "已转好 {0} 个班": "{0} grupos convertidos", "转了以后考勤、成绩、课表、代课都和思源的班一样": "Después, la asistencia, las notas, el horario y los reemplazos funcionan como en los grupos de Siyuan", "把“{0}”转成系统里的班？老师、学生、上课时间都带过去。没保存的修改请先保存。": "¿Convertir «{0}» en grupo del sistema? Pasan el profesor, los estudiantes y el horario. Guarda antes los cambios pendientes."});
 Object.assign(ES, {"上课日历": "Calendario de clases", "我的上课日历": "Mi calendario de clases", "这个月有 {0} 天要上课": "{0} días con clases este mes", "要上课": "Con clases", "别人代课": "Lo reemplazan", "代": "Reempl.", "没颜色的日子不用上课。点一天看那天的课。": "Los días sin color no hay clases. Toca un día para ver sus clases.", "这天不用上课": "Este día no hay clases", "这天的课都换成": "Todas las clases de este día las da", "本月": "Este mes"});
 Object.assign(ES, {"＋ 临时上课": "＋ Clase suelta", "＋ 加进这个班": "＋ Añadir al grupo", "只上这一节": "Solo esta clase", "临时": "Suelta", "临时上这一节的学生：搜名字、学号或电话": "Estudiante solo para esta clase: busca nombre, código o teléfono", "加进这个班的学生：搜名字、学号或电话": "Estudiante para todo el grupo: busca nombre, código o teléfono", "{0} 临时上这一节": "{0} toma solo esta clase"});
+Object.assign(ES, {"{0} 份等审核": "{0} por revisar", "{0} 分": "{0} pts", "{0} 分钟": "{0} min", "{0} 分钟没有连线": "{0} min sin conexión", "{0}：内容是空的": "{0}: está vacío", "{0}：句子要用 / 分成几个词": "{0}: separa la oración en palabras con /", "{0}：有选项是空的": "{0}: hay una opción vacía", "{0}：要有图片和词": "{0}: falta la imagen o la palabra", "{0}：请填分数": "{0}: pon los puntos", "{0}：请填汉字": "{0}: escribe el carácter", "{0}：还没有录音": "{0}: falta el audio", "{0}：还没有题": "{0}: no tiene preguntas", "上传图片": "Subir imagen", "上传音频": "Subir audio", "上移": "Subir", "下一步": "Siguiente", "下移": "Bajar", "中文题目说明": "Instrucción en chino", "交卷 {0}": "Entregado {0}", "从 Word 粘贴导入": "Pegar desde Word", "从哪里开始": "Empezar desde", "以学生身份预览": "Probar como estudiante", "例：我妈妈的耳朵大": "Ej.: 我妈妈的耳朵大", "例：汉语课程考试 Parcial 2": "Ej.: Examen de chino Parcial 2", "保存批改": "Guardar notas", "停止": "Detener", "写进班级成绩单": "Pasar a las notas de la clase", "出一份试卷": "Nuevo examen", "分数": "Puntos", "分数要在 0 到 {0} 之间": "Los puntos van de 0 a {0}", "删除“{0}”？": "¿Eliminar «{0}»?", "删除试卷": "Eliminar examen", "删除这题": "Quitar pregunta", "删除选项": "Quitar opción", "办公室退回：{0}": "Devuelto por la oficina: {0}", "加 5 分钟": "+5 min", "加一大题：": "Añadir sección:", "参考答案（可不填，几个用 ; 分开）": "Respuesta correcta (opcional, varias separadas con ;)", "发布（生成考试码）": "Publicar (crear códigos)", "句子，例：Leo老师高高的。": "Oración, ej.: Leo老师高高的。", "听力判断": "Escucha: V o F", "听音选词": "Escucha y elige", "哪个班考": "Clase", "回答问题": "Responder", "在 WPS 或 Word 里全选卷子、复制，再粘贴到下面。大题要以「1.」开头，小题用「(1)」，选项用「A.」「B.」。在题后写一行「答案：B」，答案就会自动设好。图片、田字格和录音导入后再补。": "Copia todo el examen en WPS o Word y pégalo abajo. Las secciones empiezan con «1.», las preguntas con «(1)» y las opciones con «A.» «B.». Una línea «答案：B» después de la pregunta marca la respuesta. Imágenes, cuadrículas y audios se añaden después.", "在线": "En línea", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改。": "Con respuesta correcta se califica sola (vale en caracteres o pinyin sin tonos); sin ella la califica el profesor.", "复制以前的卷子会带上全部题目、录音和图片，再改生词和句子就行。": "Copiar un examen anterior trae todas las preguntas, audios e imágenes; solo cambia el vocabulario.", "复制全部考试码": "Copiar todos los códigos", "复制失败": "No se pudo copiar", "复制：{0}": "Copiar: {0}", "字母 {0}": "Letra {0}", "学生打开": "Los estudiantes abren", "学生换了电脑或浏览器时用": "Si el estudiante cambió de computadora o navegador", "学生看到全部词（A、B、C…）和打乱顺序的图片，每张图选一个字母。": "El estudiante ve todas las palabras (A, B, C…) y las imágenes en otro orden, y elige una letra por imagen.", "学生看到的词卡（顺序会打乱）：": "Tarjetas que verá el estudiante (en desorden):", "学生纸上写，拍照，老师批": "En papel con foto; califica el profesor", "学生：": "Estudiante: ", "对 V": "Verdadero V", "导入": "Importar", "已交卷": "Entregado", "已写进成绩单（{0} 人）": "Pasado a las notas ({0})", "已写进成绩单（{0} 人）。还有 {1} 人没批完，批完再点一次。": "Pasado a las notas ({0}). Faltan {1} por calificar; vuelve a pulsar al terminar.", "已发布": "Publicado", "已发布，{0} 个学生的考试码已生成": "Publicado: {0} códigos creados", "已复制，可以粘贴到 WhatsApp": "Copiado, puedes pegarlo en WhatsApp", "已导入 {0} 大题，请检查一下": "{0} secciones importadas; revísalas", "已提交，等办公室审核": "Enviado a la oficina para revisión", "已放行：学生现在可以在新电脑上输入考试码": "Listo: el estudiante puede entrar desde otra computadora", "已给 {0} 加 5 分钟": "+5 min para {0}", "已退回给老师": "Devuelto al profesor", "已重新开放": "Reabierto", "开始时间（厄瓜多尔时间）": "Hora de inicio (Ecuador)", "录音": "Grabar", "录音太大了，请小于 15 MB": "El audio es muy grande (máx. 15 MB)", "录音已保存": "Audio guardado", "总分": "Total", "总分 {0} 分，{1} 大题": "Total {0} pts, {1} secciones", "或点这里按 Ctrl+V 粘贴": "o pega aquí con Ctrl+V", "打不开麦克风，请在浏览器里允许使用麦克风": "No se pudo abrir el micrófono; permítelo en el navegador", "打开 {0}": "Abierto {0}", "批改已保存": "Notas guardadas", "找不到这个班": "No se encontró la clase", "抄写汉字": "Copiar caracteres", "拍照环节": "Subiendo fotos", "拼音不对可以直接改，比如多音字": "Si el pinyin está mal (p. ej. 多音字), corrígelo aquí", "拼音（自动）": "Pinyin (automático)", "换图": "Cambiar imagen", "提示（可不填）": "Pista (opcional)", "收起": "Cerrar", "放行新电脑": "Permitir otra computadora", "时长": "Duración", "时间到交卷": "Entregado al acabar el tiempo", "未命名试卷": "Examen sin nombre", "正确的句子，词中间用 / 分开，例：我的/头发/长": "La oración correcta con / entre palabras, ej.: 我的/头发/长", "正确答案": "Respuesta correcta", "每段录音能听几次": "Veces que se puede escuchar cada audio", "汉字": "Carácter", "没有正在上课的班级": "No hay clases en curso", "没有认出题目，请检查大题是不是以「1.」开头": "No se reconocieron preguntas; revisa que las secciones empiecen con «1.»", "画画": "Dibujar", "看图对应": "Imagen y palabra", "看照片": "Ver fotos", "看照片和答卷给分，填完点保存。": "Califica con las fotos y respuestas, luego guarda.", "看答卷": "Ver respuestas", "离开太多次，自动交卷": "Entregado por salir de la página", "离开页面": "Salidas", "离开页面几次自动交卷": "Salidas permitidas antes de entregar", "空白试卷": "Examen en blanco", "第 {0} 大题": "Sección {0}", "等办公室审核": "En revisión", "答案 {0}": "Respuesta {0}", "线上考试": "Exámenes en línea", "结束后学生不能再进入考试。已经在考的学生会在下一次保存时停下。": "Después nadie puede entrar. Quien esté rindiendo se detiene al siguiente guardado.", "结束考试": "Cerrar examen", "给新学生补发考试码": "Códigos para estudiantes nuevos", "老师批": "Califica el profesor", "考多少分钟": "Minutos", "考试中": "Rindiendo", "考试已结束": "Examen cerrado", "考试时间": "Fecha y hora", "考试码": "Código", "自动批改": "Automático", "草稿": "Borrador", "西语意思，例：ojo": "Significado, ej.: ojo", "西语题目说明": "Instrucción en español", "要画的东西，例：大鼻子": "Qué dibujar, ej.: 大鼻子", "认出 {0} 大题：{1}": "{0} secciones: {1}", "试卷": "Examen", "试卷名称": "Nombre del examen", "试卷还没有题目": "El examen no tiene preguntas", "请修改后再提交": "Corrige y vuelve a enviar", "请填写考试日期和开始时间": "Pon la fecha y la hora", "请填写试卷名称": "Pon el nombre del examen", "读取答卷失败：{0}": "No se pudieron leer las respuestas: {0}", "输入自己的考试码。考试码在考试开始前 5 分钟才能用。": "y escriben su código. El código funciona desde 5 minutos antes del inicio.", "还没有学生交卷": "Nadie ha entregado todavía", "还没有试卷。": "Todavía no hay exámenes.", "还没有题目。点下面的题型加一大题，或者从 Word 粘贴导入。": "Sin preguntas. Añade una sección abajo o pega desde Word.", "还没进入": "No ha entrado", "这一大题的录音": "Audio de esta sección", "这不是你的考试": "Este examen no es tuyo", "这个班没有学生": "La clase no tiene estudiantes", "这张图对应的词，例：眼睛": "Palabra de esta imagen, ej.: 眼睛", "连词成句": "Ordenar palabras", "退回修改": "Devolver", "退回的原因（老师会看到）": "Motivo (lo verá el profesor)", "选择题": "Opción múltiple", "选项": "Opción", "重录": "Grabar otra vez", "重新开放": "Reabrir", "错 X": "Falso X", "问题，例：你妈妈的耳朵大吗？": "Pregunta, ej.: 你妈妈的耳朵大吗？", "题目（西语或中文）": "Pregunta (español o chino)", "＋ 出一份试卷": "＋ Nuevo examen", "＋ 加一题": "＋ Pregunta", "＋ 选项": "＋ Opción", "我的考试": "Mis exámenes", "提交审核": "Enviar a revisión", "重新提交审核": "Reenviar a revisión", "出好卷子点「提交审核」，办公室发布后会给每个学生一个考试码。学生打开下面的网址输入考试码就能考。": "Al terminar, pulsa «Enviar a revisión». Cuando la oficina lo publique, cada estudiante tendrá un código para entrar en esta dirección:", "老师出好卷子提交后，在这里审核、发布。发布时每个学生会得到一个 6 位考试码。": "Aquí se revisan y publican los exámenes de los profesores. Al publicar, cada estudiante recibe un código de 6 números para entrar en:"});
 Object.assign(ES, {"转正式": "Hacer regular", "移出班级": "Sacar de la clase", "临时上课的学生": "Estudiantes temporales", "{0} 个等待处理": "{0} por revisar", "老师在考勤里临时加的，已经在班级名单上": "Añadidos por el profesor en la asistencia; ya están en la lista", "加的人": "Añadido por", "{0} 那节课": "clase del {0}", "{0} 临时加的": "añadido temporal: {0}", "临时加进班级名单，等办公室确认": "En la lista como temporal, pendiente de la oficina", "临时上课的学生：搜名字、学号或电话": "Estudiante temporal: busca nombre, código o teléfono", "{0} 临时加进班级，等办公室确认": "{0} añadido como temporal; la oficina lo revisará", "{0} 转成正式学生了": "{0} ahora es regular", "已把 {0} 移出班级": "{0} salió de la clase", "把 {0} 从这个班的名单里移出？已经上过的课和考勤会保留。": "¿Sacar a {0} de la lista de esta clase? Las clases y asistencias pasadas se conservan."});
 Object.assign(ES, {"外聘": "Externo", "外聘老师": "Profesores externos"});
 Object.assign(ES, {"结束日期不能早于开始日期": "La fecha de fin no puede ser anterior a la de inicio"});
@@ -5140,6 +5157,353 @@ async function exportCsv() {
   try { await S.downloads.save({ filename: fname, data: csv }); toast(L("已保存")); } catch (e) { if (e?.code !== "declined") toast(L("导出失败：{0}", e?.message || e?.code)); }
 }
 
+/* ---------- 线上考试：老师出卷，办公室审核发布（生成考试码），学生在 exam.html 用考试码考，老师监考和批改 ---------- */
+const EX_TYPES = [
+  ["listen", "听音选词", "Escucha y elige la palabra que escuchas.", "听录音，选出你听到的词。"],
+  ["tf", "听力判断", "Escucha y marca verdadero (V) o falso (X).", "听录音，判断对（V）错（X）。"],
+  ["mc", "选择题", "Según la pregunta, elige la opción correcta.", "选出正确的答案。"],
+  ["order", "连词成句", "Ordena las palabras para formar una oración correcta.", "连词成句。"],
+  ["text", "回答问题", "Responde las preguntas.", "回答问题，写汉字或拼音。"],
+  ["match", "看图对应", "Mira cada dibujo y elige la letra correcta.", "看图，选出对应的字母。"],
+  ["write", "抄写汉字", "Copia los caracteres en tu hoja.", "在纸上照着写，写完拍照上传。"],
+  ["draw", "画画", "Dibuja en tu hoja.", "在纸上画，画完拍照上传。"],
+];
+const EXT = Object.fromEntries(EX_TYPES.map(([k, n, es, zh]) => [k, { n, es, zh }]));
+const EX_ST = { draft: ["草稿", ""], review: ["等办公室审核", "st-待排课"], published: ["已发布", "st-上课中"], closed: ["已结束", "st-暂停"] };
+const examUrl = () => (FB ? location.origin : "") + "/exam.html";
+const exTotal = x => (x.secs || []).reduce((a, s) => a + (Number(s.pts) || 0), 0);
+const exStart = x => `${x.date || ""} ${x.start || ""}`;
+const exOf = id => S.exams.find(x => x.id === id);
+const canExam = x => !isTch() || x.teacherId === myTid();
+// pinyin comes from pinyin-pro, loaded the first time the editor opens; without it the pinyin boxes stay for the teacher to fill in
+let _py = null;
+const pyLoad = () => _py || (_py = new Promise(res => { if (window.pinyinPro) return res(window.pinyinPro); const s = document.createElement("script"); s.src = "/vendor/pinyin-pro.js"; s.onload = () => res(window.pinyinPro || null); s.onerror = () => res(null); document.head.append(s); }));
+const pyOf = t => { const P = window.pinyinPro; if (!P || !/\p{Script=Han}/u.test(t || "")) return ""; return [...t].filter(ch => /\p{Script=Han}/u.test(ch)).length ? P.pinyin(t.replace(/[^\p{Script=Han}]/gu, ""), { type: "array" }).join(" ") : ""; };
+const pyPlain = t => { const P = window.pinyinPro; return P && /\p{Script=Han}/u.test(t || "") ? P.pinyin(t, { toneType: "none", type: "array", nonZh: "consecutive" }).join("") : ""; };
+const rubyZ = z => { z = ExamCore.Z(z); const py = z.p.trim().split(/\s+/).filter(Boolean); if (!py.length) return esc(z.t); let k = 0; return [...z.t].map(ch => /\p{Script=Han}/u.test(ch) && k < py.length ? `<ruby>${esc(ch)}<rt>${esc(py[k++])}</rt></ruby>` : esc(ch)).join(""); };
+
+function viewExams() {
+  const mine = isTch(), list = S.exams.filter(x => !mine || x.teacherId === myTid()).sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.updatedAt || "").localeCompare(a.updatedAt || ""));
+  const rev = list.filter(x => x.status === "review");
+  const row = x => `<tr class="click" data-exam="${esc(x.id)}"><td class="nm"><b>${esc(x.title || L("未命名试卷"))}</b><div class="muted" style="font-size:12.5px">${esc(x.label || "")}</div></td>
+    ${isTch() ? "" : `<td>${esc(tdisp(tch(x.teacherId)) || "")}</td>`}<td style="white-space:nowrap">${esc(exStart(x))}</td><td>${esc(L("{0} 分钟", x.minutes || 0))} · ${esc(L("{0} 分", exTotal(x)))}</td>
+    <td><span class="pill ${EX_ST[x.status]?.[1] || ""}">${L(EX_ST[x.status]?.[0] || x.status)}</span>${x.status === "draft" && x.note ? ` <span class="pill attmiss" title="${esc(x.note)}">${L("退回修改")}</span>` : ""}</td></tr>`;
+  return `<section class="panel"><div class="row"><h2>${L(mine ? "我的考试" : "线上考试")}</h2>${rev.length && !isTch() ? `<span class="pill st-待排课">${esc(L("{0} 份等审核", rev.length))}</span>` : ""}<span class="spacer"></span><button class="btn primary" data-newexam>${L("＋ 出一份试卷")}</button></div>
+    <p class="muted" style="margin:0;font-size:13px">${L(isTch() ? "出好卷子点「提交审核」，办公室发布后会给每个学生一个考试码。学生打开下面的网址输入考试码就能考。" : "老师出好卷子提交后，在这里审核、发布。发布时每个学生会得到一个 6 位考试码。")} <b>${esc(examUrl())}</b></p>
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("试卷")}</th>${isTch() ? "" : `<th>${L("老师")}</th>`}<th>${L("考试时间")}</th><th>${L("时长")}</th><th>${L("状态")}</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>` : `<div class="empty">${L("还没有试卷。")}</div>`}
+  </section>`;
+}
+// what can be done with an exam depends on who you are and where it stands
+function examOpen(x) {
+  if (!x) return;
+  if (x.status === "published" || x.status === "closed") return examRun(x);
+  if (isTch() && x.teacherId !== myTid()) return toast(L("这不是你的考试"));
+  examForm(x);
+}
+function examNew() {
+  const gs = groupsOf(isTch() ? myTid() : "").filter(g => g.on && g.sids.size);
+  if (!gs.length) return toast(L("没有正在上课的班级"));
+  const own = gs.filter(g => g.teacherId === myTid());
+  const el = openSheet(`<form id="exnew" style="display:grid;gap:12px"><div class="row"><h2>${L("出一份试卷")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("下一步")}</button></div>
+    <label class="f">${L("哪个班考")}<select name="g" required>${(own.length && isTch() ? own : gs).map(g => `<option value="${esc(g.id)}">${esc(g.label)} · ${esc(tdisp(tch(g.teacherId)) || "")} (${g.sids.size})</option>`).join("")}</select></label>
+    <label class="f">${L("从哪里开始")}<select name="from"><option value="">${L("空白试卷")}</option>${S.exams.filter(x => canExam(x)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(x => `<option value="${esc(x.id)}">${esc(L("复制：{0}", `${x.title || ""} · ${x.label || ""} · ${x.date || ""}`))}</option>`).join("")}</select></label>
+    <p class="muted" style="margin:0;font-size:12.5px">${L("复制以前的卷子会带上全部题目、录音和图片，再改生词和句子就行。")}</p></form>`, true);
+  el.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
+  $("#exnew", el).addEventListener("submit", e => {
+    e.preventDefault(); const fd = new FormData(e.target), g = gs.find(y => y.id === fd.get("g")), src = exOf(fd.get("from"));
+    const base = src ? JSON.parse(JSON.stringify({ title: src.title, minutes: src.minutes, maxLeave: src.maxLeave, plays: src.plays, secs: src.secs })) : { title: "", minutes: 40, maxLeave: 3, plays: 2, secs: [] };
+    examForm({ ...base, groupId: g.id, courseId: g.courseId || "", teacherId: g.teacherId, label: g.label, date: addDays(today(), 7), start: g.k?.slots?.[0]?.start || "18:00", status: "draft" });
+  });
+}
+
+/* the paper editor: one card per section; every Chinese box has a pinyin box under it, filled in automatically and editable for 多音字 */
+function examForm(x0) {
+  const isNew = !x0.id, E = JSON.parse(JSON.stringify(x0)); E.secs = E.secs || [];
+  const blank = t => ({ listen: { audio: "", opts: [{ t: "", p: "" }, { t: "", p: "" }], key: 0 }, tf: { s: { t: "", p: "" }, key: "V" }, mc: { q: { t: "", p: "" }, opts: [{ t: "", p: "" }, { t: "", p: "" }, { t: "", p: "" }], key: 0 }, order: { s: { t: "", p: "" } }, text: { q: { t: "", p: "" }, hint: "", ans: "" }, match: { img: "", w: { t: "", p: "" } }, write: { ch: "", p: "", es: "" }, draw: { w: { t: "", p: "" } } }[t]);
+  const get = path => path.split(".").reduce((o, k) => o?.[k], E);
+  const set = (path, v) => { const ks = path.split("."), last = ks.pop(); const o = ks.reduce((o, k) => o[k], E); o[last] = v; };
+  // a Chinese text box and its pinyin box
+  const zbox = (path, ph, wide) => { const z = ExamCore.Z(get(path)); return `<div class="exz${wide ? " wide" : ""}"><input data-zt="${path}" value="${esc(z.t)}" placeholder="${esc(ph)}"><input data-zp="${path}" class="exzp" value="${esc(z.p)}" ${/\p{Script=Han}/u.test(z.t) ? "" : "hidden"} placeholder="${L("拼音（自动）")}" title="${L("拼音不对可以直接改，比如多音字")}"></div>`; };
+  const media = (path, kind) => { const id = get(path);
+    if (kind === "img") return `<div class="exmedia">${id ? `<img src="${blobUrl(id)}" alt=""><button type="button" class="btn small" data-mdel="${path}">${L("换图")}</button>` : `<label class="btn small">${L("上传图片")}<input type="file" accept="image/*" data-mimg="${path}" hidden></label><span class="muted" style="font-size:12px">${L("或点这里按 Ctrl+V 粘贴")}</span>`}</div>`;
+    return `<div class="exmedia">${id ? `<audio controls src="${blobUrl(id)}" preload="none"></audio><button type="button" class="btn small" data-mdel="${path}">${L("重录")}</button>` : `<button type="button" class="btn small primary" data-rec="${path}">● ${L("录音")}</button><label class="btn small">${L("上传音频")}<input type="file" accept="audio/*" data-maud="${path}" hidden></label>`}</div>`; };
+  const keyPick = (path, n) => `<select data-key="${path}" style="width:auto" aria-label="${L("正确答案")}">${Array.from({ length: n }, (_, j) => `<option value="${j}" ${+get(path) === j ? "selected" : ""}>${L("答案 {0}", ExamCore.LETTERS[j])}</option>`).join("")}</select>`;
+  function itemHtml(s, si, it, ii) {
+    const p = `secs.${si}.items.${ii}`, ctl = `<span class="spacer"></span><button type="button" class="gx" data-idel="${si}.${ii}" title="${L("删除这题")}" aria-label="${L("删除这题")}">×</button>`;
+    const opts = `<div class="exopts">${(it.opts || []).map((o, j) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><b style="width:1.2em">${ExamCore.LETTERS[j]}</b>${zbox(`${p}.opts.${j}`, L("选项"))}${(it.opts || []).length > 2 ? `<button type="button" class="gx" data-odel="${p}.opts.${j}" aria-label="${L("删除选项")}">×</button>` : ""}</div>`).join("")}
+      <div class="row" style="gap:8px">${(it.opts || []).length < 4 ? `<button type="button" class="btn small" data-oadd="${p}.opts">${L("＋ 选项")}</button>` : ""}${keyPick(`${p}.key`, (it.opts || []).length)}</div></div>`;
+    const body = {
+      listen: () => `${media(`${p}.audio`, "aud")}${opts}`,
+      tf: () => `<div class="row" style="gap:8px;flex-wrap:nowrap">${zbox(`${p}.s`, L("句子，例：Leo老师高高的。"), true)}<select data-tf="${p}.key"><option value="V" ${it.key === "V" ? "selected" : ""}>${L("对 V")}</option><option value="X" ${it.key === "X" ? "selected" : ""}>${L("错 X")}</option></select></div>`,
+      mc: () => `${zbox(`${p}.q`, L("题目（西语或中文）"), true)}${opts}`,
+      order: () => `${zbox(`${p}.s`, L("正确的句子，词中间用 / 分开，例：我的/头发/长"), true)}${ExamCore.tiles(it.s).length > 1 ? `<div class="muted" style="font-size:12.5px">${L("学生看到的词卡（顺序会打乱）：")} ${ExamCore.tilesPy(it.s).map(t => `<span class="extile">${rubyZ(t)}</span>`).join(" ")}</div>` : ""}`,
+      text: () => `${zbox(`${p}.q`, L("问题，例：你妈妈的耳朵大吗？"), true)}<div class="grid2"><label class="f">${L("提示（可不填）")}<input data-pl="${p}.hint" value="${esc(it.hint || "")}" placeholder="Respuesta afirmativa"></label><label class="f">${L("参考答案（可不填，几个用 ; 分开）")}<input data-pl="${p}.ans" value="${esc(it.ans || "")}" placeholder="${L("例：我妈妈的耳朵大")}"></label></div><span class="muted" style="font-size:12px">${L("填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改。")}</span>`,
+      match: () => `<div class="row" style="gap:10px;align-items:flex-start">${media(`${p}.img`, "img")}<div style="display:grid;gap:4px"><b>${L("字母 {0}", ExamCore.LETTERS[ii])}</b>${zbox(`${p}.w`, L("这张图对应的词，例：眼睛"))}</div></div>`,
+      write: () => `<div class="row" style="gap:8px"><input data-wch="${p}" value="${esc(it.ch || "")}" maxlength="1" style="width:3.2em;font-size:22px;text-align:center" placeholder="眼" aria-label="${L("汉字")}"><input data-pl="${p}.p" value="${esc(it.p || "")}" placeholder="${L("拼音")}" style="width:7em"><input data-pl="${p}.es" value="${esc(it.es || "")}" placeholder="${L("西语意思，例：ojo")}" style="width:10em"></div>`,
+      draw: () => zbox(`${p}.w`, L("要画的东西，例：大鼻子")),
+    }[s.t]();
+    return `<div class="exitem"><div class="row" style="gap:6px"><b>(${ii + 1})</b>${ctl}</div>${body}</div>`;
+  }
+  const secHtml = (s, si) => `<div class="panel exsec" data-si="${si}"><div class="row" style="gap:8px"><h3 style="margin:0">${si + 1}. ${L(EXT[s.t].n)}</h3>
+      <label class="row" style="gap:4px;font-size:13px">${L("分数")}<input data-num="secs.${si}.pts" type="number" min="0" step="0.1" value="${esc(s.pts ?? "")}" style="width:5em"></label>
+      <span class="muted" style="font-size:12px">${L(ExamCore.TYPES[s.t].photo ? "学生纸上写，拍照，老师批" : ExamCore.manualSec(s) ? "老师批" : "自动批改")}</span><span class="spacer"></span>
+      <button type="button" class="btn small" data-smv="${si}|-1" ${si ? "" : "disabled"} aria-label="${L("上移")}">↑</button><button type="button" class="btn small" data-smv="${si}|1" ${si < E.secs.length - 1 ? "" : "disabled"} aria-label="${L("下移")}">↓</button><button type="button" class="btn small danger" data-sdel="${si}">${L("删除")}</button></div>
+    <div class="grid2"><label class="f">${L("西语题目说明")}<input data-pl="secs.${si}.es" value="${esc(s.es || "")}"></label><label class="f">${L("中文题目说明")}<input data-pl="secs.${si}.zh" value="${esc(s.zh || "")}"></label></div>
+    ${s.t === "tf" ? `<div class="row" style="gap:8px"><span class="muted" style="font-size:13px">${L("这一大题的录音")}</span>${media(`secs.${si}.audio`, "aud")}</div>` : ""}
+    ${s.t === "match" ? `<p class="muted" style="margin:0;font-size:12.5px">${L("学生看到全部词（A、B、C…）和打乱顺序的图片，每张图选一个字母。")}</p>` : ""}
+    <div class="exitems">${(s.items || []).map((it, ii) => itemHtml(s, si, it, ii)).join("")}</div>
+    <div class="row"><button type="button" class="btn small" data-iadd="${si}">${L("＋ 加一题")}</button></div></div>`;
+  const back = x0.status === "draft" && x0.note ? `<div class="banner">${esc(L("办公室退回：{0}", x0.note))}</div>` : "";
+  const el = openSheet(`<form id="exform" style="display:grid;gap:12px">
+    <div class="row"><h2>${L(isNew ? "出一份试卷" : "修改试卷")}</h2><span class="muted">${esc(E.label || "")}</span><span class="spacer"></span><button type="button" class="btn" data-close>${L("关闭")}</button><button type="button" class="btn" data-expv>${L("以学生身份预览")}</button><button class="btn primary">${L("保存")}</button></div>
+    ${back}
+    <div class="grid2">
+      <label class="f" style="grid-column:1/-1">${L("试卷名称")}<input data-pl="title" value="${esc(E.title || "")}" placeholder="${L("例：汉语课程考试 Parcial 2")}" required></label>
+      <label class="f">${L("考试日期")}<input data-pl="date" data-dp readonly value="${esc(E.date || "")}"></label>
+      <label class="f">${L("开始时间（厄瓜多尔时间）")}<input data-pl="start" type="time" value="${esc(E.start || "")}"></label>
+      <label class="f">${L("考多少分钟")}<input data-num="minutes" type="number" min="5" max="240" value="${esc(E.minutes ?? 40)}"></label>
+      <label class="f">${L("离开页面几次自动交卷")}<input data-num="maxLeave" type="number" min="1" max="20" value="${esc(E.maxLeave ?? 3)}"></label>
+      <label class="f">${L("每段录音能听几次")}<input data-num="plays" type="number" min="1" max="10" value="${esc(E.plays ?? 2)}"></label>
+    </div>
+    <div id="exsecs" style="display:grid;gap:12px"></div>
+    <div class="panel"><div class="row" style="gap:6px"><b>${L("加一大题：")}</b>${EX_TYPES.map(([k, n]) => `<button type="button" class="btn small" data-sadd="${k}">${L(n)}</button>`).join("")}<span class="spacer"></span><button type="button" class="btn small" data-paste>${L("从 Word 粘贴导入")}</button></div>
+      <div class="muted" id="extot" style="font-size:13px"></div>
+      <div id="expastebox" hidden style="display:grid;gap:8px"><p class="muted" style="margin:0;font-size:13px">${L("在 WPS 或 Word 里全选卷子、复制，再粘贴到下面。大题要以「1.」开头，小题用「(1)」，选项用「A.」「B.」。在题后写一行「答案：B」，答案就会自动设好。图片、田字格和录音导入后再补。")}</p>
+        <textarea id="expaste" rows="12" placeholder="1. Escucha y elige la palabra que escuchas.(1 puntos)&#10;(1) A.bízi B.yǎnjing&#10;答案：B"></textarea>
+        <div class="row"><span class="muted" id="expv" style="font-size:13px"></span><span class="spacer"></span><button type="button" class="btn small" data-paste0>${L("取消")}</button><button type="button" class="btn small primary" data-pastego>${L("导入")}</button></div></div></div>
+    <div class="row"><span class="spacer"></span>${x0.id && x0.status === "draft" ? `<button type="button" class="btn danger" data-exdel>${L("删除试卷")}</button>` : ""}${isTch() ? `<button type="button" class="btn primary" data-exsub>${L(x0.status === "review" ? "重新提交审核" : "提交审核")}</button>` : `<button type="button" class="btn primary" data-expub>${L("发布（生成考试码）")}</button>${x0.status === "review" ? `<button type="button" class="btn" data-exback>${L("退回修改")}</button>` : ""}`}</div>
+  </form>`);
+  const draw = () => { $("#exsecs", el).innerHTML = E.secs.map(secHtml).join("") || `<div class="empty">${L("还没有题目。点下面的题型加一大题，或者从 Word 粘贴导入。")}</div>`; $("#extot", el).textContent = L("总分 {0} 分，{1} 大题", Math.round(exTotal(E) * 100) / 100, E.secs.length); };
+  pyLoad().then(draw); draw();
+  // typing a Chinese box fills its pinyin box, until the teacher changes that pinyin by hand
+  el.addEventListener("input", e => {
+    if (e.target.id === "expaste") { const r = examParse(e.target.value); $("#expv", el).textContent = r.length ? L("认出 {0} 大题：{1}", r.length, r.map((s, i) => `${i + 1}. ${L(EXT[s.t].n)} ×${s.items.length}`).join("，")) : ""; return; }
+    const t = e.target, zt = t.dataset.zt, zp = t.dataset.zp;
+    if (zt) { const z = ExamCore.Z(get(zt)), m = get(zt)?.pm; const p = m ? z.p : pyOf(t.value); set(zt, { t: t.value, p, ...(m ? { pm: true } : {}) }); const pi = el.querySelector(`[data-zp="${zt}"]`); if (pi) { if (!m) pi.value = p; pi.hidden = !/\p{Script=Han}/u.test(t.value); } return; }
+    if (zp) { const z = ExamCore.Z(get(zp)); set(zp, { t: z.t, p: t.value, pm: t.value.trim() !== "" }); return; }
+    if (t.dataset.pl) { set(t.dataset.pl, t.value); if (t.dataset.pl === "title") return; return; }
+    if (t.dataset.num) { set(t.dataset.num, t.value === "" ? null : Number(t.value)); if (/pts$/.test(t.dataset.num)) $("#extot", el).textContent = L("总分 {0} 分，{1} 大题", Math.round(exTotal(E) * 100) / 100, E.secs.length); return; }
+    if (t.dataset.wch) { const ch = t.value.trim(); set(`${t.dataset.wch}.ch`, ch); const p = pyOf(ch); if (p) { set(`${t.dataset.wch}.p`, p); const pi = el.querySelector(`[data-pl="${t.dataset.wch}.p"]`); if (pi) pi.value = p; } }
+  });
+  el.addEventListener("change", async e => {
+    const t = e.target;
+    if (t.dataset.zt && t.closest(".exitem") && /\.s$/.test(t.dataset.zt)) draw();
+    if (t.dataset.key) { set(t.dataset.key, Number(t.value)); return; }
+    if (t.dataset.tf) { set(t.dataset.tf, t.value); return; }
+    if (t.dataset.pl === "date" || t.dataset.pl === "start") set(t.dataset.pl, t.value);
+    if (t.dataset.mimg && t.files[0]) { const [id] = await uploadImages([t.files[0]], IMG.photo); if (id) { set(t.dataset.mimg, id); draw(); } }
+    if (t.dataset.maud && t.files[0]) { const f = t.files[0]; if (f.size > 15e6) return toast(L("录音太大了，请小于 15 MB")); try { const r = await S.assets.upload(f, { type: f.type || "audio/mpeg" }); set(t.dataset.maud, r.id); draw(); } catch (err) { toast(L("上传失败：{0}", err?.message || err?.code)); } }
+  });
+  // a picture can also be pasted into a 看图对应 item
+  el.addEventListener("paste", async e => {
+    const it = e.target.closest?.(".exitem"); const inp = it?.querySelector("[data-mimg]"); if (!inp) return;
+    const f = [...(e.clipboardData?.items || [])].find(x => x.kind === "file" && x.type.startsWith("image/"))?.getAsFile(); if (!f) return;
+    e.preventDefault(); const [id] = await uploadImages([f], IMG.photo); if (id) { set(inp.dataset.mimg, id); draw(); }
+  });
+  let rec = null;
+  el.addEventListener("click", async e => {
+    const t = e.target, q = s => t.closest(s);
+    if (q("[data-close]")) { if (rec) rec.stop(); closeSheet(); return; }
+    const sa = q("[data-sadd]"); if (sa) { const k = sa.dataset.sadd; E.secs.push({ t: k, es: EXT[k].es, zh: EXT[k].zh, pts: 1, ...(k === "tf" ? { audio: "" } : {}), items: [blank(k)] }); draw(); el.querySelector(".exsec:last-child")?.scrollIntoView({ block: "center" }); return; }
+    const ia = q("[data-iadd]"); if (ia) { const s = E.secs[+ia.dataset.iadd]; s.items.push(blank(s.t)); draw(); return; }
+    const idl = q("[data-idel]"); if (idl) { const [si, ii] = idl.dataset.idel.split(".").map(Number); E.secs[si].items.splice(ii, 1); draw(); return; }
+    const sd = q("[data-sdel]"); if (sd) { E.secs.splice(+sd.dataset.sdel, 1); draw(); return; }
+    const sm = q("[data-smv]"); if (sm) { const [si, d] = sm.dataset.smv.split("|").map(Number); const [s] = E.secs.splice(si, 1); E.secs.splice(si + d, 0, s); draw(); return; }
+    const oa = q("[data-oadd]"); if (oa) { get(oa.dataset.oadd).push({ t: "", p: "" }); draw(); return; }
+    const od = q("[data-odel]"); if (od) { const ks = od.dataset.odel.split("."), j = +ks.pop(), arr = get(ks.join(".")), kp = ks.slice(0, -1).join(".") + ".key"; arr.splice(j, 1); if (+get(kp) >= arr.length) set(kp, 0); draw(); return; }
+    const md = q("[data-mdel]"); if (md) { set(md.dataset.mdel, ""); draw(); return; }
+    const rb = q("[data-rec]"); if (rb) {
+      if (rec) { rec.stop(); return; }
+      let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast(L("打不开麦克风，请在浏览器里允许使用麦克风")); }
+      const chunks = [], mr = new MediaRecorder(stream); rec = mr; rb.textContent = "■ " + L("停止"); rb.classList.add("danger");
+      mr.ondataavailable = ev => chunks.push(ev.data);
+      mr.onstop = async () => { stream.getTracks().forEach(x => x.stop()); rec = null; const b = new Blob(chunks, { type: mr.mimeType || "audio/webm" }); try { const r = await S.assets.upload(b, { type: b.type }); set(rb.dataset.rec, r.id); toast(L("录音已保存")); } catch (err) { toast(L("上传失败：{0}", err?.message || err?.code)); } draw(); };
+      mr.start(); return;
+    }
+    if (q("[data-paste]")) { const b = $("#expastebox", el); b.hidden = !b.hidden; if (!b.hidden) { pyLoad(); $("#expaste", el).focus(); } return; }
+    if (q("[data-paste0]")) { $("#expastebox", el).hidden = true; return; }
+    if (q("[data-pastego]")) { const r = examParse($("#expaste", el).value); if (!r.length) return toast(L("没有认出题目，请检查大题是不是以「1.」开头")); E.secs.push(...r); if (!E.title && r.title) { E.title = r.title; el.querySelector('[data-pl="title"]').value = r.title; } $("#expaste", el).value = ""; $("#expastebox", el).hidden = true; draw(); toast(L("已导入 {0} 大题，请检查一下", r.length)); return; }
+    if (q("[data-expv]")) { const id = await saveE(); if (id) window.open(`${examUrl()}#preview=${encodeURIComponent(id)}`, "_blank", "noopener"); return; }
+    if (q("[data-exdel]")) return confirmBox(L("删除试卷"), L("删除“{0}”？", E.title || ""), async () => { await remove("exams", E.id); closeSheet(); toast(L("已删除")); });
+    if (q("[data-exsub]")) { const bad = check(); if (bad) return toast(bad); E.status = "review"; E.note = ""; if (await saveE()) { closeSheet(); toast(L("已提交，等办公室审核")); } else E.status = "draft"; return; }
+    if (q("[data-exback]")) { const n = prompt(L("退回的原因（老师会看到）")) || ""; E.status = "draft"; E.note = n.trim() || L("请修改后再提交"); if (await saveE()) { closeSheet(); toast(L("已退回给老师")); } return; }
+    if (q("[data-expub]")) { const bad = check(); if (bad) return toast(bad); if (await saveE()) examPublish(exOf(E.id) || E); return; }
+  });
+  // what has to be right before a paper goes out
+  function check() {
+    if (!E.title?.trim()) return L("请填写试卷名称");
+    if (!E.date || !E.start) return L("请填写考试日期和开始时间");
+    if (!E.secs.length) return L("试卷还没有题目");
+    for (const [si, s] of E.secs.entries()) {
+      const n = `${si + 1}. ${L(EXT[s.t].n)}`;
+      if (!(s.pts > 0)) return L("{0}：请填分数", n);
+      if (!s.items.length) return L("{0}：还没有题", n);
+      if (s.t === "tf" && !s.audio) return L("{0}：还没有录音", n);
+      for (const [ii, it] of s.items.entries()) {
+        const w = `${n} (${ii + 1})`;
+        if (s.t === "listen" && !it.audio) return L("{0}：还没有录音", w);
+        if ((s.t === "listen" || s.t === "mc") && it.opts.some(o => !ExamCore.Z(o).t.trim())) return L("{0}：有选项是空的", w);
+        if (s.t === "order" && ExamCore.tiles(it.s).length < 2) return L("{0}：句子要用 / 分成几个词", w);
+        if (s.t === "match" && (!it.img || !ExamCore.Z(it.w).t)) return L("{0}：要有图片和词", w);
+        if (s.t === "write" && !it.ch) return L("{0}：请填汉字", w);
+        if ((s.t === "tf" && !ExamCore.Z(it.s).t) || (s.t === "text" && !ExamCore.Z(it.q).t) || (s.t === "draw" && !ExamCore.Z(it.w).t)) return L("{0}：内容是空的", w);
+      }
+    }
+    return "";
+  }
+  async function saveE() {
+    if (!E.title?.trim()) { toast(L("请填写试卷名称")); return null; }
+    // typed reference answers are also kept as plain pinyin, so a student who writes pinyin is marked right
+    for (const s of E.secs) if (s.t === "text") for (const it of s.items) it.ansPy = String(it.ans || "").split(/[;；]/).map(pyPlain).filter(Boolean);
+    const now = new Date().toISOString(), id = E.id || newId("exams"), { id: _, ...d } = E;
+    Object.assign(d, { title: E.title.trim(), updatedAt: now, updatedBy: S.acct?.id || "", createdAt: E.createdAt || now, createdBy: E.createdBy || S.acct?.id || "" });
+    try { await save("exams", id, d); E.id = id; E.createdAt = d.createdAt; E.createdBy = d.createdBy; if (!S.exams.some(x => x.id === id)) S.exams = [...S.exams, { id, ...d }]; toast(L("已保存")); return id; } catch { return null; }
+  }
+  $("#exform", el).addEventListener("submit", async e => { e.preventDefault(); await saveE(); });
+}
+
+/* 从 Word 粘贴导入: the paper's text is split into sections and items; lines of pinyin are dropped (the system adds its own), answers come from 答案：B lines */
+function examParse(text) {
+  const han = /\p{Script=Han}/u, tone = /[āǎēěīǐōǒūǔǖǘǚǜ]/;
+  const tidy = s => s.replace(/(\p{Script=Han})\s+(?=[\p{Script=Han}。，？！、])/gu, "$1").replace(/_{2,}/g, "").replace(/[（(]\s*[)）]/g, "").replace(/\s{2,}/g, " ").trim();
+  const isPy = l => !han.test(l) && !/[¿?¡!:]/.test(l) && !/^\(?\d/.test(l) && !/^[A-D][.．、]/.test(l) && l.split(/\s+/).every(w => /^[a-zA-Zāáǎàēéěèīíǐìōóǒòūúǔùüǖǘǚǜɡ'’]+$/.test(w)) && (tone.test(l) || l.split(/\s+/).length > 1);
+  const lines = text.split(/\r?\n/).map(l => l.replace(/ /g, " ").trim()).filter(l => l && !/^\d{1,2}$/.test(l) && !/^_+$/.test(l) && !isPy(l));
+  const kw = /puntos?|分\s*[)）]|escucha|según|responde|ordena|dibuj|lea |copia|elige|marca|relaciona|听|选择|回答|连词|画|抄写|看图/i;
+  const typeOf = h => /escucha|听/i.test(h) ? (/verdadero|falso|\bV\b|对错|判断/i.test(h) ? "tf" : "listen") : /ordena|连词|排序/i.test(h) ? "order" : /dibuj|画画/i.test(h) ? "draw" : /copia|抄|caracteres/i.test(h) ? "write" : /relaciona|empareja|une |对应|连线|dibujos? y/i.test(h) ? "match" : /responde|contesta|回答/i.test(h) && !/opci/i.test(h) ? "text" : "mc";
+  const secs = []; let title = "", cur = null, item = null;
+  const Z = t => ({ t: tidy(t), p: "" });
+  const newItem = txt => { if (!cur) return; txt = txt.replace(/^\(?\d+[)）.．、]?\s*/, "").replace(/^\(\s*\)/, "").trim(); const t = cur.t;
+    item = t === "listen" ? { audio: "", opts: [], key: 0 } : t === "mc" ? { q: Z(""), opts: [], key: 0 } : t === "tf" ? { s: Z(""), key: "V" } : t === "order" ? { s: Z("") } : t === "text" ? { q: Z(""), hint: "", ans: "" } : null;
+    if (!item) return; cur.items.push(item); addText(txt); };
+  const addOpts = txt => { const parts = txt.split(/(?=(?:^|\s)[A-D]\s*[.．、])/).map(x => x.trim()).filter(Boolean); for (const p of parts) { const m = /^([A-D])\s*[.．、]\s*(.*)$/.exec(p); if (m && item?.opts) item.opts.push(Z(m[2])); else if (item) addText(p, true); } };
+  function addText(txt, noOpt) {
+    if (!txt || !item) return;
+    const ans = /^(?:答案|respuesta correcta|clave)\s*[:：]\s*([A-DVX对错])/i.exec(txt); if (ans) { const a = ans[1].toUpperCase(); if (item.opts) item.key = Math.max(0, "ABCD".indexOf(a)); else if ("key" in item) item.key = a === "X" || a === "错" ? "X" : "V"; return; }
+    if (!noOpt && /(?:^|\s)[A-D]\s*[.．、]/.test(txt) && item.opts) return addOpts(txt);
+    const t = cur.t;
+    if (t === "mc" || t === "listen") { if (item.q) item.q = Z((item.q.t + " " + txt).trim()); }
+    else if (t === "tf") item.s = Z((item.s.t + txt).replace(/[（(][^)）]*[)）]\s*$/, ""));
+    else if (t === "order") item.s = Z((item.s.t + txt).replace(/\s*\/\s*/g, "/").replace(/\/+$/, ""));
+    else if (t === "text") { const h = /[（(]([^)）]*[a-zA-Z][^)）]*)[)）]\s*$/.exec(txt); if (h) { item.hint = h[1].trim(); txt = txt.slice(0, h.index); } item.q = Z((item.q.t + txt).trim()); }
+  }
+  for (const l of lines) {
+    const hm = /^(\d{1,2})\s*[.．、]\s*(.+)$/.exec(l);
+    if (hm && kw.test(hm[2])) {
+      const pm = /[(（]\s*([\d.,]+)\s*(?:puntos?|分)\s*[)）]/i.exec(hm[2]), t = typeOf(hm[2]);
+      cur = { t, es: tidy(hm[2].replace(/[(（]\s*[\d.,]+\s*(?:puntos?|分)\s*[)）]/i, "")), zh: EXT[t].zh, pts: pm ? Number(pm[1].replace(",", ".")) : 1, items: [], ...(t === "tf" ? { audio: "" } : {}) };
+      secs.push(cur); item = null; continue;
+    }
+    if (!cur) { if (!title && /考试|examen|prueba|parcial/i.test(l)) title = tidy(l); continue; }
+    const pl = /^[(（]\s*([\d.,]+)\s*(?:puntos?|分)\s*[)）]$/i.exec(l); if (pl) { cur.pts = Number(pl[1].replace(",", ".")); continue; }
+    // several items can share one line: (1)… (2)…
+    const segs = l.split(/(?=\(\d+\)?)/).map(x => x.trim()).filter(Boolean);
+    for (const sg of segs) { if (cur.t === "order" && /[\/／]/.test(sg) && item && ExamCore.Z(item.s).t) newItem(sg); else if (/^\(\d+/.test(sg) || (hm && !kw.test(hm[2]) && sg === l)) newItem(sg); else if (item) addText(sg); else newItem(sg); }
+  }
+  for (const s of secs) { if (["match", "write", "draw"].includes(s.t)) s.items = [{ match: { img: "", w: Z("") }, write: { ch: "", p: "", es: "" }, draw: { w: Z("") } }[s.t]]; s.items = s.items.filter(it => !it.opts || it.opts.length); if (!s.items.length) s.items = [{ listen: { audio: "", opts: [Z(""), Z("")], key: 0 }, mc: { q: Z(""), opts: [Z(""), Z(""), Z("")], key: 0 }, tf: { s: Z(""), key: "V" }, order: { s: Z("") }, text: { q: Z(""), hint: "", ans: "" } }[s.t]]; }
+  // the system's own pinyin over every Chinese box
+  const fill = z => { if (z && typeof z === "object" && "t" in z && !z.p) z.p = pyOf(z.t); };
+  for (const s of secs) for (const it of s.items) { Object.values(it).forEach(v => Array.isArray(v) ? v.forEach(fill) : fill(v)); if (it.ch !== undefined && !it.p) it.p = pyOf(it.ch); }
+  secs.title = title;
+  return secs;
+}
+// 发布: every student in the class gets a 6-digit code; the codes go into the exam so the teacher can hand them out
+async function examPublish(x) {
+  const g = gradeGroup(x.groupId), k = x.courseId ? S.courses.find(c => c.id === x.courseId) : null;
+  const sids = [...new Set([...(k?.studentIds || []), ...(g ? [...g.sids] : [])])].filter(id => stu(id));
+  if (!sids.length) return toast(L("这个班没有学生"));
+  const codes = { ...(x.codes || {}) }, now = new Date().toISOString(), db = S.db;
+  try {
+    for (const sid of sids) {
+      if (codes[sid]) continue;
+      let c = ""; for (let i = 0; i < 20 && !c; i++) { const t = String(100000 + Math.floor(Math.random() * 900000)); if (!(await db.collection("examcodes").doc(t).get()).exists) c = t; }
+      await db.collection("examcodes").doc(c).set({ examId: x.id, sid, name: sname(stu(sid)), teacherId: x.teacherId || "", createdAt: now });
+      codes[sid] = c;
+    }
+    await db.collection("exams").doc(x.id).update({ status: "published", codes, sids, note: "", publishedAt: now, publishedBy: S.acct?.id || "", updatedAt: now, updatedBy: S.acct?.id || "" });
+    toast(L("已发布，{0} 个学生的考试码已生成", sids.length)); closeSheet();
+    examRun({ ...x, status: "published", codes, sids });
+  } catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); }
+}
+
+/* 监考和批改: live list of students (where they are, how often they left the page), the photos, and the parts the teacher marks */
+function examRun(x) {
+  const own = canExam(x), office = !isTch();
+  let atts = {}, off = null, open = {};
+  const secs = x.secs || [], manIdx = secs.map((s, i) => [s, i]).filter(([s]) => ExamCore.manualSec(s));
+  const startMs = ExamCore.startMs(x), endMs = ExamCore.endMs(x);
+  const el = openSheet(`<div style="display:grid;gap:12px"><div class="row"><h2>${esc(x.title || "")}</h2><span class="pill ${EX_ST[x.status]?.[1] || ""}">${L(EX_ST[x.status]?.[0] || "")}</span><span class="spacer"></span><button type="button" class="btn" data-close>${L("关闭")}</button></div>
+    <div class="muted" style="font-size:13px">${esc(x.label || "")} · ${esc(tdisp(tch(x.teacherId)) || "")} · ${esc(exStart(x))} · ${esc(L("{0} 分钟", x.minutes))} · ${esc(L("满分 {0}", exTotal(x)))}</div>
+    <div class="banner" style="margin:0">${L("学生打开")} <b>${esc(examUrl())}</b> ${L("输入自己的考试码。考试码在考试开始前 5 分钟才能用。")}</div>
+    <div class="row" style="gap:8px"><button type="button" class="btn small" data-excopy>${L("复制全部考试码")}</button><button type="button" class="btn small" data-expv2>${L("以学生身份预览")}</button>${office && x.status === "published" ? `<button type="button" class="btn small" data-exmore>${L("给新学生补发考试码")}</button><button type="button" class="btn small danger" data-exclose>${L("结束考试")}</button>` : ""}${office && x.status === "closed" ? `<button type="button" class="btn small" data-exreopen>${L("重新开放")}</button>` : ""}<span class="spacer"></span>${own ? `<button type="button" class="btn small primary" data-exgrade>${L("写进班级成绩单")}</button>` : ""}</div>
+    <div class="tablewrap" id="exrun"></div><div id="exone"></div></div>`);
+  const statusOf = a => { if (!a) return `<span class="muted">${L("还没进入")}</span>`;
+    if (a.status === "done") return `<span class="pill st-上课中">${L({ time: "时间到交卷", leave: "离开太多次，自动交卷", student: "已交卷" }[a.reason] || "已交卷")}</span> <span class="muted" style="font-size:12px">${esc(fmtTime(a.submittedAt))}</span>`;
+    const ago = Math.round((Date.now() - Date.parse(a.seenAt || a.openedAt)) / 1000);
+    return `<span class="pill st-待排课">${L("考试中")}</span> <span class="muted" style="font-size:12px">${a.locked ? L("拍照环节") : esc(L("第 {0} 大题", (a.cur || 0) + 1))} · ${ago > 60 ? `<b style="color:var(--seal)">${esc(L("{0} 分钟没有连线", Math.round(ago / 60)))}</b>` : L("在线")}</span>`; };
+  const manIn = (a, si, s) => `<input type="number" min="0" max="${s.pts}" step="0.1" data-man="${esc(a.sid)}|${si}" value="${esc(a.man?.[si] ?? "")}" style="width:4.5em" ${own && a.status === "done" ? "" : "disabled"} title="${esc(L(EXT[s.t].n))} / ${s.pts}">`;
+  const draw = () => {
+    const sids = x.sids || Object.keys(x.codes || {});
+    $("#exrun", el).innerHTML = `<table><thead><tr><th>${L("学生")}</th><th>${L("考试码")}</th><th>${L("状态")}</th><th>${L("离开页面")}</th><th>${L("自动批改")}</th>${manIdx.map(([s, si]) => `<th>${esc(`${si + 1}. ${L(EXT[s.t].n)}`)} <span class="muted">/${s.pts}</span></th>`).join("")}<th>${L("总分")}</th><th>${L("照片")}</th><th></th></tr></thead><tbody>
+      ${sids.map(sid => { const a = atts[sid], tot = a ? (a.autoTot || 0) + manIdx.reduce((v, [, si]) => v + (Number(a.man?.[si]) || 0), 0) : null;
+        return `<tr><td class="nm"><b>${esc(sname(stu(sid)) || sid)}</b></td><td style="font-variant-numeric:tabular-nums;letter-spacing:.08em">${esc(x.codes?.[sid] || "")}</td><td>${statusOf(a)}</td><td>${a?.leaves ? `<b style="color:var(--seal)">${a.leaves}</b>` : a ? "0" : ""}</td>
+        <td>${a?.status === "done" ? `${a.autoTot ?? 0} <span class="muted">/ ${Math.round((a.max - manIdx.reduce((v, [s]) => v + s.pts, 0)) * 100) / 100}</span>` : ""}</td>${manIdx.map(([s, si]) => `<td>${a ? manIn(a, si, s) : ""}</td>`).join("")}
+        <td><b>${tot == null || a.status !== "done" ? "" : Math.round(tot * 100) / 100}</b></td>
+        <td>${(a?.photos || []).map((p, n) => `<a href="${blobUrl(p.id)}" target="_blank" rel="noopener" data-lb="${p.id}" data-lbcap="${esc(sname(stu(sid)))} ${n + 1}"><img src="${blobUrl(p.id)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;vertical-align:middle"></a>`).join(" ")}</td>
+        <td style="white-space:nowrap">${a ? `<button type="button" class="btn small" data-exone="${esc(sid)}">${L("看答卷")}</button>` : ""}${own && a && a.status !== "done" ? ` <button type="button" class="btn small" data-exdev="${esc(sid)}" title="${L("学生换了电脑或浏览器时用")}">${L("放行新电脑")}</button> <button type="button" class="btn small" data-exextra="${esc(sid)}">${L("加 5 分钟")}</button>` : ""}</td></tr>`; }).join("")}
+    </tbody></table>${own && manIdx.length ? `<div class="row" style="margin-top:8px"><span class="muted" style="font-size:12.5px">${L("看照片和答卷给分，填完点保存。")}</span><span class="spacer"></span><button type="button" class="btn primary small" data-exman>${L("保存批改")}</button></div>` : ""}`;
+    if (open.sid) one(open.sid);
+  };
+  // one student's paper next to the answers
+  const one = sid => {
+    const a = atts[sid]; if (!a) return; open.sid = sid;
+    const ans = a.ans || {}, show = v => Array.isArray(v) ? v.join(" ") : v ?? "";
+    const right = (s, it, ii, si) => s.t === "listen" || s.t === "mc" ? ExamCore.Z(it.opts[+it.key]).t : s.t === "tf" ? it.key : s.t === "order" ? ExamCore.tiles(it.s).join(" ") : s.t === "text" ? it.ans || "—" : "";
+    const parts = secs.map((s, si) => {
+      if (ExamCore.TYPES[s.t].photo) return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b> <span class="muted">${L("看照片")}</span></div>`;
+      if (s.t === "match") { const p = ExamCore.perm(s.items.length, `${a.seed}|${si}`); return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b><div class="row" style="gap:6px;flex-wrap:wrap">${p.map((j, n) => { const ok = ans[si]?.[n] === ExamCore.LETTERS[j]; return `<span class="pill ${ok ? "st-上课中" : "attmiss"}">${esc(ExamCore.Z(s.items[j].w).t)}: ${esc(ans[si]?.[n] || "—")}${ok ? "" : " → " + ExamCore.LETTERS[j]}</span>`; }).join("")}</div></div>`; }
+      return `<div><b>${si + 1}. ${L(EXT[s.t].n)}</b>${s.items.map((it, ii) => { const ok = ExamCore.itemOk(x, a.seed, si, ii, ans[si]?.[ii]); const man = ExamCore.manualSec(s);
+        return `<div style="font-size:13.5px">(${ii + 1}) ${esc(ExamCore.Z(it.q || it.s || "").t)} — ${L("学生：")}<b>${esc(show(ans[si]?.[ii]) || "—")}</b> ${man ? "" : ok ? `<span class="pill st-上课中">✓</span>` : `<span class="pill attmiss">✗ ${esc(right(s, it, ii, si))}</span>`}</div>`; }).join("")}</div>`;
+    }).join("");
+    $("#exone", el).innerHTML = `<div class="panel"><div class="row"><h3 style="margin:0">${esc(sname(stu(sid)))}</h3><span class="muted" style="font-size:12.5px">${esc(L("打开 {0}", fmtTime(a.openedAt)))}${a.submittedAt ? " · " + esc(L("交卷 {0}", fmtTime(a.submittedAt))) : ""}</span><span class="spacer"></span><button type="button" class="btn small" data-exone0>${L("收起")}</button></div>${parts}
+      ${(a.photos || []).length ? `<div class="row" style="gap:8px;flex-wrap:wrap">${a.photos.map((p, n) => `<a href="${blobUrl(p.id)}" target="_blank" rel="noopener" data-lb="${p.id}" data-lbcap="${esc(sname(stu(sid)))} ${n + 1}"><img src="${blobUrl(p.id)}" alt="" style="width:160px;height:160px;object-fit:cover;border-radius:8px"></a>`).join("")}</div>` : ""}</div>`;
+  };
+  const q = isTch() ? S.db.collection("attempts").where("teacherId", "==", myTid()).where("examId", "==", x.id) : S.db.collection("attempts").where("examId", "==", x.id);
+  off = q.onSnapshot(snap => { atts = {}; snap.docs.forEach(d => { const a = d.data(); atts[a.sid] = { id: d.id, ...a }; }); if (document.body.contains(el)) draw(); else off?.(); }, err => toast(L("读取答卷失败：{0}", err?.message || err?.code)));
+  const tick = setInterval(() => { if (!document.body.contains(el)) { clearInterval(tick); off?.(); return; } if (!el.contains(document.activeElement) || !document.activeElement.matches("input")) draw(); }, 20000);
+  draw();
+  el.addEventListener("click", async e => {
+    const t = e.target, q = s => t.closest(s);
+    if (q("[data-close]")) { off?.(); clearInterval(tick); closeSheet(); return; }
+    const o = q("[data-exone]"); if (o) { one(o.dataset.exone); $("#exone", el).scrollIntoView({ block: "start" }); return; }
+    if (q("[data-exone0]")) { open.sid = null; $("#exone", el).innerHTML = ""; return; }
+    if (q("[data-expv2]")) { window.open(`${examUrl()}#preview=${encodeURIComponent(x.id)}`, "_blank", "noopener"); return; }
+    if (q("[data-excopy]")) { const txt = `${x.title}\n${examUrl()}\n${exStart(x)}\n\n` + (x.sids || []).map(sid => `${sname(stu(sid))}: ${x.codes?.[sid] || ""}`).join("\n"); try { await navigator.clipboard.writeText(txt); toast(L("已复制，可以粘贴到 WhatsApp")); } catch { toast(L("复制失败")); } return; }
+    const dv = q("[data-exdev]"); if (dv) { await S.db.collection("attempts").doc(atts[dv.dataset.exdev].id).update({ dev: "" }); toast(L("已放行：学生现在可以在新电脑上输入考试码")); return; }
+    const xt = q("[data-exextra]"); if (xt) { const a = atts[xt.dataset.exextra]; await S.db.collection("attempts").doc(a.id).update({ extra: (a.extra || 0) + 5 }); toast(L("已给 {0} 加 5 分钟", sname(stu(a.sid)))); return; }
+    if (q("[data-exman]")) {
+      const by = {}; for (const i of el.querySelectorAll("[data-man]")) { if (i.disabled) continue; const [sid, si] = i.dataset.man.split("|"), v = i.value.trim(); if (v !== "" && (!(+v >= 0) || +v > secs[si].pts)) { i.focus(); return toast(L("分数要在 0 到 {0} 之间", secs[si].pts)); } (by[sid] ||= {})[si] = v === "" ? null : Number(v); }
+      const now = new Date().toISOString();
+      try { for (const [sid, man] of Object.entries(by)) { const a = atts[sid], m = { ...(a.man || {}), ...man }; const tot = Math.round(((a.autoTot || 0) + Object.values(m).reduce((v, y) => v + (Number(y) || 0), 0)) * 100) / 100; if (JSON.stringify(m) !== JSON.stringify(a.man || {})) await S.db.collection("attempts").doc(a.id).update({ man: m, total: tot, gradedAt: now, gradedBy: S.acct?.id || "" }); } toast(L("批改已保存")); }
+      catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); }
+      return;
+    }
+    if (q("[data-exgrade]")) {
+      const g = gradeGroup(x.groupId); if (!g) return toast(L("找不到这个班"));
+      const doc = gradeDoc(g) || {}, col = "ex_" + x.id, cols = (doc.cols || GRADE_COLS).map(c => ({ ...c })), vals = JSON.parse(JSON.stringify(doc.vals || {}));
+      if (!cols.some(c => c.id === col)) cols.push({ id: col, name: x.title, max: Math.round(exTotal(x) * 100) / 100 });
+      let n = 0, wait = 0; for (const a of Object.values(atts)) { if (a.status !== "done") continue; if (manIdx.some(([, si]) => a.man?.[si] == null)) wait++; (vals[a.sid] ||= {})[col] = Math.round(((a.autoTot || 0) + manIdx.reduce((v, [, si]) => v + (Number(a.man?.[si]) || 0), 0)) * 100) / 100; n++; }
+      if (!n) return toast(L("还没有学生交卷"));
+      const now = new Date().toISOString();
+      try { await S.db.collection("grades").doc(g.id).set({ teacherId: g.teacherId, key: g.key, courseId: g.courseId, label: g.label, cols, vals, notes: doc.notes || {}, updatedAt: now, updatedBy: S.acct?.id || "", createdAt: doc.createdAt || now }); toast(wait ? L("已写进成绩单（{0} 人）。还有 {1} 人没批完，批完再点一次。", n, wait) : L("已写进成绩单（{0} 人）", n)); }
+      catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); }
+      return;
+    }
+    if (q("[data-exclose]")) return confirmBox(L("结束考试"), L("结束后学生不能再进入考试。已经在考的学生会在下一次保存时停下。"), async () => { await S.db.collection("exams").doc(x.id).update({ status: "closed", updatedAt: new Date().toISOString() }); x.status = "closed"; closeSheet(); toast(L("考试已结束")); });
+    if (q("[data-exreopen]")) { await S.db.collection("exams").doc(x.id).update({ status: "published", updatedAt: new Date().toISOString() }); closeSheet(); toast(L("已重新开放")); return; }
+    if (q("[data-exmore]")) { off?.(); clearInterval(tick); return examPublish(exOf(x.id) || x); }
+  });
+}
+
 /* ---------- events ---------- */
 document.addEventListener("toggle", e => { const d = e.target; if (d.matches?.("details.gsec")) { gOpen[d.dataset.gk] = d.open; try { localStorage.setItem("sy-gopen", JSON.stringify(gOpen)); } catch { } } }, true);
 document.addEventListener("click", e => {
@@ -5147,6 +5511,8 @@ document.addEventListener("click", e => {
   if (noPay() && t.closest("[data-newpay],[data-locpay],[data-pay],[data-fampay],[data-act=backup],[data-act=owef]")) return;
   const vw = t.closest("[data-lb]"); if (vw && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openViewer(vw); return; }
   if (tCalClick(t)) return;
+  const exo = t.closest("[data-exam]"); if (exo) { examOpen(exOf(exo.dataset.exam)); return; }
+  if (t.closest("[data-newexam]")) { examNew(); return; }
   const tq = t.closest("[data-tmpok],[data-tmprm]"); if (tq) { const ok = !!tq.dataset.tmpok, spec = tq.dataset.tmpok || tq.dataset.tmprm, who = sname(stu(spec.split("|")[2]));
     const go = async () => { try { await tmpResolve(spec, ok); toast(L(ok ? "{0} 转成正式学生了" : "已把 {0} 移出班级", who)); if (ok) { const td = tq.closest(".sheet td"); if (td) { td.querySelector(".pill.st-试听")?.remove(); tq.parentElement.remove(); } } else closeSheet(); } catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); } };
     if (ok) go(); else confirmBox(L("移出班级"), L("把 {0} 从这个班的名单里移出？已经上过的课和考勤会保留。", who), go); return; }
@@ -5292,6 +5658,7 @@ render();
     sub(db.collection("items").limit(500), "i", "items");
     sub(db.collection("loans").where("returnedAt", "==", "").limit(1000), "o", "loans");
     sub(db.collection("itemreqs").where("teacherId", "==", tid).limit(500), "iq", "itemreqs");
+    sub(db.collection("exams").where("teacherId", "==", tid).limit(300), "ex", "exams");
     // partner-school and online lessons this teacher gives up, or covers for someone else
     subMany(["tid", "subId"].map(f => db.collection("slotsubs").where(f, "==", tid).limit(1000)), "ss", "slotsubs");
     Object.assign(S.ready, { p: true, x: true, g: true, e: true, m: true, f: true });
@@ -5312,6 +5679,7 @@ render();
   sub(db.collection("slotsubs").where("date", ">=", since).limit(3000), "ss", "slotsubs");
   sub(db.collection("itemreqs").where("createdAt", ">=", new Date(Date.now() - 200 * 864e5).toISOString()).limit(1000), "iq", "itemreqs");
   sub(db.collection("docs").limit(1000), "dc", "docs");
+  sub(db.collection("exams").limit(500), "ex", "exams");
   sub(db.collection("leads").limit(1000), "e", "leads");
   sub(db.collection("families").limit(500), "m", "families");
   // while a flyer text box has focus, only the preview is redrawn so typing is not interrupted
