@@ -1,0 +1,381 @@
+<title>Examen en línea · 思源</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* one section per screen; a strip of section numbers, the clock and the leave-page counter stay on top */
+:root {
+  --bg: #f3f5f2; --card: #ffffff; --ink: #1d2621; --muted: #5f6b64; --line: #d8dfda;
+  --accent: #17795a; --accent-ink: #ffffff; --accent-soft: #e2f1ea;
+  --warn: #b45309; --warn-soft: #fdf0dc; --bad: #b42318; --bad-soft: #fbe5e2; --grid: #e3a9a9;
+  --f-zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --f-ui: "Inter", "Noto Sans SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html, body { margin: 0 }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 0 48px; }
+body.exam { -webkit-user-select: none; user-select: none }
+body.exam input[type=text] { -webkit-user-select: text; user-select: text }
+.wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 14px }
+header.bar { position: sticky; top: 0; z-index: 5; background: var(--bg); padding-block: 12px 8px; display: grid; gap: 10px }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.top h1 { font-size: 17px; margin: 0; font-family: var(--f-zh); font-weight: 700 }
+.spacer { flex: 1 }
+.chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; background: var(--card); border: 1px solid var(--line); font-variant-numeric: tabular-nums }
+.chip.warn { background: var(--warn-soft); border-color: transparent; color: var(--warn) }
+.chip.low { background: var(--bad-soft); color: var(--bad); border-color: transparent }
+.dots { display: flex; flex-wrap: wrap; gap: 6px }
+.dot { min-width: 40px; height: 34px; padding: 0 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: 600 14px var(--f-ui); cursor: pointer }
+.dot.done { background: var(--accent-soft); border-color: var(--accent) }
+.dot.cur { outline: 2px solid var(--accent); outline-offset: 1px }
+.dot:disabled { opacity: .5; cursor: default }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0 }
+.qh { display: grid; gap: 4px }
+.qh .n { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600 }
+.qh h2 { margin: 0; font-size: 18px; text-wrap: balance }
+.zhs { color: var(--muted); font-size: 13.5px; font-family: var(--f-zh) }
+.item { display: grid; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--line) }
+.item:first-child { border-top: 0; padding-top: 0 }
+.lab { font-weight: 600; font-family: var(--f-zh); font-size: 16px }
+.opts { display: flex; flex-wrap: wrap; gap: 10px }
+.opt { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 8px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; font: 500 17px var(--f-zh) }
+.opt .k { font: 700 14px var(--f-ui); width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); flex: none }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft) }
+.opt[aria-pressed="true"] .k { background: var(--accent); color: var(--accent-ink) }
+.opt.ok { border-color: var(--accent) } .opt.no { border-color: var(--bad); background: var(--bad-soft) }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+ruby { ruby-position: over } rt { font-family: var(--f-ui); font-size: 11px; color: var(--muted); font-weight: 400 }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 9px 16px; font: 600 14.5px var(--f-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent) }
+.btn.danger { color: var(--bad) }
+.btn:disabled { opacity: .45; cursor: not-allowed }
+.btn.sm { padding: 5px 12px; font-size: 13px }
+.muted { color: var(--muted) } .small { font-size: 12.5px }
+.play { display: flex; flex-wrap: wrap; align-items: center; gap: 8px }
+.ans { min-height: 60px; border: 2px dashed var(--line); border-radius: 12px; padding: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center }
+.ans:empty::before { content: attr(data-ph); color: var(--muted); font-size: 13px; padding-left: 6px }
+.pool { display: flex; flex-wrap: wrap; gap: 8px }
+.tile { border: 2px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 10px; padding: 4px 14px 8px; cursor: pointer; font: 500 20px var(--f-zh) }
+.ans .tile { background: var(--accent-soft); border-color: var(--accent) }
+.txt { font: 500 18px var(--f-zh); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 100% }
+.match { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px }
+.pic { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: grid; gap: 8px; justify-items: center }
+.pic img { width: 100%; aspect-ratio: 1; object-fit: contain; max-width: 100% }
+.pic .num { font-size: 12px; color: var(--muted); justify-self: start }
+select { font: 600 15px var(--f-ui); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100% }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--f-zh); font-size: 16px }
+.wr { display: flex; flex-wrap: wrap; gap: 12px; align-items: center }
+.wr .meta { width: 84px }
+.tzg { display: flex; flex-wrap: wrap; gap: 6px }
+.cell { width: 62px; height: 62px; border: 1.5px solid var(--grid); position: relative; display: grid; place-items: center; font: 400 42px "KaiTi", "STKaiti", var(--f-zh); background: var(--card) }
+.cell::before, .cell::after { content: ""; position: absolute; border-color: var(--grid); border-style: dashed; opacity: .7; pointer-events: none }
+.cell::before { left: 50%; top: 0; bottom: 0; border-width: 0 0 0 1px }
+.cell::after { top: 50%; left: 0; right: 0; border-width: 1px 0 0 0 }
+.cell.ghost { color: var(--grid) }
+.cell svg { position: relative; z-index: 1 }
+.drawgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px }
+.drawbox { border: 2px solid var(--line); border-radius: 14px; aspect-ratio: 1; display: grid; align-content: end; justify-items: center; padding: 8px; font: 500 18px var(--f-zh) }
+.row2 { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start }
+.qr { width: 180px; max-width: 100%; display: grid; gap: 6px; justify-items: center; text-align: center }
+.qr canvas, .qr img { width: 180px; height: 180px; image-rendering: pixelated; border: 8px solid #fff; border-radius: 8px; box-shadow: 0 0 0 1px var(--line) }
+.thumbs { display: flex; flex-wrap: wrap; gap: 8px }
+.th { position: relative }
+.th img { width: 104px; height: 104px; object-fit: cover; border-radius: 8px; border: 1px solid var(--line); display: block }
+.th button { position: absolute; top: 4px; right: 4px; border: 0; border-radius: 50%; width: 26px; height: 26px; background: rgb(0 0 0 / .6); color: #fff; cursor: pointer }
+.nav { display: flex; gap: 10px; flex-wrap: wrap }
+.overlay { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: grid; place-items: center; z-index: 20; padding: 16px }
+.modal { background: var(--card); border-radius: 14px; padding: 22px; max-width: 440px; display: grid; gap: 12px }
+.modal h3 { margin: 0 }
+.modal h3.bad { color: var(--bad) }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+td, th { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); font-size: 14px }
+.tw { overflow-x: auto }
+.miss { color: var(--bad); font-weight: 600 }
+.pill { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: 600 }
+.pill.ok { background: var(--accent-soft); color: var(--accent) } .pill.no { background: var(--bad-soft); color: var(--bad) } .pill.wait { background: var(--warn-soft); color: var(--warn) }
+.big { font-size: 40px; font-weight: 700; font-variant-numeric: tabular-nums }
+ul.rules { margin: 0; padding-left: 20px; display: grid; gap: 4px }
+input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); width: 9.5ch; max-width: 100%; text-align: center }
+.err { color: var(--bad); font-weight: 600; margin: 0 }
+.banner { background: var(--warn-soft); border-radius: 10px; padding: 10px 14px; font-size: 14px }
+.center { min-height: 70vh; display: grid; place-items: center }
+@media (prefers-reduced-motion: no-preference) { .opt, .tile, .dot { transition: background .12s, border-color .12s } }
+@media (max-width: 480px) { .cell { width: 50px; height: 50px; font-size: 34px } }
+</style>
+<div class="wrap" id="app"><div class="center muted">Cargando… 正在加载…</div></div>
+<script>
+(function () {
+  const EC = window.ExamCore, cfg = window.FIREBASE_CONFIG;
+  firebase.initializeApp(cfg);
+  const fn = firebase.app().functions("us-central1");
+  if (window.FIREBASE_EMULATOR) { fn.useEmulator("127.0.0.1", 5001); firebase.auth().useEmulator("http://127.0.0.1:9099"); firebase.firestore().useEmulator("127.0.0.1", 8080); }
+  const call = async (name, data) => { try { return (await fn.httpsCallable(name)(data)).data; } catch (e) { throw new Error(e.message || e.code || String(e)); } };
+  const blobUrl = id => window.FIREBASE_EMULATOR ? `http://127.0.0.1:9199/v0/b/${cfg.storageBucket}/o/assets%2F${encodeURIComponent(id)}?alt=media` : `https://firebasestorage.googleapis.com/v0/b/${cfg.storageBucket}/o/assets%2F${encodeURIComponent(id)}?alt=media`;
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const isHan = ch => /\p{Script=Han}/u.test(ch);
+  // Chinese with its pinyin above each character
+  const rz = z => { z = EC.Z(z); const py = z.p.trim().split(/\s+/).filter(Boolean); if (!py.length) return esc(z.t); let k = 0; return [...z.t].map(ch => isHan(ch) && k < py.length ? `<ruby>${esc(ch)}<rt>${esc(py[k++])}</rt></ruby>` : esc(ch)).join(""); };
+  const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
+  let dev = store.get("sy-exam-dev"); if (!dev || !/^[a-z0-9]{8,40}$/.test(dev)) { dev = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set("sy-exam-dev", dev); }
+  const TITLES = { listen: ["Escucha y elige", "听音选词"], tf: ["Escucha: verdadero o falso", "听力判断"], mc: ["Elige la opción correcta", "选择题"], order: ["Ordena las palabras", "连词成句"], text: ["Responde", "回答问题"], match: ["Mira y elige la letra", "看图对应"], write: ["Copia los caracteres", "抄写汉字"], draw: ["Dibuja", "画画"] };
+
+  // st: everything on screen; P: preview (a teacher trying their own paper, nothing is saved)
+  let st = { mode: "code" }, P = null, saveT = 0, beatT = 0, picking = false;
+  const app = () => $("#app");
+  const photoSecs = () => st.exam.secs.map((s, i) => [s, i]).filter(([s]) => EC.TYPES[s.t]?.photo);
+  const qSecs = () => st.exam.secs.map((s, i) => [s, i]).filter(([s]) => !EC.TYPES[s.t]?.photo);
+  const A = si => (st.ans[si] = st.ans[si] || {});
+  const left = () => st.deadline - (Date.now() + st.off);
+  const clock = () => { const l = Math.max(0, left()), m = Math.floor(l / 60000), s = Math.floor(l / 1000) % 60; return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`; };
+  function answered(si) {
+    const s = st.exam.secs[si], a = st.ans[si] || {};
+    if (s.t === "match") return s.pics.every((_, i) => a[i]);
+    return (s.items || []).every((it, i) => s.t === "order" ? (a[i] || []).length === it.tiles.length : a[i] != null && a[i] !== "");
+  }
+
+  /* ---------- screens ---------- */
+  function render() {
+    document.body.classList.toggle("exam", ["exam", "photo", "review"].includes(st.mode));
+    const v = { code: codeHtml, intro: introHtml, exam: examHtml, photo: photoHtml, review: reviewHtml, done: doneHtml, phone: phoneHtml, msg: () => `<div class="center"><div class="card" style="max-width:520px">${st.msg}</div></div>` }[st.mode];
+    app().innerHTML = v();
+    if (st.mode === "photo") drawQr(), drawStrokes();
+  }
+  const codeHtml = () => `<div class="center"><form class="card" id="codef" style="max-width:460px;width:100%">
+    <div class="qh"><span class="n">Academia Siyuan · 思源</span><h2>Examen en línea <span class="zhs">线上考试</span></h2></div>
+    <label class="small muted" for="code">Escribe el código que te dio tu profesor · 输入老师给你的考试码</label>
+    <input class="code" id="code" inputmode="numeric" maxlength="6" autocomplete="off" value="${esc(st.code || "")}" autofocus>
+    ${st.err ? `<p class="err">${esc(st.err)}</p>` : ""}
+    <button class="btn primary" ${st.busy ? "disabled" : ""}>Entrar · 进入</button></form></div>`;
+  const introHtml = () => `<div class="center"><div class="card" style="max-width:560px">
+    <div class="qh"><span class="n">${esc(st.exam.label)}</span><h2 style="font-family:var(--f-zh)">${esc(st.exam.title)}</h2></div>
+    <div class="row2"><div><div class="muted small">Estudiante · 学生</div><b style="font-family:var(--f-zh)">${esc(st.name)}</b></div><div><div class="muted small">Tiempo · 时间</div><b>${esc(clock())}</b></div><div><div class="muted small">Puntos · 分数</div><b>${st.exam.secs.reduce((a, s) => a + s.pts, 0)}</b></div></div>
+    <p class="small" style="margin:0">¿No eres tú? Cierra esta página y avisa a tu profesor. · 不是你的名字？请告诉老师。</p>
+    <ul class="rules"><li>El examen se abre en pantalla completa. No salgas de esta página: si sales ${st.exam.maxLeave} veces, se entrega solo. · 不要离开考试页面，离开 ${st.exam.maxLeave} 次自动交卷。</li>
+      <li>Cada audio se escucha máximo ${st.exam.plays} veces. · 每段录音最多听 ${st.exam.plays} 次。</li>
+      <li>Tus respuestas se guardan solas. Al acabar el tiempo, el examen se entrega solo. · 答案自动保存，时间到自动交卷。</li>
+      ${photoSecs().length ? `<li>Al final escribes en papel y subes fotos con tu celular. Ten papel, lápiz y celular a la mano. · 最后在纸上写，用手机拍照上传。</li>` : ""}</ul>
+    <div class="nav"><span class="spacer"></span><button class="btn primary" data-begin>Empezar · 开始</button></div></div></div>`;
+  function barHtml() {
+    const ps = photoSecs().length;
+    return `<header class="bar"><div class="top"><h1>${esc(st.exam.title)}</h1><span class="muted small" style="font-family:var(--f-zh)">${esc(st.name)}</span><span class="spacer"></span>
+      ${P ? `<span class="chip warn">Vista previa · 预览</span>` : ""}
+      <span class="chip ${left() < 5 * 60000 ? "low" : ""}" id="timer">⏱ ${clock()}</span>
+      <span class="chip ${st.leaves ? "warn" : ""}" title="Salidas de la página · 离开页面的次数">Salidas ${st.leaves}/${st.exam.maxLeave}</span></div>
+      <div class="dots">${qSecs().map(([s, si], k) => `<button class="dot ${answered(si) ? "done" : ""} ${st.mode === "exam" && st.cur === k ? "cur" : ""}" data-sec="${k}" ${st.locked ? "disabled" : ""} aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join("")}
+      ${ps ? `<button class="dot ${st.photos.length ? "done" : ""} ${st.mode === "photo" ? "cur" : ""}" data-tophoto>📷 Fotos</button>` : ""}
+      <button class="dot ${st.mode === "review" ? "cur" : ""}" data-review>✓ Entregar</button></div></header>`;
+  }
+  const head = (s, n) => `<div class="qh"><span class="n">Pregunta ${n} · ${s.pts} ${s.pts === 1 ? "punto" : "puntos"}</span><h2>${esc(s.es || TITLES[s.t][0])}</h2><span class="zhs">${esc(s.zh || TITLES[s.t][1])}</span></div>`;
+  function playBtn(key, url) {
+    if (!url) return `<span class="muted small">(sin audio · 没有录音)</span>`;
+    const used = st.plays[key] || 0, lim = st.exam.plays;
+    return `<span class="play"><button class="btn ${used ? "" : "primary"}" data-play="${key}" data-url="${esc(url)}" ${used >= lim ? "disabled" : ""}>▶ Escuchar · 播放</button><span class="muted small">${used >= lim ? "Ya escuchaste " + lim + " veces · 已经听完" : `Te quedan ${lim - used} · 还能听 ${lim - used} 次`}</span></span>`;
+  }
+  function secBody(s, si) {
+    const a = st.ans[si] || {};
+    if (s.t === "listen" || s.t === "mc") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}</span>${s.t === "listen" || it.audio ? playBtn(`${si}.${ii}`, blobOk(it.audio)) : ""}
+      <div class="opts">${it.opts.map((o, j) => `<button class="opt" aria-pressed="${a[ii] === o.t}" data-a="${si}|${ii}" data-v="${esc(o.t)}"><span class="k">${EC.LETTERS[j]}</span>${rz(o)}</button>`).join("")}</div></div>`).join("");
+    if (s.t === "tf") return `<div class="item">${playBtn(`${si}`, blobOk(s.audio))}</div>` + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.s)}</span>
+      <div class="opts">${[["V", "Verdadero · 对"], ["X", "Falso · 错"]].map(([k, l]) => `<button class="opt" aria-pressed="${a[ii] === k}" data-a="${si}|${ii}" data-v="${k}"><span class="k">${k}</span>${l}</button>`).join("")}</div></div>`).join("");
+    if (s.t === "order") return s.items.map((it, ii) => { const got = a[ii] || [], used = new Set(); const pos = got.map(t => { const j = it.tiles.findIndex((x, n) => x.t === t && !used.has(n)); used.add(j); return j; });
+      return `<div class="item"><span class="lab">(${ii + 1})</span>
+      <div class="ans" data-ph="Toca las palabras en orden · 按顺序点词卡">${pos.map((j, n) => `<button class="tile" data-un="${si}|${ii}|${n}">${rz(it.tiles[j])}</button>`).join("")}</div>
+      <div class="pool">${it.tiles.map((t, j) => used.has(j) ? "" : `<button class="tile" data-tile="${si}|${ii}|${j}">${rz(t)}</button>`).join("")}</div></div>`; }).join("");
+    if (s.t === "text") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>
+      <input type="text" class="txt" data-txt="${si}|${ii}" value="${esc(a[ii] || "")}" autocomplete="off" spellcheck="false" placeholder="Escribe en chino o en pinyin · 写汉字或拼音"></div>`).join("");
+    if (s.t === "match") return `<div class="legend">${s.legend.map(l => `<span><b>${l.k}</b> ${rz(l.w)}</span>`).join("")}</div>
+      <div class="match">${s.pics.map((img, n) => `<div class="pic"><span class="num">${n + 1}</span>${img ? `<img src="${esc(blobUrl(img))}" alt="" draggable="false">` : ""}
+        <select data-m="${si}|${n}" aria-label="Dibujo ${n + 1}"><option value="">—</option>${s.legend.map(l => `<option ${a[n] === l.k ? "selected" : ""}>${l.k}</option>`).join("")}</select></div>`).join("")}</div>`;
+    return "";
+  }
+  const blobOk = id => id ? blobUrl(id) : "";
+  function examHtml() {
+    const [s, si] = qSecs()[st.cur], last = st.cur === qSecs().length - 1;
+    return barHtml() + `<section class="card">${head(s, st.cur + 1)}${secBody(s, si)}</section>
+      <div class="nav"><button class="btn" data-go="-1" ${st.cur ? "" : "disabled"}>← Anterior</button><span class="spacer"></span>
+      ${!last ? `<button class="btn primary" data-go="1">Siguiente →</button>` : photoSecs().length ? `<button class="btn primary" data-tophoto>Siguiente: fotos →</button>` : `<button class="btn primary" data-review>Revisar y entregar →</button>`}</div>`;
+  }
+  function photoHtml() {
+    const parts = photoSecs().map(([s, si], k) => `<section class="card">${head(s, qSecs().length + k + 1)}
+      ${s.t === "write" ? s.items.map((it, ii) => `<div class="wr"><div class="meta"><b>${esc(it.p)}</b><br><span class="muted small">${esc(it.es)}</span></div>
+        <div class="tzg"><div class="cell" data-hz="${esc(it.ch)}" id="hz${si}_${ii}">${esc(it.ch)}</div><div class="cell ghost">${esc(it.ch)}</div><div class="cell ghost">${esc(it.ch)}</div><div class="cell"></div><div class="cell"></div></div>
+        <button class="btn sm" data-stroke="hz${si}_${ii}">✍ Ver trazos · 看笔顺</button></div>`).join("")
+        : `<div class="drawgrid">${s.items.map((it, ii) => `<div class="drawbox"><span>${ii + 1}. ${rz(it.w)}</span></div>`).join("")}</div><p class="muted small" style="margin:0">Dibuja en tu hoja, no en la pantalla. · 在纸上画。</p>`}</section>`).join("");
+    return barHtml() + `<div class="banner">Escribe y dibuja en tu hoja de papel. Luego toma fotos con tu celular: escanea el código QR. Las preguntas anteriores ya no se pueden cambiar. · 在纸上写和画，然后用手机扫码拍照上传。前面的题已经锁住了。</div>${parts}
+      <section class="card"><div class="qh"><span class="n">Fotos · 拍照上传</span><h2>Sube las fotos de tu hoja</h2></div>
+      <div class="row2"><div class="qr">${P ? `<div class="muted small" style="width:180px;height:180px;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center">El estudiante ve aquí su código QR · 学生这里显示二维码</div>` : `<canvas id="qr" width="180" height="180"></canvas><span class="small">Escanea con la cámara del celular · 手机相机扫码</span>`}</div>
+        <div style="display:grid;gap:10px;min-width:0;flex:1">
+          <div class="muted small">${st.photos.length ? `${st.photos.length} foto(s) recibidas · 已收到 ${st.photos.length} 张` : "Todavía no hay fotos · 还没有照片"}</div>
+          <div class="thumbs">${st.photos.map(p => `<div class="th"><img src="${esc(P ? p.url : blobUrl(p.id))}" alt="foto"></div>`).join("")}</div>
+          ${P ? "" : `<p class="small muted" style="margin:0">Si no se ve, espera unos segundos: aparecen solas. · 上传后几秒钟会自动出现在这里。</p>`}
+          <label class="btn" style="width:max-content">📁 Sin celular: subir desde esta computadora · 没有手机：从电脑上传<input type="file" id="pcphoto" accept="image/*" multiple hidden></label>
+        </div></div></section>
+      <div class="nav"><span class="spacer"></span><button class="btn primary" data-review>Revisar y entregar →</button></div>`;
+  }
+  function reviewHtml() {
+    const rows = qSecs().map(([s, si], k) => `<tr><td><b>Pregunta ${k + 1}</b> <span class="zhs">${esc(TITLES[s.t][1])}</span></td><td>${answered(si) ? `<span class="pill ok">Completa · 完成</span>` : `<span class="miss">Falta responder · 没答完</span>`}</td><td style="text-align:right">${st.locked ? "" : `<button class="btn sm" data-sec="${k}">Ir</button>`}</td></tr>`).join("")
+      + (photoSecs().length ? `<tr><td><b>Fotos</b> <span class="zhs">拍照</span></td><td>${st.photos.length ? `<span class="pill ok">${st.photos.length} foto(s)</span>` : `<span class="miss">Sin fotos · 还没有照片</span>`}</td><td style="text-align:right"><button class="btn sm" data-tophoto>Ir</button></td></tr>` : "");
+    return barHtml() + `<section class="card"><div class="qh"><span class="n">Antes de entregar · 交卷前</span><h2>Revisa tus respuestas</h2><span class="zhs">红色的是还没答完的。交卷后不能再改。</span></div>
+      <div class="tw"><table><tbody>${rows}</tbody></table></div>
+      <div class="nav"><span class="spacer"></span><button class="btn primary" data-submit>Entregar examen · 交卷</button></div></section>`;
+  }
+  function doneHtml() {
+    const why = { time: "Se acabó el tiempo · 时间到，已自动交卷", leave: `Saliste de la página ${st.exam?.maxLeave || 3} veces · 离开页面次数太多，已自动交卷`, student: "Entregaste tu examen · 你已经交卷" }[st.reason] || "Examen entregado · 已交卷";
+    let extra = "";
+    if (P) { const g = EC.grade(P.doc, st.seed, st.ans);
+      extra = `<div class="banner">Vista previa para el profesor: así se califica. · 老师预览：系统自动批改的结果如下（学生看不到）。</div>
+      <div class="row2"><div><div class="muted small">Automático · 自动批改</div><span class="big">${g.autoTot}</span><span class="muted"> / ${g.autoMax}</span></div><div><div class="muted small">Lo califica el profesor · 老师批改</div><span class="big">${g.manMax}</span></div></div>
+      <div class="tw"><table><thead><tr><th>Pregunta</th><th>Aciertos · 对</th><th>Puntos</th></tr></thead><tbody>${P.doc.secs.map((s, si) => { const m = g.marks[si]; return `<tr><td>${si + 1}. <span class="zhs">${esc(TITLES[s.t][1])}</span></td><td>${m ? `<span class="pill ${m.every(Boolean) ? "ok" : "no"}">${m.filter(Boolean).length}/${m.length}</span>` : `<span class="pill wait">老师批改</span>`}</td><td>${g.auto[si] ?? "—"} / ${s.pts}</td></tr>`; }).join("")}</tbody></table></div>
+      <div class="nav"><span class="spacer"></span><button class="btn primary" data-again>Probar otra vez · 再试一次</button></div>`; }
+    return `<div class="${P ? "" : "center"}"><div class="card" style="max-width:640px;margin:20px auto 0"><div class="qh"><span class="n">${esc(st.exam?.title || st.title || "")}</span><h2>✓ ${esc(why)}</h2><span class="zhs">${P ? "" : "Ya puedes cerrar esta página. · 可以关闭这个页面了。"}</span></div>${extra}</div></div>`;
+  }
+  const phoneHtml = () => `<div class="card" style="margin-top:16px"><div class="qh"><span class="n">${esc(st.title)}</span><h2 style="font-family:var(--f-zh)">${esc(st.name)}</h2><span class="zhs">Toma fotos de tu hoja · 给你的卷子拍照</span></div>
+    ${st.open ? `<label class="btn primary" style="justify-content:center;font-size:17px;padding:14px">📷 Tomar foto · 拍照<input type="file" id="phonephoto" accept="image/*" capture="environment" hidden></label>
+    <label class="btn" style="justify-content:center">🖼 Elegir de la galería · 从相册选<input type="file" id="phonepick" accept="image/*" multiple hidden></label>` : `<p class="err">Ya no se pueden subir fotos. · 已经不能上传照片了。</p>`}
+    ${st.busy ? `<p class="muted">Subiendo… 上传中…</p>` : ""}${st.err ? `<p class="err">${esc(st.err)}</p>` : ""}
+    <div class="muted small">${st.photos.length} foto(s), ya aparecen en la computadora · 已上传 ${st.photos.length} 张，电脑上会显示</div>
+    <div class="thumbs">${st.photos.map(p => `<div class="th"><img src="${esc(blobUrl(p.id))}" alt="foto">${st.open ? `<button data-pdel="${esc(p.id)}" aria-label="Borrar">✕</button>` : ""}</div>`).join("")}</div></div>`;
+
+  function drawQr() {
+    const c = $("#qr"); if (!c || !st.up || typeof qrcode !== "function") return;
+    const q = qrcode(0, "M"); q.addData(location.origin + location.pathname + "#p=" + st.up); q.make();
+    const n = q.getModuleCount(), sz = c.width / n, x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.fillStyle = "#000";
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(Math.floor(k * sz), Math.floor(r * sz), Math.ceil(sz), Math.ceil(sz));
+  }
+  // stroke order needs the character data from the internet; without it the plain character stays
+  const writers = {};
+  function drawStrokes() { /* created on demand when a button is pressed */ }
+  function strokes(id) {
+    const el = document.getElementById(id); if (!el || typeof HanziWriter === "undefined") return;
+    if (!writers[id]) { const ch = el.dataset.hz, sz = el.clientWidth || 62; el.textContent = ""; writers[id] = HanziWriter.create(el, ch, { width: sz, height: sz, padding: 4, showOutline: true, strokeAnimationSpeed: 1, delayBetweenStrokes: 250, onLoadCharDataError: () => { el.textContent = ch; } }); }
+    writers[id].animateCharacter();
+  }
+
+  /* ---------- saving ---------- */
+  const payload = () => ({ code: st.code, dev, ans: st.ans, leaves: st.leaves, plays: st.plays, cur: st.cur, lock: st.locked });
+  function dirty() { if (P) return; clearTimeout(saveT); saveT = setTimeout(save, 1200); }
+  async function save() {
+    if (P || !["exam", "photo", "review"].includes(st.mode)) return;
+    clearTimeout(saveT);
+    try { const r = await call("examSave", payload()); if (r.done) return finished(r.reason); applyAtt(r.att, r.now, true); }
+    catch (e) { st.offline = true; const t = $("#timer"); if (t) t.title = "Sin conexión, se guardará al volver · 网络断了，恢复后自动保存"; }
+  }
+  function applyAtt(a, now, keepAns) {
+    st.off = now - Date.now(); st.deadline = a.deadline; st.locked = st.locked || a.locked;
+    if (!keepAns) { st.ans = a.ans || {}; st.plays = a.plays || {}; st.cur = Math.min(a.cur || 0, qSecs().length - 1); }
+    st.leaves = Math.max(st.leaves || 0, a.leaves || 0);
+    const before = st.photos?.length; st.photos = a.photos || [];
+    if (st.mode === "photo" && before !== st.photos.length) render();
+  }
+  function finished(reason) { st.reason = reason || "student"; st.mode = "done"; clearInterval(beatT); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { } render(); }
+  async function submit(reason) {
+    if (P) return finished(reason);
+    try { await save(); if (st.mode === "done") return; await call("examSubmit", { code: st.code, dev, reason }); finished(reason); }
+    catch (e) { alertBox("No se pudo entregar · 交卷失败", e.message + " — Revisa tu internet y vuelve a intentar. 请检查网络再试一次。"); }
+  }
+  function alertBox(title, body, bad) { const o = document.createElement("div"); o.className = "overlay"; o.innerHTML = `<div class="modal"><h3 class="${bad ? "bad" : ""}">${esc(title)}</h3><p style="margin:0">${esc(body)}</p><button class="btn primary">OK</button></div>`; o.querySelector("button").onclick = () => o.remove(); document.body.append(o); }
+  function confirmBox(title, body, yes, onYes) { const o = document.createElement("div"); o.className = "overlay"; o.innerHTML = `<div class="modal"><h3>${esc(title)}</h3><p style="margin:0">${esc(body)}</p><div class="nav"><button class="btn" data-n>Cancelar · 取消</button><span class="spacer"></span><button class="btn primary" data-y>${esc(yes)}</button></div></div>`; o.querySelector("[data-n]").onclick = () => o.remove(); o.querySelector("[data-y]").onclick = () => { o.remove(); onYes(); }; document.body.append(o); }
+
+  async function shrink(file, max = 1600, q = 0.8) {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); return c.toDataURL("image/jpeg", q);
+  }
+  async function sendPhotos(files, tok) {
+    st.busy = true; st.err = ""; if (st.mode === "phone") render();
+    for (const f of files) { try { await call("examPhoto", { tok, img: await shrink(f) }); } catch (e) { st.err = e.message; } }
+    st.busy = false;
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("submit", async e => {
+    if (e.target.id !== "codef") return; e.preventDefault();
+    const code = $("#code").value.replace(/\D/g, ""); st.code = code; st.err = "";
+    if (code.length !== 6) { st.err = "El código tiene 6 números · 考试码是 6 位数字"; return render(); }
+    st.busy = true; render();
+    try {
+      const r = await call("examOpen", { code, dev }); st.busy = false;
+      if (r.done) { st.title = r.title; st.mode = "done"; st.reason = "student"; return render(); }
+      Object.assign(st, { name: r.name, exam: r.exam, up: r.up, photos: [], leaves: 0, cur: 0, ans: {}, plays: {}, locked: false });
+      applyAtt(r.att, r.now, false);
+      // reopening after a reload or a crash goes straight back into the exam
+      st.mode = Object.keys(st.ans).length || st.leaves ? (st.locked && photoSecs().length ? "photo" : "exam") : "intro";
+      if (st.mode !== "intro") startBeat();
+      render();
+    } catch (err) { st.busy = false; st.err = err.message; render(); }
+  });
+  function startBeat() { clearInterval(beatT); if (P) return; beatT = setInterval(save, 15000); }
+  document.addEventListener("click", e => {
+    const t = e.target;
+    if (t.closest("[data-begin]")) { try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { } st.mode = "exam"; startBeat(); render(); return; }
+    const sec = t.closest("[data-sec]"); if (sec && !sec.disabled) { st.mode = "exam"; st.cur = +sec.dataset.sec; dirty(); render(); scrollTo(0, 0); return; }
+    const go = t.closest("[data-go]"); if (go) { st.cur += +go.dataset.go; dirty(); render(); scrollTo(0, 0); return; }
+    if (t.closest("[data-tophoto]")) {
+      if (st.locked) { st.mode = "photo"; render(); scrollTo(0, 0); return; }
+      const miss = qSecs().filter(([, si]) => !answered(si)).length;
+      confirmBox("¿Pasar a las fotos? · 进入拍照？", (miss ? `Te faltan ${miss} pregunta(s). ` : "") + "Después ya no podrás cambiar las respuestas anteriores. · 进入后前面的题就不能再改了。", "Sí, pasar · 进入拍照", () => { st.locked = true; st.mode = "photo"; dirty(); save(); render(); scrollTo(0, 0); });
+      return;
+    }
+    if (t.closest("[data-review]")) { st.mode = "review"; render(); scrollTo(0, 0); return; }
+    if (t.closest("[data-submit]")) { confirmBox("¿Entregar el examen? · 确定交卷？", "Después de entregar ya no puedes cambiar nada. · 交卷后不能再改。", "Entregar · 交卷", () => submit("student")); return; }
+    if (t.closest("[data-again]")) { startPreview(P.doc); return; }
+    const pl = t.closest("[data-play]"); if (pl && !pl.disabled) { const k = pl.dataset.play; if ((st.plays[k] || 0) >= st.exam.plays) return; st.plays[k] = (st.plays[k] || 0) + 1; try { new Audio(pl.dataset.url).play().catch(() => { }); } catch { } dirty(); render(); return; }
+    const a = t.closest("[data-a]"); if (a) { const [si, ii] = a.dataset.a.split("|"); A(si)[ii] = a.dataset.v; dirty(); render(); return; }
+    const tl = t.closest("[data-tile]"); if (tl) { const [si, ii, j] = tl.dataset.tile.split("|"); const s = st.exam.secs[si]; A(si)[ii] = [...(A(si)[ii] || []), s.items[ii].tiles[j].t]; dirty(); render(); return; }
+    const un = t.closest("[data-un]"); if (un) { const [si, ii, n] = un.dataset.un.split("|"); A(si)[ii] = (A(si)[ii] || []).filter((_, k) => k !== +n); dirty(); render(); return; }
+    const sk = t.closest("[data-stroke]"); if (sk) { strokes(sk.dataset.stroke); return; }
+    const pd = t.closest("[data-pdel]"); if (pd) { call("examPhoto", { tok: st.tok, del: pd.dataset.pdel }).then(phoneLoad).catch(err => { st.err = err.message; render(); }); return; }
+    if (t.closest("label.btn")) picking = true;
+  });
+  document.addEventListener("change", async e => {
+    const m = e.target.closest("[data-m]"); if (m) { const [si, n] = m.dataset.m.split("|"); A(si)[n] = m.value; dirty(); const d = $(".dots"); if (d) render(); return; }
+    if (e.target.id === "pcphoto") { picking = false; const fs = [...e.target.files]; if (P) { fs.forEach(f => st.photos.push({ url: URL.createObjectURL(f) })); return render(); } await sendPhotos(fs, st.up); save(); return; }
+    if (e.target.id === "phonephoto" || e.target.id === "phonepick") { await sendPhotos([...e.target.files], st.tok); phoneLoad(); }
+  });
+  document.addEventListener("input", e => { const x = e.target.closest("[data-txt]"); if (x) { const [si, ii] = x.dataset.txt.split("|"); A(si)[ii] = x.value; dirty(); const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); } });
+  ["copy", "cut", "paste", "contextmenu", "drop"].forEach(ev => document.addEventListener(ev, e => { if (document.body.classList.contains("exam")) e.preventDefault(); }));
+  // leaving the page (another tab, another program, minimising) is counted; picking a photo file is not
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "hidden" || picking || !["exam", "photo", "review"].includes(st.mode)) return;
+    st.leaves++;
+    if (st.leaves >= st.exam.maxLeave) { submit("leave"); return; }
+    save(); render();
+    alertBox("Saliste de la página del examen · 你离开了考试页面", `Queda registrado para tu profesor (${st.leaves}/${st.exam.maxLeave}). Si sales ${st.exam.maxLeave} veces, el examen se entrega solo. · 老师能看到次数，${st.exam.maxLeave} 次自动交卷。`, true);
+  });
+  window.addEventListener("focus", () => setTimeout(() => { picking = false; }, 1000));
+  setInterval(() => {
+    if (!["exam", "photo", "review"].includes(st.mode)) { if (st.mode === "intro") { /* clock on the intro only shows the length */ } return; }
+    const l = left();
+    if (l <= 0) return submit("time");
+    const el = $("#timer"); if (el) { el.textContent = "⏱ " + clock(); el.classList.toggle("low", l < 5 * 60000); }
+    // five minutes before the end, a reminder to take the photos
+    if (l < 5 * 60000 && !st.warned5 && photoSecs().length && !st.locked) { st.warned5 = true; alertBox("Quedan 5 minutos · 还剩 5 分钟", "Pasa a las fotos: escribe en tu hoja y súbelas con el celular. · 请进入拍照环节，把纸上写的拍照上传。"); }
+  }, 1000);
+
+  /* ---------- phone page and teacher preview ---------- */
+  async function phoneLoad() {
+    try { const r = await call("examPhotoInfo", { tok: st.tok }); Object.assign(st, { mode: "phone", name: r.name, title: r.title, open: r.open, photos: r.photos }); }
+    catch (e) { st.mode = "msg"; st.msg = `<p class="err">${esc(e.message)}</p>`; }
+    render();
+  }
+  function startPreview(doc) {
+    const seed = Math.random().toString(36).slice(2);
+    P = { doc }; st = { mode: "intro", code: "", name: "Estudiante de prueba · 预览学生", exam: EC.forStudent(doc, seed), seed, ans: {}, plays: {}, leaves: 0, cur: 0, photos: [], locked: false, off: 0, deadline: Date.now() + (doc.minutes || 30) * 60000 };
+    render();
+  }
+  async function boot() {
+    const h = location.hash;
+    if (h.startsWith("#p=")) { st.tok = decodeURIComponent(h.slice(3)); document.title = "Fotos del examen · 拍照上传"; return phoneLoad(); }
+    if (h.startsWith("#preview=")) {
+      const id = decodeURIComponent(h.slice(9));
+      await new Promise(res => { const off = firebase.auth().onAuthStateChanged(() => { off(); res(); }); });
+      try { const d = await firebase.firestore().doc("exams/" + id).get(); if (!d.exists) throw new Error("No existe · 找不到这份试卷"); return startPreview(d.data()); }
+      catch (e) { st.mode = "msg"; st.msg = `<p class="err">${esc(e.message)}</p><p class="muted">Abre la vista previa desde el sistema de Siyuan con tu cuenta. · 请先登录思源系统，再从试卷页面打开预览。</p>`; return render(); }
+    }
+    const m = /[?&#]c=(\d{6})/.exec(location.href); if (m) st.code = m[1];
+    render();
+  }
+  boot();
+})();
+</script>

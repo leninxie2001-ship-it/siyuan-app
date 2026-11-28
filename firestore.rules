@@ -24,10 +24,12 @@ service cloud.firestore {
     match /payments/{doc} { allow read, write: if seesMoney(); }
     match /vault/{doc} { allow read, write: if signedIn() && request.auth.token.uname in ['shanghen10', 'susi']; }
     // Zoom passwords only, copied from the vault by its holders so teachers can sign in to Zoom for online classes
+    // exam codes open an exam without signing in, so only the office sees the list (each teacher sees their own codes on the exam)
+    match /examcodes/{doc} { allow read, write: if signedIn(); }
     match /zoompw/{doc} { allow read: if signedIn() || isTeacher(); allow write: if signedIn() && request.auth.token.uname in ['shanghen10', 'susi']; }
 
     match /{col}/{doc} {
-      allow read, write: if signedIn() && !(col in ['meta', 'accounts', 'payments', 'vault', 'zoompw']);
+      allow read, write: if signedIn() && !(col in ['meta', 'accounts', 'payments', 'vault', 'zoompw', 'examcodes']);
       allow read: if isTeacher() && col in ['students', 'teachers', 'courses', 'classes', 'holidays', 'rooms', 'locations', 'zoom', 'items', 'loans'];
     }
     function onlyChanges(keys) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys); }
@@ -84,6 +86,19 @@ service cloud.firestore {
       allow read: if mine();
       allow create: if staysMine();
       allow update: if mine() && staysMine();
+    }
+    // online exams: a teacher writes their own papers and hands them to the office, which publishes them (codes, open times)
+    match /exams/{id} {
+      allow read: if mine();
+      allow create: if staysMine() && request.resource.data.status == 'draft' && request.resource.data.createdBy == request.auth.token.uname;
+      allow update: if mine() && staysMine() && resource.data.status in ['draft', 'review'] && request.resource.data.status in ['draft', 'review']
+        && request.resource.data.get('codes', null) == resource.data.get('codes', null);
+      allow delete: if mine() && resource.data.status == 'draft';
+    }
+    // a student's answers are written by the exam functions; the teacher marks the paper-and-photo parts, lets a second computer in, or gives extra minutes
+    match /attempts/{id} {
+      allow read: if mine();
+      allow update: if mine() && onlyChanges(['man', 'total', 'gradedAt', 'gradedBy', 'dev', 'extra', 'tnote']);
     }
     match /grades/{id} {
       allow read: if mine();

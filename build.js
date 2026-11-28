@@ -10,10 +10,28 @@ const html = `<!doctype html>
 ${libs}
 <script>${r("web/config.js")}${emu ? "\nwindow.FIREBASE_EMULATOR = true;" : ""}</script>
 <script>${r("web/fb.js")}</script>
+<script>${r("functions/examcore.js")}</script>
 </head><body>
 ${page}
 </body></html>
 `;
-fs.mkdirSync(path.join(__dirname, "public"), { recursive: true });
+fs.mkdirSync(path.join(__dirname, "public/vendor"), { recursive: true });
 fs.writeFileSync(path.join(__dirname, "public/index.html"), html);
 console.log("public/index.html", (html.length / 1024).toFixed(0) + " KB" + (emu ? " (emulator)" : ""));
+// the exam page students open with their code (no sign-in); it shares the marking rules with the Cloud Functions
+const exLibs = ["app", "auth", "firestore", "functions"].map(n => `<script src="https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js"></script>`).join("\n");
+const exam = `<!doctype html>
+<html lang="es" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="google" content="notranslate">
+${exLibs}
+<script>${r("web/config.js")}${emu ? "\nwindow.FIREBASE_EMULATOR = true;" : ""}</script>
+<script>${r("functions/examcore.js")}</script>
+<script>${r("web/vendor/qrcode.js")}</script>
+<script>${r("web/vendor/hanzi-writer.min.js")}</script>
+</head><body>
+${r("src/exam.html")}
+</body></html>
+`;
+fs.writeFileSync(path.join(__dirname, "public/exam.html"), exam);
+// pinyin for the exam editor, loaded only when a teacher opens it
+fs.copyFileSync(path.join(__dirname, "web/vendor/pinyin-pro.js"), path.join(__dirname, "public/vendor/pinyin-pro.js"));
+console.log("public/exam.html", (exam.length / 1024).toFixed(0) + " KB");
