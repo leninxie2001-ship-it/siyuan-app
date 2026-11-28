@@ -63,6 +63,12 @@ ruby { ruby-position: over } rt { font-family: var(--f-ui); font-size: 11px; col
 .pic img { width: 100%; aspect-ratio: 1; object-fit: contain; max-width: 100% }
 .pic .num { font-size: 12px; color: var(--muted); justify-self: start }
 select { font: 600 15px var(--f-ui); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100% }
+.pass { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font: 500 18px/2.1 var(--f-zh) }
+.pass img { max-width: 100%; max-height: 420px; object-fit: contain; border-radius: 8px }
+.fillq { font: 500 18px/2.2 var(--f-zh) }
+.fb { display: inline-block; width: 7em; font: 500 17px var(--f-zh); padding: 4px 8px; margin: 0 4px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 6px 6px 0 0; background: var(--accent-soft); color: var(--ink); text-align: center; vertical-align: baseline }
+.bank { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; font: 500 17px var(--f-zh) }
+.bank span { padding: 2px 10px; border-radius: 8px; background: var(--bg) }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--f-zh); font-size: 16px }
 .wr { display: flex; flex-wrap: wrap; gap: 12px; align-items: center }
 .wr .meta { width: 84px }
@@ -134,7 +140,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   const rz = z => { z = EC.Z(z); const py = z.p.trim().split(/\s+/).filter(Boolean); if (!py.length) return esc(z.t); let k = 0; return [...z.t].map(ch => isHan(ch) && k < py.length ? `<ruby>${esc(ch)}<rt>${esc(py[k++])}</rt></ruby>` : esc(ch)).join(""); };
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
   let dev = store.get("sy-exam-dev"); if (!dev || !/^[a-z0-9]{8,40}$/.test(dev)) { dev = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set("sy-exam-dev", dev); }
-  const TITLES = { line: ["Une con líneas", "连线题"], listen: ["Escucha y elige", "听音选词"], tf: ["Escucha: verdadero o falso", "听力判断"], mc: ["Elige la opción correcta", "选择题"], order: ["Ordena las palabras", "连词成句"], text: ["Responde", "回答问题"], match: ["Mira y elige la letra", "看图对应"], write: ["Copia los caracteres", "抄写汉字"], draw: ["Dibuja", "画画"] };
+  const TITLES = { fill: ["Completa los espacios", "填空题"], read: ["Lee y responde", "阅读理解"], line: ["Une con líneas", "连线题"], listen: ["Escucha y elige", "听音选词"], tf: ["Escucha: verdadero o falso", "听力判断"], mc: ["Elige la opción correcta", "选择题"], order: ["Ordena las palabras", "连词成句"], text: ["Responde", "回答问题"], match: ["Mira y elige la letra", "看图对应"], write: ["Copia los caracteres", "抄写汉字"], draw: ["Dibuja", "画画"] };
 
   // st: everything on screen; P: preview (a teacher trying their own paper, nothing is saved)
   let st = { mode: "code" }, P = null, saveT = 0, beatT = 0, picking = false;
@@ -148,6 +154,9 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     const s = st.exam.secs[si], a = st.ans[si] || {};
     if (s.t === "match") return s.pics.every((_, i) => a[i]);
     if (s.t === "line") return s.left.every((_, i) => a[i] != null && a[i] !== "");
+    const full = v => Array.isArray(v) && v.length > 0 && v.every(x => x != null && String(x).trim() !== "");
+    if (s.t === "fill") return s.items.every((it, i) => full(a[i]) && a[i].length >= it.n);
+    if (s.t === "read") return s.items.every((it, i) => it.k === "fill" ? full(a[i]) && a[i].length >= it.n : a[i] != null && a[i] !== "");
     return (s.items || []).every((it, i) => s.t === "order" ? (a[i] || []).length === it.tiles.length : a[i] != null && a[i] !== "");
   }
 
@@ -190,8 +199,27 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     const used = st.plays[key] || 0, lim = st.exam.plays;
     return `<span class="play"><button class="btn ${used ? "" : "primary"}" data-play="${key}" data-url="${esc(url)}" ${used >= lim ? "disabled" : ""}>▶ Escuchar · 播放</button><span class="muted small">${used >= lim ? "Ya escuchaste " + lim + " veces · 已经听完" : `Te quedan ${lim - used} · 还能听 ${lim - used} 次`}</span></span>`;
   }
+  // a sentence with input boxes where its ___ blanks are; the pinyin stays over its own characters
+  function fillHtml(z, si, ii, n, got) {
+    z = EC.Z(z); const parts = z.t.split(EC.BLANK), py = z.p.trim().split(/\s+/).filter(x => x && !/_/.test(x)); let k = 0;
+    const seg = t => { const n2 = [...t].filter(isHan).length, zz = { t, p: py.slice(k, k + n2).join(" ") }; k += n2; return rz(zz); };
+    const v = Array.isArray(got) ? got : [];
+    return `<span class="fillq">${parts.map((t, j) => seg(t) + (j < parts.length - 1 ? `<input class="fb" data-fb="${si}|${ii}|${j}|${n}" value="${esc(v[j] || "")}" autocomplete="off" spellcheck="false" aria-label="Espacio ${j + 1}">` : "")).join("")}</span>`;
+  }
+  const passHtml = s => s.pass ? `<div class="pass">${s.pimg ? `<img src="${esc(blobUrl(s.pimg))}" alt="" draggable="false">` : ""}${s.pass.t ? `<div>${rz(s.pass).replace(/\n/g, "<br>")}</div>` : ""}</div>` : "";
+  const optsHtml = (it, si, ii, a) => `<div class="opts">${it.opts.map((o, j) => `<button class="opt" aria-pressed="${a[ii] === o.t}" data-a="${si}|${ii}" data-v="${esc(o.t)}"><span class="k">${EC.LETTERS[j]}</span>${rz(o)}</button>`).join("")}</div>`;
+  const tfHtml = (si, ii, a) => `<div class="opts">${[["V", "Verdadero · 对"], ["X", "Falso · 错"]].map(([k, l]) => `<button class="opt" aria-pressed="${a[ii] === k}" data-a="${si}|${ii}" data-v="${k}"><span class="k">${k}</span>${l}</button>`).join("")}</div>`;
+  const txtHtml = (si, ii, a) => `<input type="text" class="txt" data-txt="${si}|${ii}" value="${esc(a[ii] || "")}" autocomplete="off" spellcheck="false" placeholder="Escribe en chino o en pinyin · 写汉字或拼音">`;
   function secBody(s, si) {
+    return passHtml(s) + secItems(s, si);
+  }
+  function secItems(s, si) {
     const a = st.ans[si] || {};
+    if (s.t === "fill") return (s.bank ? `<div class="bank"><b class="small muted" style="font-family:var(--f-ui)">Palabras · 词库</b>${s.bank.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : "") + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1})</span>${fillHtml(it.s, si, ii, it.n, a[ii])}</div>`).join("");
+    if (s.t === "read") return s.items.map((it, ii) => `<div class="item">${it.k === "mc" ? `<span class="lab">(${ii + 1}) ${rz(it.q)}</span>${optsHtml(it, si, ii, a)}`
+      : it.k === "tf" ? `<span class="lab">(${ii + 1}) ${rz(it.s)}</span>${tfHtml(si, ii, a)}`
+      : it.k === "fill" ? `<span class="lab">(${ii + 1})</span>${fillHtml(it.s, si, ii, it.n, a[ii])}`
+      : `<span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>${txtHtml(si, ii, a)}`}</div>`).join("");
     if (s.t === "listen" || s.t === "mc") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}</span>${s.t === "listen" || it.audio ? playBtn(`${si}.${ii}`, blobOk(it.audio)) : ""}
       <div class="opts">${it.opts.map((o, j) => `<button class="opt" aria-pressed="${a[ii] === o.t}" data-a="${si}|${ii}" data-v="${esc(o.t)}"><span class="k">${EC.LETTERS[j]}</span>${rz(o)}</button>`).join("")}</div></div>`).join("");
     if (s.t === "tf") return `<div class="item">${playBtn(`${si}`, blobOk(s.audio))}</div>` + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.s)}</span>
@@ -325,7 +353,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   }
   function applyAtt(a, now, keepAns) {
     st.off = now - Date.now(); st.deadline = a.deadline; st.locked = st.locked || a.locked;
-    if (!keepAns) { st.ans = a.ans || {}; st.plays = a.plays || {}; st.cur = Math.min(a.cur || 0, qSecs().length - 1); }
+    if (!keepAns) { st.ans = a.ans || {}; st.plays = a.plays || {}; st.cur = Math.max(0, Math.min(a.cur || 0, qSecs().length - 1)); }
     st.leaves = Math.max(st.leaves || 0, a.leaves || 0);
     const before = st.photos?.length; st.photos = a.photos || [];
     if (st.mode === "photo" && before !== st.photos.length) render();
@@ -362,7 +390,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
       Object.assign(st, { name: r.name, exam: r.exam, up: r.up, photos: [], leaves: 0, cur: 0, ans: {}, plays: {}, locked: false });
       applyAtt(r.att, r.now, false);
       // reopening after a reload or a crash goes straight back into the exam
-      st.mode = Object.keys(st.ans).length || st.leaves ? (st.locked && photoSecs().length ? "photo" : "exam") : "intro";
+      st.mode = Object.keys(st.ans).length || st.leaves || st.locked ? ((st.locked || !qSecs().length) && photoSecs().length ? "photo" : "exam") : "intro";
       if (st.mode !== "intro") startBeat();
       render();
     } catch (err) { st.busy = false; st.err = err.message; render(); }
@@ -370,7 +398,9 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   function startBeat() { clearInterval(beatT); if (P) return; beatT = setInterval(save, 15000); }
   document.addEventListener("click", e => {
     const t = e.target;
-    if (t.closest("[data-begin]")) { try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { } st.mode = "exam"; startBeat(); render(); return; }
+    if (t.closest("[data-begin]")) { try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { }
+      // a paper with only written parts goes straight to the photos
+      if (!qSecs().length) { st.locked = true; st.mode = "photo"; dirty(); } else st.mode = "exam"; startBeat(); render(); return; }
     const sec = t.closest("[data-sec]"); if (sec && !sec.disabled) { st.mode = "exam"; st.cur = +sec.dataset.sec; dirty(); render(); scrollTo(0, 0); return; }
     const go = t.closest("[data-go]"); if (go) { st.cur += +go.dataset.go; dirty(); render(); scrollTo(0, 0); return; }
     if (t.closest("[data-tophoto]")) {
@@ -401,7 +431,8 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     if (e.target.id === "pcphoto") { picking = false; const fs = [...e.target.files]; if (P) { fs.forEach(f => st.photos.push({ url: URL.createObjectURL(f) })); return render(); } await sendPhotos(fs, st.up); save(); return; }
     if (e.target.id === "phonephoto" || e.target.id === "phonepick") { await sendPhotos([...e.target.files], st.tok); phoneLoad(); }
   });
-  document.addEventListener("input", e => { const x = e.target.closest("[data-txt]"); if (x) { const [si, ii] = x.dataset.txt.split("|"); A(si)[ii] = x.value; dirty(); const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); } });
+  document.addEventListener("input", e => { const f = e.target.closest("[data-fb]"); if (f) { const [si, ii, j, n] = f.dataset.fb.split("|"), cur = A(si)[ii]; const v = Array.isArray(cur) ? cur.slice() : Array(+n).fill(""); while (v.length < +n) v.push(""); v[+j] = f.value; A(si)[ii] = v; dirty(); const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); return; }
+    const x = e.target.closest("[data-txt]"); if (x) { const [si, ii] = x.dataset.txt.split("|"); A(si)[ii] = x.value; dirty(); const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); } });
   ["copy", "cut", "paste", "contextmenu", "drop"].forEach(ev => document.addEventListener(ev, e => { if (document.body.classList.contains("exam")) e.preventDefault(); }));
   // leaving the page (another tab, another program, minimising) is counted; picking a photo file is not
   document.addEventListener("visibilitychange", () => {
