@@ -99,6 +99,7 @@ td.nm { white-space: nowrap }
 tr.click:hover td { background: var(--sunken) }
 .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 10px; white-space: nowrap; font-weight: 500 }
 .klink { color: inherit; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; cursor: pointer }
+.kcode { font: 600 12px ui-monospace, SFMono-Regular, Menlo, monospace; background: var(--sunken); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; white-space: nowrap; margin-right: 4px }
 .klink:hover { color: var(--accent); text-decoration-color: currentColor }
 .st-上课中 { background: var(--accent-soft); color: var(--accent) }
 .st-待排课 { background: var(--amber-soft); color: var(--amber) }
@@ -503,7 +504,7 @@ const PAUSE_DAYS = 90;
 const LEVELS = [...Array.from({ length: 18 }, (_, i) => `Nivel ${i + 1}`), ...Array.from({ length: 6 }, (_, i) => [`HSK ${i + 1}`, `HSK ${i + 1} (individual)`]).flat(), "Curso de niños", "Curso de niños nativos", "Clases particulares"];
 // Firebase build: fb.js sets window.__FB (login, storage URLs, account functions); the claude.ai build leaves it unset
 const FB = window.__FB || null;
-const S = { db: null, assets: null, downloads: null, students: [], payments: [], classes: [], courses: [], rooms: [], holidays: [], tab: "home", q: "", stFilter: "active", weekStart: null, scores: [], groups: [], items: [], loans: [], docs: [], flyer: [], leads: [], families: [], zoom: [], attendance: [], grades: [], zoompw: [], requests: [], itemreqs: [], slotsubs: [], exams: [], ready: { ss: false, iq: false, zp: false, at: false, gr: false, z: false, m: false, e: false, a: false, g: false, i: false, o: false, f: false, x: false, s: false, p: false, c: false, t: false, l: false, k: false, r: false, h: false }, accounts: [], acct: null, okKeys: new Set(), fails: 0, lockUntil: 0, teachers: [], locations: [], loc: "", tchF: "", readOnly: false, lang: "zh" };
+const S = { db: null, assets: null, downloads: null, students: [], payments: [], classes: [], courses: [], rooms: [], holidays: [], tab: "home", q: "", stFilter: "active", weekStart: null, scores: [], groups: [], items: [], loans: [], docs: [], flyer: [], leads: [], families: [], zoom: [], attendance: [], grades: [], zoompw: [], requests: [], visits: [], itemreqs: [], slotsubs: [], exams: [], ready: { ss: false, iq: false, zp: false, at: false, gr: false, z: false, m: false, e: false, a: false, g: false, i: false, o: false, f: false, x: false, s: false, p: false, c: false, t: false, l: false, k: false, r: false, h: false }, accounts: [], acct: null, okKeys: new Set(), fails: 0, lockUntil: 0, teachers: [], locations: [], loc: "", tchF: "", readOnly: false, lang: "zh" };
 
 /* ---------- language ---------- */
 const ES = {
@@ -631,6 +632,14 @@ const money = n => "$" + (Number(n) || 0).toFixed(2);
 const blobUrl = id => FB ? FB.url(id) : "/_blob/" + id;
 const pill = s => `<span class="pill st-${esc(s)}">${esc(L(s))}</span>`;
 const stu = id => S.students.find(s => s.id === id);
+// a student's level is the level of the class they are in now (the newest one running), so the list, the profile and the class never disagree;
+// the level typed on the profile only counts while they are in no running class (华裔 classes use the grade instead)
+let _lv = null, _lvSrc = null;
+const lvOf = s => {
+  if (!s) return "";
+  if (_lvSrc !== S.courses) { _lvSrc = S.courses; _lv = new Map(); const t = today(); for (const k of S.courses.filter(k => k.level && !/^华裔/.test(k.level) && (!k.end || k.end >= t) && (k.start || "") <= t).sort((a, b) => (a.start || "").localeCompare(b.start || ""))) for (const id of k.studentIds || []) _lv.set(id, k.level); }
+  return _lv.get(s.id) || s.level || "";
+};
 const sname = s => s ? (s.nameZh || s.nameEs || L("（未命名）")) + (s.nameZh && s.nameEs ? ` · ${s.nameEs}` : "") : L("（已删除）");
 const tch = id => S.teachers.find(t => t.id === id);
 // each teacher gets a colour (picked in the teacher form, or assigned automatically in name order)
@@ -687,7 +696,33 @@ const initials = s => { const n = (s?.nameEs || s?.nameZh || "?").trim(); return
 const avatar = (s, big) => s?.photo ? `<img class="av${big ? " big" : ""}" src="${blobUrl(s.photo)}" alt="" loading="lazy">` : `<span class="av${big ? " big" : ""}" aria-hidden="true">${esc(initials(s))}</span>`;
 // codes follow registration order: SY0001, SY0002, ...
 const nextCode = () => "SY" + String(Math.max(0, ...S.students.map(s => +((s.code || "").match(/^SY(\d+)$/) || [])[1] || 0)) + 1).padStart(4, "0");
-const cname = c => [c.level, c.title].filter(Boolean).join(" · ");
+/* ---------- 班级代码: every class carries a short code in front of its name, so classes with the same level can be told apart.
+   本地班 keep a number that stays with the group of students as they move up (CP01 - N1 → CP01 - N2): CP in person, CV online (virtual).
+   华裔 classes are named by grade (PHYB 1上 in person, VHYB 4上-13 online, with the 班号); a stand-alone HSK class is its level and start date (HSK4 20261130). ---------- */
+const kOf = x => !x ? null : x.courseId ? S.courses.find(k => k.id === x.courseId) || null : Array.isArray(x.slots) ? x : null;
+const kFam = k => /^华裔/.test(k.level || "") ? (locOf(k.locationId)?.type === "线上" ? "hyon" : "hyoff") : /^HSK/.test(k.level || "") ? "hsk" : "local";
+const kPre = k => locOf(k.locationId)?.type === "线上" ? "CV" : "CP";
+const lvShort = lv => { lv = lv || ""; let m; if ((m = lv.match(/^Nivel\s*(\d+)/i))) return "N" + m[1]; if (/^Curso de niños nativos/i.test(lv)) return "CNN"; if (/^Curso de niños/i.test(lv)) return "CN"; if (/^Clases particulares/i.test(lv)) return "PA"; if ((m = lv.match(/^HSK\s*(\d+)/i))) return "HSK" + m[1]; return lv; };
+const hyGShort = lv => (lv || "").replace(/^华裔\s*/, "").replace(/年级/, "").replace(/^学前班$/, "学前").replace(/[一二三四五六七八九]/g, d => "一二三四五六七八九".indexOf(d) + 1);
+const kNoOf = k => { const m = (k.title || "").match(/(\d+)\s*班/); return m ? m[1] : ""; };
+function kCode(k) {
+  if (!k) return "";
+  const f = kFam(k);
+  if (f === "hyoff") return `PHYB ${hyGShort(k.level)}`;
+  if (f === "hyon") return `VHYB ${hyGShort(k.level)}${kNoOf(k) ? "-" + kNoOf(k) : ""}`;
+  if (f === "hsk") return `${(k.level || "").replace(/\s+/g, "").replace(/\(.*\)/, "")} ${(k.start || "").replace(/-/g, "")}`.trim();
+  return k.code ? `${k.code} - ${lvShort(k.level)}` : "";
+}
+// the code takes the place of the level in a class's name; classes without one keep the plain name
+const cname = c => { const code = kCode(kOf(c)); return code ? [code, kFam(kOf(c)) === "hyon" && kNoOf(kOf(c)) ? "" : c.title].filter(Boolean).join(" · ") : [c.level, c.title].filter(Boolean).join(" · "); };
+const kRun = k => !k.end || k.end >= today();
+// 本地班 numbers: which running class holds each, which are free again, and the next new one
+// a class that changed its number keeps the old one in codeHist [{code, until}], so the old number's history still shows it
+const kHolders = code => S.courses.filter(k => k.code === code).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
+const kPastHolders = code => [...S.courses.filter(k => k.code === code && !kRun(k)), ...S.courses.filter(k => (k.codeHist || []).some(h => h.code === code)).map(k => ({ ...k, end: k.codeHist.find(h => h.code === code).until, _now: k.code }))].sort((a, b) => (b.end || "").localeCompare(a.end || ""));
+const kCodeChange = (k, code, from) => k.code && k.code !== code ? { codeHist: [...(k.codeHist || []), { code: k.code, until: from }] } : {};
+const kNextNo = pre => { let n = 0; for (const k of S.courses) { const m = (k.code || "").match(new RegExp(`^${pre}(\\d+)$`)); if (m) n = Math.max(n, +m[1]); } return pre + String(n + 1).padStart(2, "0"); };
+const kFree = pre => [...new Set(S.courses.flatMap(k => [k.code, ...(k.codeHist || []).map(h => h.code)]).filter(c => c && c.startsWith(pre)))].filter(c => !kHolders(c).some(kRun)).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 // total class hours per level, from the price list (Costos del curso)
 const LEVEL_HOURS = { ...Object.fromEntries([1, 2, 3, 4].map(n => [`Nivel ${n}`, 48])), ...Object.fromEntries([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15].map(n => [`Nivel ${n}`, 60])), "Curso de niños": 48 };
 const toMin = t => { const [h, m] = (t || "").split(":").map(Number); return h * 60 + (m || 0); };
@@ -766,7 +801,10 @@ function expandCourse(k, ov, from, to) {
   if (!k.start || !(k.slots || []).length && !(k.extra || []).length) return [];
   return courseDates(k, from, to).map(x => {
     const tk = tAt(k, x.date), base = { id: sessId(k, x.date, x.start), courseId: k.id, date: x.date, start: x.start, end: x.end, level: k.level, title: k.title, teacherId: tk.teacherId || "", teacher: tk.teacher || "", locationId: k.locationId || "", roomId: k.roomId || "", room: k.room || "", studentIds: k.studentIds || [], absentIds: [], noAtt: !!k.noAtt };
-    const o = ov.get(base.id); return o ? { ...base, ...o, studentIds: o.studentIds || base.studentIds, _base: base } : { ...base, _base: base };
+    const o = ov.get(base.id), c = o ? { ...base, ...o, studentIds: o.studentIds || base.studentIds, _base: base } : { ...base, _base: base };
+    // a student taken off the class later still shows in the lessons where their attendance was taken
+    const had = Object.keys(attOf(c.id)?.marks || {}).filter(id => attOf(c.id).marks[id]?.st && !c.studentIds.includes(id));
+    return had.length ? { ...c, studentIds: [...c.studentIds, ...had] } : c;
   });
 }
 const kOv = () => new Map(S.classes.filter(c => c.courseId).map(c => [c.id, c]));
@@ -775,6 +813,9 @@ function CL() {
   if (_cl) return _cl;
   const ks = new Set(S.courses.map(k => k.id)), ov = kOv(), far = addDays(today(), 400);
   const list = [...S.classes.filter(c => !c.courseId || !ks.has(c.courseId)), ...S.courses.flatMap(k => expandCourse(k, ov, S.since || "2000-01-01", far))].filter(c => !c.cancelled);
+  // 试课 and 补课: the student joins that one lesson only, never the class roster
+  const vm = new Map(); for (const v of S.visits) if (v.result !== "cancel") { if (!vm.has(v.sess)) vm.set(v.sess, []); vm.get(v.sess).push(v); }
+  for (let i = 0; i < list.length; i++) { const vs = vm.get(list[i].id); if (vs) { const c = list[i]; list[i] = { ...c, visits: vs, studentIds: [...new Set([...(c.studentIds || []), ...vs.map(v => v.sid)])] }; } }
   const t = today(), last = {}, next = {};
   for (const c of list) for (const id of c.studentIds || []) {
     if (c.date <= t) { if (!(last[id] >= c.date)) last[id] = c.date; }
@@ -1293,7 +1334,7 @@ function viewHome() {
   const monSum = S.payments.filter(p => (p.date || "").startsWith(mon) && (!S.loc || payLocId(p) === S.loc)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const oweN = S.students.filter(s => inLoc(s) && owe(s.id)).length;
   const todays = CL().filter(c => c.date === t && (!S.loc || c.locationId === S.loc)).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
-  return `${rqPanel()}${tmpPanel()}${noPay() ? "" : bakBanner() + locDuePanel()}${hyDuePanel()}
+  return `${rqPanel()}${visitPanel()}${tmpPanel()}${noPay() ? "" : bakBanner() + locDuePanel()}${hyDuePanel()}
   <div class="tiles">
     <div class="tile"><b>${active}</b><span>${L("上课中的学生")}</span></div>
     <div class="tile"><b>${waiting}</b><span>${L("待排课")}</span></div>
@@ -1317,11 +1358,11 @@ function viewHome() {
 
 function clsCard(c) {
   const names = (c.studentIds || []).map(id => esc(short(stu(id)))).join(S.lang === "es" ? ", " : "、");
-  return `<div class="cls${tcStyle(c)}" data-cls="${c.id}" tabindex="0"><span class="t">${esc(c.start || "")}${c.end ? "–" + esc(c.end) : ""} · ${esc(cname(c) || L("课程"))}${tname(c) ? ` · ${esc(/老师$/.test(tname(c)) && S.lang === "zh" ? tname(c) : L("{0}老师", tname(c)))}` : ""}${!S.loc && locOf(c.locationId) ? ` · ${esc(lname(locOf(c.locationId)))}` : ""}${roomName(c) ? ` · ${esc(roomName(c))}` : ""}</span><span class="s">${movedPill(c)}${names || L("还没有学生")}</span></div>`;
+  return `<div class="cls${tcStyle(c)}" data-cls="${c.id}" tabindex="0"><span class="t">${esc(c.start || "")}${c.end ? "–" + esc(c.end) : ""} · ${esc(cname(c) || L("课程"))}${tname(c) ? ` · ${esc(/老师$/.test(tname(c)) && S.lang === "zh" ? tname(c) : L("{0}老师", tname(c)))}` : ""}${!S.loc && locOf(c.locationId) ? ` · ${esc(lname(locOf(c.locationId)))}` : ""}${roomName(c) ? ` · ${esc(roomName(c))}` : ""}</span><span class="s">${movedPill(c)}${visitCnt(c)}${visitCnt(c) ? " " : ""}${names || L("还没有学生")}</span></div>`;
 }
 
 function viewStudents() {
-  const nl = S.students.filter(s => !isHy(s) && !isExam(s) && inLoc(s) && s.status !== "不上课了").length, nh = S.students.filter(s => isHy(s) && !isHyOn(s) && inLoc(s) && s.status !== "不上课了").length, no = S.students.filter(s => isHyOn(s) && s.status !== "不上课了").length, ne = S.students.filter(s => isExam(s) && inLoc(s)).length;
+  const nl = S.students.filter(s => !isHy(s) && !isExam(s) && inLoc(s) && s.status !== "不上课了").length, nh = S.students.filter(s => isHy(s) && (isHyOn(s) || inLoc(s)) && s.status !== "不上课了").length, no = S.students.filter(s => isHyOn(s) && s.status !== "不上课了").length, ne = S.students.filter(s => isExam(s) && inLoc(s)).length;
   const k = ["huayi", "hyon", "exam"].includes(S.stKind) ? S.stKind : "local";
   return `<div class="row" style="margin-bottom:12px"><div class="payseg" role="group"><button type="button" data-stkind="local" aria-pressed="${k === "local"}">${L("本地学生")} <span class="muted">${nl}</span></button><button type="button" data-stkind="huayi" aria-pressed="${k === "huayi"}">${L("华裔学生")} <span class="muted">${nh}</span></button><button type="button" data-stkind="hyon" aria-pressed="${k === "hyon"}">${L("华裔网课")} <span class="muted">${no}</span></button><button type="button" data-stkind="exam" aria-pressed="${k === "exam"}">${L("HSK 考生")} <span class="muted">${ne}</span></button></div></div>` + (k === "huayi" ? viewHuayi(false) : k === "hyon" ? viewHuayi(true) : k === "exam" ? viewExamStudents() : viewLocalStudents());
 }
@@ -1348,7 +1389,7 @@ function viewLocalStudents() {
   if (S.stFilter === "active") list = list.filter(s => s.status !== "不上课了");
   else if (S.stFilter === "owe") list = list.filter(s => owe(s.id));
   else if (S.stFilter !== "all") list = list.filter(s => s.status === S.stFilter);
-  if (S.lvF) list = list.filter(s => s.level === S.lvF);
+  if (S.lvF) list = list.filter(s => lvOf(s) === S.lvF);
   if (S.hskF) list = list.filter(s => !!hskBest(s.id) === (S.hskF === "yes"));
   if (q) list = list.filter(s => [s.nameZh, s.nameEs, s.code, s.phone, ...(s.parents || []).flatMap(p => [p.name, p.phone])].some(v => (v || "").toLowerCase().includes(q)));
   if (S.stFilter === "owe") list.sort((a, b) => (owe(b.id).date || "").localeCompare(owe(a.id).date || ""));
@@ -1358,12 +1399,12 @@ function viewLocalStudents() {
       <button class="btn" data-regimport>${L("导入在线报名")}</button><button class="btn" data-famwin>👪 ${L("家庭")}${S.families.length ? ` (${S.families.length})` : ""}</button><button class="btn" data-act="csv">${L("导出名单 CSV")}</button>${S.sampleImg ? `<button class="btn" data-act="scanform">${L("读取纸质登记表")}</button>` : ""}<button class="btn primary" data-act="newstu">${L("＋ 登记新学生")}</button></div>
     <div class="row">
       <input id="q" placeholder="${L("搜索姓名、学号、电话、家长")}" value="${esc(S.q)}" style="flex:1 1 220px">
-      <select id="lvf" style="width:auto"><option value="">${L("全部级别")}</option>${[...new Set([...LEVELS, ...S.students.map(s => s.level).filter(Boolean)])].map(x => `<option ${S.lvF === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
+      <select id="lvf" style="width:auto"><option value="">${L("全部级别")}</option>${[...new Set([...LEVELS, ...S.students.map(lvOf).filter(Boolean)])].map(x => `<option ${S.lvF === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
       <select id="hskf" style="width:auto">${[["", "HSK：全部"], ["yes", "已考 HSK"], ["no", "没考 HSK"]].map(([v, l]) => `<option value="${v}" ${(S.hskF || "") === v ? "selected" : ""}>${L(l)}</option>`).join("")}</select>
       <select id="stf" style="width:auto">${[["active", L("全部在册（不含不上课了）")], ["all", L("全部")], ["owe", L("⚠ 只看欠费（Pendiente）")], ...STATUSES.map(x => [x, L(x)])].map(([v, l]) => `<option value="${v}" ${S.stFilter === v ? "selected" : ""}>${l}</option>`).join("")}</select>
     </div>
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("姓名")}</th><th>${L("学号")}</th><th>${L("状态")}</th><th>${L("级别")}</th>${S.loc ? "" : `<th>${L("教学点")}</th>`}<th>${L("家长电话")}</th><th>${L("最近上课")}</th><th>${L("下次上课")}</th><th>HSK</th></tr></thead><tbody>
-      ${list.map(s => `<tr class="click${owe(s.id) ? " owerow" : ""}" data-open="${s.id}"><td class="nm" style="white-space:normal;min-width:170px"><span class="whocell">${avatar(s)}<span><b>${esc(s.nameZh || "")}</b> ${esc(s.nameEs || "")}${owePill(owe(s.id))}${famChip(s)}</span></span></td><td>${esc(s.code || "")}</td><td>${pill(s.status || "上课中")}</td><td style="min-width:72px">${esc(s.level || "").replace(/^(Nivel|HSK) (\d+)/, "$1&nbsp;$2")}</td>${S.loc ? "" : `<td>${esc(lname(locOf(s.locationId)) || "")}</td>`}<td>${esc((s.parents || [])[0]?.phone || "")}</td><td style="white-space:nowrap">${lastClass(s.id) || '<span class="muted">—</span>'}</td><td style="white-space:nowrap">${nextClass(s.id) || '<span class="muted">—</span>'}</td><td style="min-width:96px">${hskCell(s)}</td></tr>`).join("")}
+      ${list.map(s => `<tr class="click${owe(s.id) ? " owerow" : ""}" data-open="${s.id}"><td class="nm" style="white-space:normal;min-width:170px"><span class="whocell">${avatar(s)}<span><b>${esc(s.nameZh || "")}</b> ${esc(s.nameEs || "")}${owePill(owe(s.id))}${famChip(s)}</span></span></td><td>${esc(s.code || "")}</td><td>${pill(s.status || "上课中")}</td><td style="min-width:72px">${esc(lvOf(s)).replace(/^(Nivel|HSK) (\d+)/, "$1&nbsp;$2")}</td>${S.loc ? "" : `<td>${esc(lname(locOf(s.locationId)) || "")}</td>`}<td>${esc((s.parents || [])[0]?.phone || "")}</td><td style="white-space:nowrap">${lastClass(s.id) || '<span class="muted">—</span>'}</td><td style="white-space:nowrap">${nextClass(s.id) || '<span class="muted">—</span>'}</td><td style="min-width:96px">${hskCell(s)}</td></tr>`).join("")}
     </tbody></table></div>` : `<div class="empty">${S.students.length ? L("没有符合条件的学生。") : L("还没有学生。点右上角“登记新学生”添加第一位。")}</div>`}
   </section>`;
 }
@@ -1386,12 +1427,13 @@ function viewSchedule() {
 const lvRank = lv => { const m = (lv || "").match(/^(Nivel|HSK) (\d+)/); return m ? (m[1] === "Nivel" ? 0 : 1000) + +m[2] + (/individual/i.test(lv) ? .5 : 0) : 5000; };
 const byLevel = (a, b) => lvRank(a.level) - lvRank(b.level) || (a.level || "").localeCompare(b.level || "") || (a.title || "").localeCompare(b.title || "") || (a.start || "").localeCompare(b.start || "");
 function viewCourses() {
+  if (S.kView === "codes") return viewKCodes();
   const all = S.courses.filter(clsIn), shown = all.filter(k => S.kF === "all" || kStat(k) !== "已结束");
   const list = shown.filter(k => (!S.kT || (S.kT === "-" ? !k.teacherId : k.teacherId === S.kT)) && (!S.kL || k.level === S.kL)).sort(byLevel), brief = S.kBrief;
   const tids = [...new Set(shown.map(k => k.teacherId).filter(Boolean))].map(tch).filter(Boolean).sort(byName), lvs = [...new Set(shown.map(k => k.level).filter(Boolean))].sort((a, b) => lvRank(a) - lvRank(b) || a.localeCompare(b));
   return `<section class="panel">
     <div class="row"><h2>${L("班级")}</h2><span class="muted">${L("{0} 个进行中", all.filter(k => kStat(k) === "进行中").length)}</span><span class="spacer"></span>
-      <button class="btn primary" data-act="newk">${L("＋ 新建班级")}</button></div>
+      <button class="btn" data-kview="codes">${L("班号表")}</button><button class="btn primary" data-act="newk">${L("＋ 新建班级")}</button></div>
     <div class="row">
       <select id="kt" style="width:auto"><option value="">${L("全部老师")}</option>${tids.map(t => `<option value="${t.id}" ${S.kT === t.id ? "selected" : ""}>${esc(tboth(t))}</option>`).join("")}${shown.some(k => !k.teacherId) ? `<option value="-" ${S.kT === "-" ? "selected" : ""}>${L("没有老师")}</option>` : ""}</select>
       <select id="kl" style="width:auto"><option value="">${L("全部级别")}</option>${lvs.map(x => `<option ${S.kL === x ? "selected" : ""}>${esc(x)}</option>`).join("")}</select>
@@ -1399,9 +1441,71 @@ function viewCourses() {
       <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="kbrief" style="width:auto" ${brief ? "checked" : ""}> ${L("只看老师和级别")}</label>
       <span class="muted" style="font-size:12.5px">${L("{0} 个班级", list.length)}</span></div>
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("班级")}</th><th>${L("老师")}</th>${brief ? "" : `<th>${L("上课时间")}</th><th>${L("日期")}</th><th>${L("教室")}</th><th>${L("学生")}</th>`}<th>${L("状态")}</th></tr></thead><tbody>
-    ${list.map(k => `<tr class="click" data-k="${k.id}"><td class="nm"><b>${esc(k.level || "")}</b>${k.title ? ` <span class="muted">· ${esc(k.title)}</span>` : ""}</td><td>${tdot(k.teacherId)}${tLink(k.teacherId, esc(tname(k)))}</td>${brief ? "" : `<td style="font-size:12.5px">${esc(slotText(k))}</td><td style="white-space:nowrap;font-size:12.5px">${esc(k.start || "")} → ${esc(k.end || "")}</td><td>${esc([!S.loc && lname(locOf(k.locationId)), roomName(k)].filter(Boolean).join(" · "))}</td><td>${(k.studentIds || []).length}</td>`}<td>${kPill(k)}</td></tr>`).join("")}
+    ${list.map(k => `<tr class="click" data-k="${k.id}"><td class="nm">${kCode(k) ? `<span class="kcode">${esc(kCode(k))}</span>` : ""}<b>${esc(k.level || "")}</b>${k.title ? ` <span class="muted">· ${esc(k.title)}</span>` : ""}</td><td>${tdot(k.teacherId)}${tLink(k.teacherId, esc(tname(k)))}</td>${brief ? "" : `<td style="font-size:12.5px">${esc(slotText(k))}</td><td style="white-space:nowrap;font-size:12.5px">${esc(k.start || "")} → ${esc(k.end || "")}</td><td>${esc([!S.loc && lname(locOf(k.locationId)), roomName(k)].filter(Boolean).join(" · "))}</td><td>${(k.studentIds || []).length}</td>`}<td>${kPill(k)}</td></tr>`).join("")}
     </tbody></table></div>` : `<div class="empty">${L(all.length ? "没有符合条件的班级。" : "还没有班级。")}</div>`}
   </section>`;
+}
+
+// 班号表: every number, who holds it now, which are free again, and the classes that used it before
+function viewKCodes() {
+  const t = today(), WD = "日一二三四五六日", when = k => `${[...new Set((k.slots || []).slice().sort((a, b) => (+a.d || 7) - (+b.d || 7)).map(s => WD[+s.d]))].join("")} ${(k.slots || [])[0]?.start || ""}`.trim();
+  const local = S.courses.filter(k => kFam(k) === "local"), noCode = local.filter(k => kRun(k) && !k.code).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
+  const past = h => `<div class="muted" style="font-size:12px;white-space:nowrap">${esc(`${lvShort(h.level)} · ${tname(h) || "—"} · ${h.start || ""} → ${h.end || ""}`)}${h.mergedInto ? ` · ${esc(L("合并到 {0}", cname(S.courses.find(x => x.id === h.mergedInto) || {})))}` : ""}${h._now ? ` · ${esc(L("改用 {0}", h._now))}` : ""}</div>`;
+  const nowCell = k => `${kName(k)} <span class="muted">${esc(k.level || "")}</span>${k.mergedInto ? ` <span class="pill st-待排课">${esc(L("{0} 起并入 {1}", addDays(k.end, 1), cname(S.courses.find(x => x.id === k.mergedInto) || {})))}</span>` : ""}<div class="muted" style="font-size:12px">${esc([tname(k) || L("没有老师"), when(k), L("{0} 名学生", (k.studentIds || []).length)].join(" · "))}</div>`;
+  const rowsLocal = pre => { const codes = [...new Set(local.flatMap(k => [k.code, ...(k.codeHist || []).map(h => h.code)]).filter(c => c && c.startsWith(pre)))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    return codes.map(c => { const cur = kHolders(c).filter(kRun), old = kPastHolders(c);
+      return `<tr><td><span class="kcode">${esc(c)}</span></td><td>${cur.length ? `<span class="pill st-上课中">${L("在用")}</span>` : `<span class="pill st-待排课">${L("空着，可以再用")}</span>`}</td><td>${cur.map(nowCell).join("") || `<span class="muted">—</span>`}</td><td>${old.map(past).join("") || `<span class="muted">—</span>`}</td></tr>`; }).join(""); };
+  const rowsAuto = fam => { const ks = S.courses.filter(k => kFam(k) === fam), byC = new Map(); for (const k of ks) { const c = kCode(k); if (!byC.has(c)) byC.set(c, []); byC.get(c).push(k); }
+    return [...byC].filter(([, v]) => v.some(kRun)).sort(([a], [b]) => a.localeCompare(b, "zh", { numeric: true })).map(([c, v]) => `<tr><td><span class="kcode">${esc(c)}</span></td><td><span class="pill st-上课中">${L("在用")}</span></td><td>${v.filter(kRun).map(nowCell).join("")}</td><td>${v.filter(k => !kRun(k)).map(past).join("") || `<span class="muted">—</span>`}</td></tr>`).join(""); };
+  const table = (title, note, rows) => rows ? `<h3 style="margin:14px 0 4px">${esc(title)}</h3><p class="muted" style="margin:0 0 6px;font-size:12.5px">${esc(note)}</p><div class="tablewrap"><table><thead><tr><th>${L("班号")}</th><th>${L("状态")}</th><th>${L("现在的班")}</th><th>${L("用过这个号的班")}</th></tr></thead><tbody>${rows}</tbody></table></div>` : "";
+  return `<section class="panel">
+    <div class="row"><h2>${L("班号表")}</h2><span class="spacer"></span><button class="btn" data-kview="">${L("返回班级列表")}</button><button class="btn primary" data-act="newk">${L("＋ 新建班级")}</button></div>
+    <p class="muted" style="margin:0;font-size:12.5px">${L("本地班的号码跟着这批学生走，升级时不变（CP01 - N1 → CP01 - N2）。班结束或合并后，号码空出来可以再用，以前的记录都在下面。华裔班和单独的 HSK 班按年级、开始日期自动起名。")}</p>
+    ${noCode.length && !isTch() ? `<div class="banner" style="margin-top:10px">${esc(L("{0} 个正在上的本地班还没有班号：{1}", noCode.length, noCode.slice(0, 6).map(k => cname(k)).join("、") + (noCode.length > 6 ? "…" : "")))} <button class="btn small primary" data-kautocode>${L("按开班先后自动编号")}</button></div>` : ""}
+    ${table(L("本部 · 面授 CP"), L("Clases presenciales"), rowsLocal("CP"))}
+    ${table(L("线上 CV"), L("Clases virtuales"), rowsLocal("CV"))}
+    ${table(L("华裔线下 PHYB"), L("按年级"), rowsAuto("hyoff"))}
+    ${table(L("华裔线上 VHYB"), L("按年级和班号"), rowsAuto("hyon"))}
+    ${table(L("单独的 HSK 班"), L("级别 + 开始日期"), rowsAuto("hsk"))}
+  </section>`;
+}
+// numbers for the running 本地班 that have none: a class opened from another takes that one's number, the rest get new numbers in the order they started
+async function kAutoCode() {
+  const now = new Date().toISOString(), by = S.acct?.id || "", taken = new Set(S.courses.filter(k => k.code && kRun(k)).map(k => k.code)), next = {};
+  const ks = S.courses.filter(k => kFam(k) === "local" && kRun(k) && !k.code).sort((a, b) => (a.start || "").localeCompare(b.start || "") || a.id.localeCompare(b.id));
+  for (const k of ks) {
+    const pre = kPre(k), prev = k.prevId && S.courses.find(x => x.id === k.prevId);
+    let code = prev?.code && !taken.has(prev.code) ? prev.code : "";
+    if (!code) { if (!next[pre]) next[pre] = +(kNextNo(pre).slice(2)); code = pre + String(next[pre]++).padStart(2, "0"); }
+    taken.add(code); const { id, ...d } = k; await save("courses", id, { ...d, code, updatedAt: now, updatedBy: by });
+  }
+  return ks.length;
+}
+// two classes become one: the students join the class that carries on, one of the two numbers is kept, the other class ends the day before
+function kMergeForm(k) {
+  const t = today(), others = S.courses.filter(x => x.id !== k.id && kRun(x) && kFam(x) === "local").sort((a, b) => cname(a).localeCompare(cname(b), "zh", { numeric: true }));
+  const nx = CL().filter(c => c.courseId === k.id && c.date >= t && !c.cancelled).sort(byStart)[0];
+  const el = openSheet(`<form id="kmerge" style="display:grid;gap:12px">
+    <div class="row"><h2>${esc(L("合并班级：{0}", cname(k)))}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("合并")}</button></div>
+    <label class="f">${L("并到哪个班（这个班的学生都转过去）")}<select name="to" required><option value="">${L("选择班级")}</option>${others.map(x => `<option value="${x.id}">${esc(`${cname(x)} · ${tname(x) || "—"} · ${slotText(x)}`)}</option>`).join("")}</select></label>
+    <div class="f">${L("合并后用哪个班号")}<div id="kmcode" class="row" style="gap:12px"><span class="muted">${L("先选班级")}</span></div></div>
+    <label class="f">${L("从哪天开始一起上")}<input name="from" data-dp readonly autocomplete="off" value="${esc(nx?.date || t)}"><span class="muted" style="font-size:12.5px">${L("这天以前的课和考勤都留在原来的班；这个班在前一天结束，号码空出来以后可以再用。")}</span></label>
+  </form>`);
+  const f = $("#kmerge", el);
+  f.to.addEventListener("change", () => { const x = S.courses.find(y => y.id === f.to.value); $("#kmcode", el).innerHTML = x ? [k, x].filter(y => y.code).map((y, i) => `<label style="display:flex;gap:6px;align-items:center;margin:0;font-weight:400"><input type="radio" name="keep" value="${esc(y.code)}" ${i === (x.code ? 1 : 0) ? "checked" : ""} style="width:auto"> <span class="kcode">${esc(y.code)}</span> ${esc(L(y.id === k.id ? "（这个班的号）" : "（那个班的号）"))}</label>`).join("") || `<span class="muted">${L("两个班都还没有班号")}</span>` : `<span class="muted">${L("先选班级")}</span>`; });
+  el.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
+  f.addEventListener("submit", async e => {
+    e.preventDefault(); const x = S.courses.find(y => y.id === f.to.value), from = f.from.value || t, keep = f.keep?.value || "";
+    if (!x) return toast(L("请选要并到的班"));
+    const lost = CL().filter(c => c.courseId === k.id && c.date >= from && Object.values(attOf(c.id)?.marks || {}).some(m => m?.st));
+    if (lost.length) return toast(L("这个班 {0} 以后已经有点过名的课（{1}），请把合并日期往后放。", from, lost[0].date));
+    const now = new Date().toISOString(), by = S.acct?.id || "";
+    try {
+      { const { id, ...d } = x; await save("courses", id, { ...d, studentIds: [...new Set([...(d.studentIds || []), ...(k.studentIds || [])])], ...(keep ? { code: keep, ...kCodeChange(x, keep, from) } : {}), updatedAt: now, updatedBy: by }); }
+      { const { id, ...d } = k; await save("courses", id, { ...d, end: addDays(from, -1), mergedInto: x.id, mergedAt: now, mergedBy: by, updatedAt: now, updatedBy: by }); }
+      closeSheet(); toast(L("已合并到 {0}", cname(S.courses.find(y => y.id === x.id) || x)));
+    } catch { }
+  });
 }
 
 const nextLevel = lv => { const m = (lv || "").match(/^(Nivel|HSK) (\d+)$/); return m ? `${m[1]} ${+m[2] + 1}` : ""; };
@@ -1409,15 +1513,15 @@ const nextLevel = lv => { const m = (lv || "").match(/^(Nivel|HSK) (\d+)$/); ret
 function nextLevelForm(k) {
   const from = k.end ? addDays(k.end, 1) : today(), first = courseDates({ start: from, slots: k.slots }, from, addDays(from, 90))[0], nl = nextLevel(k.level);
   closeSheet();
-  courseForm(null, { level: nl, title: k.title || "", teacherId: k.teacherId || "", teacher: k.teacher || "", locationId: k.locationId || "", roomId: k.roomId || "", room: k.room || "", slots: (k.slots || []).map(x => ({ ...x })), studentIds: [...(k.studentIds || [])], start: first ? first.date : from, hours: LEVEL_HOURS[nl] ?? null, prevId: k.id, note: "" });
+  courseForm(null, { code: k.code || "", level: nl, title: k.title || "", teacherId: k.teacherId || "", teacher: k.teacher || "", locationId: k.locationId || "", roomId: k.roomId || "", room: k.room || "", slots: (k.slots || []).map(x => ({ ...x })), studentIds: [...(k.studentIds || [])], start: first ? first.date : from, hours: LEVEL_HOURS[nl] ?? null, prevId: k.id, note: "" });
 }
 // Opening a class shows it read-only: details, students with their attendance, and each past session folded up. 修改 opens the form.
 function courseView(k) {
   const t = today(), all = CL().filter(c => c.courseId === k.id).sort(byStart), past = all.filter(c => c.date <= t), next = all.find(c => c.date > t);
-  const sids = k.studentIds || [], loc = locOf(k.locationId), canEdit = !isTch() || k.createdBy === S.acct?.id;
+  const sids = (k.studentIds || []).filter(stu), loc = locOf(k.locationId), canEdit = !isTch() || k.createdBy === S.acct?.id;
   const stat = sid => { const o = { p: 0, l: 0, a: 0, x: 0, n: 0, hw: [] }; for (const c of past) { const m = attOf(c.id)?.marks?.[sid]; if (!m?.st) continue; o[m.st]++; o.n++; const a = attOf(c.id); if (m.hw != null && a?.hwTotal) o.hw.push(m.hw / a.hwTotal * 100); } return o; };
   const pct = (a, b) => b ? `${Math.round(a / b * 100)}%` : "—";
-  const stRows = sids.map(id => { const s = stu(id), o = stat(id); return `<tr><td class="nm"><span data-open="${id}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"><b>${esc(s ? sname(s) : id)}</b></span>${k.tmp?.[id] ? ` <span class="pill st-试听" title="${esc(L("{0} 临时加的", `${k.tmp[id].by || ""} ${k.tmp[id].date || ""}`))}">${L("临时")}</span>${tmpBtns("k", k.id, id)}` : ""}</td><td>${o.p}</td><td>${o.l}</td><td>${o.a}</td><td>${o.x}</td><td><b>${pct(o.p + o.l, o.n)}</b></td><td>${o.hw.length ? Math.round(o.hw.reduce((a, b) => a + b, 0) / o.hw.length) : "—"}</td></tr>`; }).join("");
+  const stRows = sids.filter(stu).map(id => { const s = stu(id), o = stat(id); return `<tr><td class="nm"><span data-open="${id}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"><b>${esc(s ? sname(s) : id)}</b></span>${k.tmp?.[id] ? ` <span class="pill st-试听" title="${esc(L("{0} 临时加的", `${k.tmp[id].by || ""} ${k.tmp[id].date || ""}`))}">${L("临时")}</span>${tmpBtns("k", k.id, id)}` : ""}</td><td>${o.p}</td><td>${o.l}</td><td>${o.a}</td><td>${o.x}</td><td><b>${pct(o.p + o.l, o.n)}</b></td><td>${o.hw.length ? Math.round(o.hw.reduce((a, b) => a + b, 0) / o.hw.length) : "—"}</td></tr>`; }).join("");
   const stLab = Object.fromEntries(ATT_ST);
   const sessHtml = c => { const a = attOf(c.id), mk = a?.marks || {};
     return `<div class="ksess"><div class="row" style="gap:4px 8px"><b>${esc(c.date)} ${esc(wd(c.date))}</b> <span class="muted">${esc(c.start || "")}–${esc(c.end || "")} · ${tLink(c.teacherId, esc(tLabel(c)))}</span> ${attPill(c)} <span class="muted" style="font-size:12.5px">${esc(attCount(c))}</span></div>
@@ -1426,7 +1530,8 @@ function courseView(k) {
         <div class="tablewrap"><table><thead><tr><th>${L("学生")}</th><th>${L("考勤")}</th><th>${L("作业分")}</th><th>${L("备注")}</th></tr></thead><tbody>${(c.studentIds || sids).map(id => { const m = mk[id] || {}, s = stu(id); return `<tr><td class="nm">${esc(s ? sname(s) : id)}</td><td>${m.st ? `<span class="pill att-${m.st}">${esc(L(stLab[m.st]))}</span>` : `<span class="muted">—</span>`}</td><td>${m.hw ?? ""}</td><td class="wrap">${esc(m.note || "")}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="muted" style="margin:0">${L("这节课还没有登记考勤。")}</p>`}</div></div>`; };
   const shown = past.slice().reverse();
   const el = openSheet(`<div style="display:grid;gap:12px">
-    <div class="row"><h2>${esc(cname(k) || L("班级"))}</h2><span class="pill">${esc(L(kStat(k)))}</span><span class="spacer"></span><button type="button" class="btn" data-close>${L("关闭")}</button>${canEdit ? `<button type="button" class="btn primary" data-kedit>${L("修改")}</button>` : ""}</div>
+    <div class="row"><h2>${esc(cname(k) || L("班级"))}</h2><span class="pill">${esc(L(kStat(k)))}</span><span class="spacer"></span><button type="button" class="btn" data-close>${L("关闭")}</button>${!isTch() && kRun(k) && kFam(k) === "local" ? `<button type="button" class="btn" data-kmerge>${L("合并到别的班")}</button>` : ""}${canEdit ? `<button type="button" class="btn primary" data-kedit>${L("修改")}</button>` : ""}</div>
+    ${k.mergedInto ? `<div class="banner">${esc(L("{0} 起合并到 {1}", addDays(k.end || today(), 1), cname(S.courses.find(x => x.id === k.mergedInto) || {})))} ${kName(S.courses.find(x => x.id === k.mergedInto) || {}, L("打开"))}</div>` : ""}
     <div class="kinfo">
       <div><span class="muted">${L("老师")}</span><b>${tLink(k.teacherId, esc(tLabel({ ...k, teacherId: k.teacherId })))}</b></div>
       <div><span class="muted">${L("上课时间")}</span><b>${esc(slotText(k) || "—")}</b></div>
@@ -1446,6 +1551,7 @@ function courseView(k) {
   el.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) closeSheet();
     if (e.target.closest("[data-kedit]")) courseForm(k);
+    if (e.target.closest("[data-kmerge]")) kMergeForm(k);
   });
   // only the chosen day is shown, so a long class does not stretch the page
   el.querySelector("#ksday")?.addEventListener("change", e => { const c = past.find(x => x.id === e.target.value); el.querySelector("#ksone").innerHTML = c ? sessHtml(c) : ""; });
@@ -1469,6 +1575,7 @@ function courseForm(k, preset) {
     ${!isNew && k.prevId && S.courses.find(x => x.id === k.prevId) ? `<div class="muted" style="font-size:12.5px">${esc(L("上一级：{0}", cname(S.courses.find(x => x.id === k.prevId))))} <button type="button" class="btn small" data-k="${k.prevId}">${L("查看")}</button></div>` : ""}
     <div class="grid2">
       <label class="f">${L("级别")}${levelPicker("level", k.level || "")}</label>
+      <div class="f">${L("班号")}<select name="code" id="kcode"></select><span class="muted" id="kcodeh" style="font-size:12.5px"></span></div>
       <label class="f">${L("总课时(小时)")}<input name="hours" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(k.hours ?? LEVEL_HOURS[k.level] ?? "")}" placeholder="${L("HSK、私教课等请自己填")}"></label>
       <label class="f">${L("班级名称（可不填）")}<input name="title" value="${esc(k.title)}" placeholder="${L("例：周六上午班")}"></label>
       <label class="f">${L("老师")}<select name="teacherId">${isTch() ? "" : `<option value="">${L("选择老师")}</option>`}${S.teachers.filter(t => isTch() ? t.id === myTid() : t.active !== false || t.id === k.teacherId).sort(byName).map(t => `<option value="${t.id}" ${k.teacherId === t.id ? "selected" : ""}>${esc(tboth(t))}</option>`).join("")}</select></label>
@@ -1516,6 +1623,17 @@ function courseForm(k, preset) {
   el.addEventListener("click", e => { const c = e.target.closest("[data-cd]"); if (c) { const fd = new FormData($("#kform", el)), kd = { skip: dr.skip, extra: dr.extra, slots: formSlots(fd) }; toggleDay(kd, c.dataset.cd); dr.skip = kd.skip; dr.extra = kd.extra; cal(); }
     if (e.target.closest("[data-autoend]")) { autoEnd = true; cal(); } });
   cal();
+  // 班号: 本地班 pick a number (a free one or a new one); other classes are named by their grade or start date
+  const codeDraw = () => {
+    const f = $("#kform", el), fd = new FormData(f), kd = { ...k, level: levelVal(fd, "level"), title: fd.get("title"), locationId: fd.get("locationId"), start: fd.get("start") }, sel = $("#kcode", el), hint = $("#kcodeh", el);
+    if (kFam(kd) !== "local") { sel.hidden = true; sel.innerHTML = ""; hint.textContent = L("自动：{0}", kCode(kd) || "—"); return; }
+    sel.hidden = false; const pre = kPre(kd), cur = sel.value || k.code || "", nx = kNextNo(pre);
+    const last = c => kPastHolders(c)[0] || kHolders(c)[0], opts = [...new Set([...(k.code ? [k.code] : []), nx, ...kFree(pre)])];
+    sel.innerHTML = opts.map(c => `<option value="${esc(c)}" ${c === (cur || nx) ? "selected" : ""}>${esc(c === k.code && !isNew ? L("{0}（这个班的号）", c) : c === nx ? L("{0}（新号）", c) : L("{0}（空着，上次：{1}，到 {2}）", c, [last(c).level, tname(last(c))].filter(Boolean).join(" "), last(c).end || ""))}</option>`).join("") + `<option value="-" ${cur === "-" ? "selected" : ""}>${L("不编号")}</option>`;
+    hint.textContent = L("显示为：{0}", sel.value && sel.value !== "-" ? `${sel.value} - ${lvShort(kd.level)}` : "—");
+  };
+  codeDraw();
+  el.addEventListener("change", e => { if (/^(level|level_other|locationId|code|title|start)$/.test(e.target.name || "")) codeDraw(); });
   el.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) closeSheet();
     if (e.target.closest("[data-nextlv]")) return nextLevelForm(k);
@@ -1534,12 +1652,25 @@ function courseForm(k, preset) {
     const subT = fd.get("ksubT") || "", subLs = subT ? kSubList() : [];
     if (subT && tChanged()) return toast(L("换老师和安排代课请分开保存"));
     if (subT && !subLs.length) return toast(L("这段时间这个班没有要上的课"));
+    if (subT) { const m = subClashMsg(subT, subLs); if (m) return toast(m); }
     const from = fd.get("tfrom") || today();
     if (tChanged() && from > (k.start || "")) {
       // the earlier teacher keeps the sessions before that day; a later entry never reaches past the new change
       d.tHist = [...(k.tHist || []).map(h => ({ ...h, until: h.until > from ? from : h.until })), { teacherId: k.teacherId || "", teacher: k.teacher || "", until: from, by: S.acct.id, at: new Date().toISOString() }].sort((a, b) => a.until.localeCompare(b.until));
     }
     const id = k.id || newId("courses"); delete d.id;
+    if (kFam(d) === "local" && fd.get("code") && fd.get("code") !== "-") {
+      d.code = fd.get("code"); if (!isNew) Object.assign(d, kCodeChange(k, d.code, today()));
+      // a number belongs to one running class at a time; the class it was opened from hands it on
+      const far = "9999-12-31", clash = S.courses.find(x => x.id !== id && x.id !== k.prevId && x.code === d.code && (x.start || "") <= (d.end || far) && (x.end || far) >= d.start);
+      if (clash) return toast(L("{0} 正在被 {1} 用（{2} → {3}）。请选别的号，或者先把两个班合并。", d.code, cname(clash), clash.start || "", clash.end || ""));
+    } else delete d.code;
+    if (!isNew) {
+      // lessons whose attendance was taken must stay: a new start, end or weekday that drops them would hide that record
+      const keep = new Set(expandCourse({ ...d, id }, kOv(), "2000-01-01", addDays(today(), 400)).map(c => c.id));
+      const lost = CL().filter(c => c.courseId === id && !keep.has(c.id) && Object.values(attOf(c.id)?.marks || {}).some(m => m?.st)).sort(byStart);
+      if (lost.length) return toast(L("这样改会让 {0} 节已经点过名的课（{1}）看不到。要升级或换时间，请给这个班设结束日期，再开下一级或新班。", lost.length, lost.slice(0, 3).map(c => c.date).join("、") + (lost.length > 3 ? "…" : "")));
+    }
     try {
       await save("courses", id, d);
       await kGroupSync(id, d, isNew ? k.prevId : "");
@@ -1780,7 +1911,10 @@ function slotsText(slots) {
 }
 // a row in 班级总表 can point at a real class in the system; then it shows that class's students
 // online 华裔 students who chose this group in their record
-const gOnStu = g => S.students.filter(s => (s.groupIds || []).includes(g.id) && s.status !== "不上课了");
+// who is in a 班级总表 row: once the row has become a real class, its roster is the one list; before that, the 网课班 ticked on each student
+const inG = (g, s) => { const k = gCourse(g); return k ? (k.studentIds || []).includes(s.id) : (s.groupIds || []).includes(g.id); };
+const gsOfStu = s => S.groups.filter(g => g.program === "华裔网课" && inG(g, s)).sort(byGroup);
+const gOnStu = g => S.students.filter(s => inG(g, s) && s.status !== "不上课了");
 const gCourse = g => g.courseId ? S.courses.find(k => k.id === g.courseId) || null : null;
 function viewGroups() {
   const det = (key, sum, body, cls = "", dflt = true) => `<details class="gsec ${cls}" data-gk="${esc(key)}" ${gIsOpen(key, dflt) ? "open" : ""}><summary>${sum}</summary><div class="gbody">${body}</div></details>`;
@@ -1881,6 +2015,7 @@ function slotView(tid, s) {
     const sv = e.target.closest("[data-svsave]"); if (sv) {
       const nt = el.querySelector("[data-svsubt]").value || tid, keys = new Set([...el.querySelectorAll("[data-svl]:checked")].map(c => c.dataset.svl));
       if (!keys.size) return toast(L("请先勾选要代的课"));
+      if (nt !== tid) { const m = subClashMsg(nt, el._ls.filter(y => keys.has(y.key) && y.by !== nt).map(y => ({ ...y, id: y.key.slice(2) }))); if (m) return toast(m); }
       sv.disabled = true;
       (async () => { let n = 0; for (const l of el._ls.filter(y => keys.has(y.key))) { if (l.by === nt) continue; await l.set(nt); n++; } toast(n ? (nt === tid ? L("已取消 {0} 节代课", n) : L("已安排 {0} 节代课", n)) : L("没有改动")); closeSheet(); })().catch(err => { sv.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); });
     }
@@ -2343,7 +2478,7 @@ function leadCard(x, t) {
     <div class="lwant">${x.want ? `<div><b>${esc(x.want)}</b></div>` : ""}<div class="lsub">${x.mode ? `<span class="pill ${x.mode === "线上" ? "st-待排课" : "st-上课中"}">${esc(L(x.mode))}</span>` : ""}${x.when ? `<span>🕒 ${esc(x.when)}</span>` : ""}</div></div>
     <div class="lstat"><span class="pill ${LEAD_PILL[x.status] || "st-待排课"}">${L(x.status || "新登记")}</span>
       <div class="lsub">${late ? `<span class="pill late">${esc(L("该跟进了 {0}", x.nextDate.slice(5)))}</span>` : x.nextDate && !done ? `<span>${esc(L("下次跟进 {0}", x.nextDate))}</span>` : ""}${x.sentAt ? `<span>${esc(L("已发 {0}", x.sentAt))}</span>` : ""}<span>${esc(L("登记于 {0}", (x.createdAt || "").slice(0, 10)))}</span></div></div>
-    <div class="lact"><button class="btn small wa" data-leadwa="${x.id}" ${waNum(x.phone) ? "" : `disabled title="${L("没有电话")}"`}>WhatsApp</button>${x.studentId && stu(x.studentId) ? `<button class="btn small" data-open="${x.studentId}">${L("查看学生")}</button>` : done ? "" : `<button class="btn small" data-leadconv="${x.id}">${L("转成学生")}</button>`}</div>
+    <div class="lact">${done ? "" : `<button class="btn small" data-vnew="trial" data-vlead="${x.id}">${L("约试课")}</button>`}<button class="btn small wa" data-leadwa="${x.id}" ${waNum(x.phone) ? "" : `disabled title="${L("没有电话")}"`}>WhatsApp</button>${x.studentId && stu(x.studentId) ? `<button class="btn small" data-open="${x.studentId}">${L("查看学生")}</button>` : done ? "" : `<button class="btn small" data-leadconv="${x.id}">${L("转成学生")}</button>`}</div>
   </div>`;
 }
 function viewLeads() {
@@ -3052,15 +3187,27 @@ function hyDuePanel() {
     ${none.length ? `<details><summary class="muted" style="font-size:12.5px;cursor:pointer">${esc(L("没有缴费记录的 {0} 人", none.length))}</summary>${none.slice(0, 60).map(line).join("")}</details>` : ""}
   </section>`;
 }
+// the 华裔 classes a student is in now, read from the class rosters (and the 网课班 rows that are not classes yet), so the filter never disagrees with the classes
+function hyNow(s) {
+  const t = today(), off = [], on = [];
+  for (const k of S.courses) if (/^华裔/.test(k.level || "") && (!k.end || k.end >= t) && (k.studentIds || []).includes(s.id)) (locOf(k.locationId)?.type === "线上" ? on : off).push(S.groups.find(g => g.courseId === k.id)?.name || cname(k));
+  for (const g of S.groups) if (g.program === "华裔网课" && !g.courseId && (s.groupIds || []).includes(g.id)) on.push(g.name || "");
+  return { off, on };
+}
+const HY_MODES = [["", "全部"], ["off", "线下课"], ["on", "线上课"], ["none", "没上课的"], ["grad", "毕业（回国读大学）"]];
 function viewHuayi(online) {
   const q = S.q.trim().toLowerCase();
-  // online students have no school location, so the location picker does not hide them
-  const all = S.students.filter(s => isHy(s) && !!s.hyOnline === online && (online || inLoc(s)));
-  const gOf = s => (s.groupIds || []).map(id => S.groups.find(g => g.id === id)).filter(Boolean);
-  let list = all.filter(s => S.stFilter === "all" ? true : S.stFilter === "active" || S.stFilter === "owe" ? s.status !== "不上课了" : s.status === S.stFilter);
+  // online students have no school location, so the location picker does not hide them; 华裔学生 lists everyone, 线下 and 线上
+  const all = S.students.filter(s => isHy(s) && (online ? !!s.hyOnline : s.hyOnline || inLoc(s)));
+  const gOf = gsOfStu, now = Object.fromEntries(all.map(s => [s.id, hyNow(s)])), M = online ? "" : S.hyM || "";
+  const stOk = s => S.stFilter === "all" ? true : S.stFilter === "active" || S.stFilter === "owe" ? s.status !== "不上课了" : s.status === S.stFilter;
+  // graduates have stopped, so that list ignores the status picker
+  const inM = (s, m) => m === "grad" ? !!s.grad : m === "off" ? now[s.id].off.length > 0 : m === "on" ? now[s.id].on.length > 0 : m === "none" ? !s.grad && !now[s.id].off.length && !now[s.id].on.length : true;
+  const mCount = m => all.filter(s => (m === "grad" || stOk(s)) && inM(s, m)).length;
+  let list = all.filter(s => (M === "grad" || stOk(s)) && inM(s, M));
   const base = list;
   if (S.hyG) list = list.filter(s => S.hyG === "?" ? !s.grade : (s.grade || "") === S.hyG);
-  if (online && S.hyGrp) list = list.filter(s => (s.groupIds || []).includes(S.hyGrp));
+  if (online && S.hyGrp) { const g = S.groups.find(x => x.id === S.hyGrp); list = g ? list.filter(s => inG(g, s)) : []; }
   const st = noPay() ? {} : Object.fromEntries(list.map(s => [s.id, hyState(s)]));
   if (S.hyF && !noPay()) list = list.filter(s => S.hyF === "due" ? st[s.id].k !== "ok" : st[s.id].k === S.hyF);
   if (q) list = list.filter(s => [s.nameZh, s.nameEs, s.code, s.phone, ...(s.parents || []).flatMap(p => [p.name, p.phone])].some(v => (v || "").toLowerCase().includes(q)));
@@ -3077,10 +3224,12 @@ function viewHuayi(online) {
       ${noPay() ? "" : `<select id="hyf" style="width:auto">${[["", "学费：全部"], ["due", "要催的（过期、快到期、没交）"], ["over", "已过期"], ["soon", "快到期"], ["none", "没有缴费记录"]].map(([v, l]) => `<option value="${v}" ${(S.hyF || "") === v ? "selected" : ""}>${L(l)}</option>`).join("")}</select>`}
       ${online ? `<select id="hygrp" style="width:auto"><option value="">${L("全部网课班")}</option>${hyOnGroups().map(g => `<option value="${g.id}" ${S.hyGrp === g.id ? "selected" : ""}>${esc(`${g.name || ""} · ${tch(g.teacherId)?.name || L("未定老师")}`)}</option>`).join("")}</select>` : ""}
     </div>
+    ${online ? "" : `<div class="lfilt">${HY_MODES.map(([v, l]) => `<button class="${M === v ? "on" : ""}" data-hym="${v}">${L(l)} <span>${mCount(v)}</span></button>`).join("")}</div>
+    ${M === "grad" && !list.length ? `<p class="muted" style="margin:0;font-size:12.5px">${L("在学生资料里点“编辑”，勾上“已毕业（回国读大学等）”。")}</p>` : ""}`}
     <div class="lfilt">${[["", L("全部年级"), base.length], ...gs.map(([g, c]) => [g, hyGradeL(g), c]), ...(noG ? [["?", L("未填年级"), noG]] : [])].map(([v, l, c]) => `<button class="${(S.hyG || "") === v ? "on" : ""}" data-hyg="${esc(v)}">${esc(l)} <span>${c}</span></button>`).join("")}</div>
     ${!noPay() && !(cfg.half || cfg.year) ? `<p class="muted" style="margin:0;font-size:12.5px">${L("还没设学费价格。点“学费设置”填上半年和一年的价格，记录付款时会自动带出来。")}</p>` : ""}
-    ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("姓名")}</th><th>${L("年级")}</th>${online ? `<th>${L("网课班")}</th>` : ""}<th>${L("状态")}</th>${S.loc || online ? "" : `<th>${L("教学点")}</th>`}<th>${L("家长")}</th>${noPay() ? "" : `<th>${L("学费")}</th>`}</tr></thead><tbody>
-      ${list.map(s => { const p0 = (s.parents || [])[0] || {}; return `<tr class="click" data-open="${s.id}"><td class="nm" style="white-space:normal;min-width:170px"><span class="whocell">${avatar(s)}<span><b>${esc(s.nameZh || "")}</b> ${esc(s.nameEs || "")}${famChip(s)}</span></span></td><td style="white-space:nowrap">${esc(hyGradeL(s.grade)) || `<span class="muted">—</span>`}</td>${online ? `<td style="min-width:120px">${gOf(s).map(g => `<div style="white-space:nowrap">${esc(g.name || "")} <span class="muted" style="font-size:12px">${esc(tch(g.teacherId)?.name || "")}</span></div>`).join("") || `<span class="muted">—</span>`}</td>` : ""}<td>${pill(s.status || "上课中")}</td>${S.loc || online ? "" : `<td>${esc(lname(locOf(s.locationId)) || "")}</td>`}<td>${esc([p0.name, p0.phone].filter(Boolean).join(" · ")) || `<span class="muted">—</span>`}</td>${noPay() ? "" : `<td style="white-space:nowrap">${hyPill(st[s.id] || hyState(s))}</td>`}</tr>`; }).join("")}
+    ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("姓名")}</th><th>${L("年级")}</th><th>${L(online ? "网课班" : "现在上的班")}</th><th>${L("状态")}</th>${S.loc || online ? "" : `<th>${L("教学点")}</th>`}<th>${L("家长")}</th>${noPay() ? "" : `<th>${L("学费")}</th>`}</tr></thead><tbody>
+      ${list.map(s => { const p0 = (s.parents || [])[0] || {}; return `<tr class="click" data-open="${s.id}"><td class="nm" style="white-space:normal;min-width:170px"><span class="whocell">${avatar(s)}<span><b>${esc(s.nameZh || "")}</b> ${esc(s.nameEs || "")}${famChip(s)}</span></span></td><td style="white-space:nowrap">${esc(hyGradeL(s.grade)) || `<span class="muted">—</span>`}</td>${online ? `<td style="min-width:120px">${gOf(s).map(g => `<div style="white-space:nowrap">${esc(g.name || "")} <span class="muted" style="font-size:12px">${esc(tch(g.teacherId)?.name || "")}</span></div>`).join("") || `<span class="muted">—</span>`}</td>` : `<td style="min-width:120px">${[...now[s.id].off.map(n => [n, "线下"]), ...now[s.id].on.map(n => [n, "线上"])].map(([n, w]) => `<div style="white-space:nowrap">${esc(n)} <span class="muted" style="font-size:12px">${L(w)}</span></div>`).join("") || `<span class="muted">—</span>`}</td>`}<td>${pill(s.status || "上课中")}${s.grad ? ` <span class="pill">${L("已毕业")}</span>` : ""}</td>${S.loc || online ? "" : `<td>${esc(lname(locOf(s.locationId)) || (s.hyOnline ? L("线上") : ""))}</td>`}<td>${esc([p0.name, p0.phone].filter(Boolean).join(" · ")) || `<span class="muted">—</span>`}</td>${noPay() ? "" : `<td style="white-space:nowrap">${hyPill(st[s.id] || hyState(s))}</td>`}</tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">${L(all.length ? "没有符合条件的学生。" : "还没有华裔学生。点“＋ 登记华裔学生”添加，或者把名单发给管理员导入。")}</div>`}
   </section>`;
 }
@@ -3347,7 +3496,7 @@ function scorePanels(s) {
 function scoreForm(sid, kind, x) {
   if (!canScore()) return toast(L("你的账号不能修改成绩"));
   const isNew = !x, s = stu(sid), hsk = kind === "hsk", list = hsk ? HSK_LEVELS : EXAM_LEVELS;
-  x = x || { kind, studentId: sid, date: today(), level: list.includes(s?.level) ? s.level : "" };
+  x = x || { kind, studentId: sid, date: today(), level: list.includes(lvOf(s)) ? lvOf(s) : "" };
   const total = x.total ?? (hsk ? (x.level ? hskTotal(x.level) : "") : 100), P = x.parts || {};
   const el = openSheet(`<form id="scoreform" style="display:grid;gap:12px">
     <div class="row"><h2>${L(hsk ? (isNew ? "登记 HSK 成绩" : "修改 HSK 成绩") : (isNew ? "登记考试成绩" : "修改考试成绩"))}</h2><span class="muted">${esc(sname(s))}</span><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
@@ -3488,8 +3637,9 @@ function studentForm(s, fill, onSaved) {
       <label class="f">${L("出生日期")}<input name="birth" type="date" value="${esc(s.birth)}"></label>
       <label class="f">${L("学生类别")}<select name="huayi"><option value="">${L("本地学生")}</option><option value="1" ${(isNew ? S.stKind === "huayi" : isHy(s) && !isHyOn(s)) ? "selected" : ""}>${L("华裔学生")}</option><option value="hyon" ${(isNew ? S.stKind === "hyon" : isHyOn(s)) ? "selected" : ""}>${L("华裔网课学生")}</option><option value="exam" ${(isNew ? S.stKind === "exam" : isExam(s)) ? "selected" : ""}>${L("HSK 考生（只考试）")}</option></select></label>
       <label class="f hyonly">${L("年级")}<select name="grade"><option value="">${L("选择年级")}</option>${[...HY_GRADES, ...(s.grade && !HY_GRADES.includes(s.grade) ? [s.grade] : [])].map(g => `<option value="${esc(g)}" ${s.grade === g ? "selected" : ""}>${esc(hyGradeL(g))}</option>`).join("")}</select></label>
-      <div class="f hyononly" style="grid-column:1/-1">${L("网课班")}<div class="chips" style="display:flex;flex-wrap:wrap;gap:4px 12px">${hyOnGroups().map(g => `<label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400"><input type="checkbox" name="groupIds" value="${g.id}" style="width:auto" ${(s.groupIds || []).includes(g.id) ? "checked" : ""}> ${esc(g.name || "")} <span class="muted">${esc(tch(g.teacherId)?.name || "")}</span></label>`).join("") || `<span class="muted">${L("班级总表里还没有华裔网课班")}</span>`}</div></div>
-      <label class="f lvonly">${L("级别")}${levelPicker("level", s.level || "")}</label>
+      <label class="f hyonly">${L("毕业")}<span style="display:flex;gap:6px;align-items:center;font-weight:400;min-height:38px"><input type="checkbox" name="grad" style="width:auto" ${s.grad ? "checked" : ""}> ${L("已毕业（回国读大学等）")}</span></label>
+      <div class="f hyononly" style="grid-column:1/-1">${L("网课班")}<div class="chips" style="display:flex;flex-wrap:wrap;gap:4px 12px">${hyOnGroups().map(g => `<label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400"><input type="checkbox" name="groupIds" value="${g.id}" style="width:auto" ${s.id && inG(g, s) || !s.id && (s.groupIds || []).includes(g.id) ? "checked" : ""}> ${esc(g.name || "")} <span class="muted">${esc(tch(g.teacherId)?.name || "")}</span></label>`).join("") || `<span class="muted">${L("班级总表里还没有华裔网课班")}</span>`}</div></div>
+      <label class="f lvonly">${L("级别")}${levelPicker("level", lvOf(s))}</label>
       <label class="f">${L("所属教学点")}<select name="locationId"><option value="">${L("未指定")}</option>${S.locations.slice().sort(byLoc).map(l => `<option value="${l.id}" ${(s.locationId ?? (isNew ? S.loc : "")) === l.id ? "selected" : ""}>${esc(lname(l))}</option>`).join("")}</select></label>
       <label class="f">${L("状态")}<select name="status">${opts(STATUSES, s.status)}</select></label>
       <label class="f">${L("登记日期")}<input name="regDate" type="date" value="${esc(s.regDate)}" required></label>
@@ -3538,6 +3688,8 @@ function studentForm(s, fill, onSaved) {
     for (const k of ["nameZh", "nameEs", "code", "idNo", "gender", "birth", "locationId", "status", "regDate", "phone", "email", "address", "note", "parentNote"]) d[k] = (fd.get(k) || "").trim();
     d.level = levelVal(fd, "level");
     if (fd.get("huayi") === "1" || fd.get("huayi") === "hyon") { d.huayi = true; d.grade = fd.get("grade") || ""; } else { delete d.huayi; delete d.grade; }
+    // a graduate (back to China for university and so on) has stopped coming: the status says so too
+    if (d.huayi && fd.get("grad")) { d.grad = s.grad || today(); d.status = "不上课了"; } else delete d.grad;
     if (fd.get("huayi") === "hyon") { d.hyOnline = true; d.groupIds = fd.getAll("groupIds"); } else { delete d.hyOnline; delete d.groupIds; }
     if (fd.get("huayi") === "exam") d.examOnly = true; else delete d.examOnly;
     if (!d.nameZh && !d.nameEs) { toast(L("请至少填写一个名字")); btn.disabled = false; btn.textContent = L("保存"); return; }
@@ -3548,10 +3700,19 @@ function studentForm(s, fill, onSaved) {
     if (isNew) d.createdAt = new Date().toISOString();
     if (!isNew && s.status !== d.status) d.checkedAt = today();
     const id = s.id || newId("students"); delete d.id;
-    try { await save("students", id, d); if (onSaved) await onSaved(id); closeSheet(); toast(L("已保存")); openStudent(id); } catch { btn.disabled = false; btn.textContent = L("保存"); }
+    try { await save("students", id, d); if (d.hyOnline) await gRosterSync(id, d.groupIds); if (onSaved) await onSaved(id); closeSheet(); toast(L("已保存")); if (!(d.status === "不上课了" && s.status !== "不上课了" && offerDrop(id, true))) openStudent(id); } catch { btn.disabled = false; btn.textContent = L("保存"); }
   });
 }
 
+// the 网课班 ticked on a student, for rows that are real classes, go into (or out of) that class's roster
+async function gRosterSync(id, gids) {
+  const now = new Date().toISOString(), by = S.acct?.id || "";
+  for (const g of S.groups.filter(g => g.program === "华裔网课")) {
+    const k = gCourse(g); if (!k) continue;
+    const want = gids.includes(g.id), has = (k.studentIds || []).includes(id); if (want === has) continue;
+    const { id: kid, ...d } = k; await save("courses", kid, { ...d, studentIds: want ? [...(d.studentIds || []), id] : d.studentIds.filter(x => x !== id), updatedAt: now, updatedBy: by });
+  }
+}
 async function studentHistory(id) {
   const [pc, cc] = await Promise.all([
     noPay() ? { docs: [] } : S.db.collection("payments").where("studentId", "==", id).get(),
@@ -3578,7 +3739,7 @@ async function openStudent(id) {
   el.querySelector(".sheet").innerHTML = `
     <div class="row"><label class="avup" title="${L("上传学生照片")}">${avatar(s, 1)}<input type="file" accept="image/*" data-avup hidden></label><h2>${esc(sname(s))}</h2>${s.code ? `<span class="muted">${esc(s.code)}</span>` : ""}${pill(s.status || "上课中")}<span class="spacer"></span>
       <button class="btn" data-pdf>${L("导出 PDF")}</button><button class="btn" data-edit>${L("编辑")}</button><button class="btn" data-close>${L("关闭")}</button></div>
-    <div class="row">${STATUSES.map(x => `<button class="btn small ${s.status === x ? "primary" : ""}" data-check="${s.id}" data-st="${x}">${L(x)}</button>`).join("")}<span class="muted" style="font-size:12px">${s.checkedAt ? L("状态确认于 {0}", s.checkedAt) : ""}</span></div>
+    <div class="row">${STATUSES.map(x => `<button class="btn small ${s.status === x ? "primary" : ""}" data-check="${s.id}" data-st="${x}">${L(x)}</button>`).join("")}<span class="spacer"></span><button class="btn small" data-vnew="trial" data-vsid="${s.id}">${L("约试课")}</button><button class="btn small" data-vnew="recup" data-vsid="${s.id}">${L("安排补课")}</button><span class="muted" style="font-size:12px">${s.checkedAt ? L("状态确认于 {0}", s.checkedAt) : ""}</span></div>
     ${(() => { const o = owe(s.id); return o ? `<div class="owebanner"><b>⚠ ${esc(o.balance != null ? L("有欠费：{0}", money(o.balance)) : L("有欠费（金额未记）"))}</b><span>${esc(L("来自 {0} 的付款", o.date))}${o.item ? ` · ${esc(o.item)}` : ""}</span><span class="spacer"></span><button class="btn small" data-pay="${o.id}">${L("查看这笔付款")}</button><button class="btn small primary" data-newpay="${s.id}">${L("记录补交")}</button></div>` : ""; })()}
     ${isHy(s) && !noPay() ? `<div class="famline">🏮 <b>${L("华裔学费")}</b><span>${hyPill(hyState(s))}</span><span class="spacer"></span><button class="btn small primary" data-newpay="${s.id}">${L("＋ 记录付款")}</button></div>` : ""}
     ${(() => { const f = famOf(s.id); return f ? `<div class="famline">👪 <b>${esc(L("家庭：{0}", f.name || ""))}</b><span>${(f.studentIds || []).filter(x => x !== s.id && stu(x)).map(x => `<button class="btn small" data-open="${x}">${esc(sname(stu(x)))}</button>`).join(" ")}</span><span class="spacer"></span><button class="btn small" data-fam="${f.id}">${L("查看家庭")}</button></div>` : ""; })()}
@@ -3618,19 +3779,20 @@ async function openStudent(id) {
     if (e.target.closest("[data-pdf]")) pdfDialog(s, pays, past);
     const ns = e.target.closest("[data-newscore]"); if (ns) scoreForm(s.id, ns.dataset.newscore);
     const sc = e.target.closest("[data-score]"); if (sc) { const x = S.scores.find(y => y.id === sc.dataset.score); if (x) scoreForm(s.id, x.kind, x); }
-    if (e.target.closest("[data-delstu]")) confirmBox(L("删除 {0}？", sname(s)), L("学生资料和付款记录都会被删除，不能恢复。如果只是不上课了，建议把状态改成“不上课了”。"), async () => {
+    if (e.target.closest("[data-delstu]")) confirmBox(L("删除 {0}？", sname(s)), (ks => ks.length ? L("这个学生现在在这些班里：{0}。删除后会从这些班的名单里一起去掉。", ks.map(k => cname(k)).join("、")) + " " : "")(S.courses.filter(k => kRun(k) && (k.studentIds || []).includes(s.id))) + L("学生资料和付款记录都会被删除，不能恢复。如果只是不上课了，建议把状态改成“不上课了”。"), async () => {
       for (const p of pays) await remove("payments", p.id);
+      await dropStu(s.id);
       await remove("students", s.id); closeSheet(); toast(L("已删除"));
     });
   });
 }
-const studentRows = s => [...(isHy(s) ? [["学生类别", L(isHyOn(s) ? "华裔网课学生" : "华裔学生")], ["年级", hyGradeL(s.grade)]] : []), ...(isHyOn(s) ? [["网课班", (s.groupIds || []).map(id => S.groups.find(g => g.id === id)?.name).filter(Boolean).join("、")]] : []), ...(isExam(s) ? [["学生类别", L("HSK 考生（只考试）")]] : []), ["学号", s.code], ["C.I. / 护照号", s.idNo], ["所属教学点", lname(locOf(s.locationId))], ["性别", s.gender && L(s.gender)], ["出生日期", s.birth], ["级别", isHy(s) ? "" : s.level], ["登记日期", s.regDate], ["电话", s.phone], ["邮箱", s.email], ["地址", s.address], ["备注", s.note]];
+const studentRows = s => [...(isHy(s) ? [["学生类别", L(isHyOn(s) ? "华裔网课学生" : "华裔学生")], ["年级", hyGradeL(s.grade)], ["毕业", s.grad && L("已毕业（{0}）", s.grad)]] : []), ...(isHyOn(s) ? [["网课班", gsOfStu(s).map(g => g.name).filter(Boolean).join("、")]] : []), ...(isExam(s) ? [["学生类别", L("HSK 考生（只考试）")]] : []), ["学号", s.code], ["C.I. / 护照号", s.idNo], ["所属教学点", lname(locOf(s.locationId))], ["性别", s.gender && L(s.gender)], ["出生日期", s.birth], ["级别", isHy(s) ? "" : lvOf(s)], ["登记日期", s.regDate], ["电话", s.phone], ["邮箱", s.email], ["地址", s.address], ["备注", s.note]];
 const parentRows = p => [[p.relation || "家长", p.name], ["电话", p.phone], ["邮箱", p.email], ["微信", p.wechat], ["Cédula / RUC", p.idNo], ["地址", p.address]];
 function kvRows(rows) { return rows.filter(([, v]) => v).map(([k, v]) => `<dt>${esc(L(k))}</dt><dd>${esc(v)}</dd>`).join("") || `<dd class="muted">—</dd>`; }
 
-function confirmBox(title, body, onYes) {
-  const el = openSheet(`<h2>${esc(title)}</h2><p style="margin:0">${esc(body)}</p><div class="row"><span class="spacer"></span><button class="btn" data-no>${L("取消")}</button><button class="btn danger" data-yes>${L("确认删除")}</button></div>`, true);
-  el.addEventListener("click", async e => { if (e.target.closest("[data-no]")) closeSheet(); if (e.target.closest("[data-yes]")) { e.target.disabled = true; try { await onYes(); } catch (err) { toast(L("操作失败：{0}", err?.message || err?.code)); } } });
+function confirmBox(title, body, onYes, yes, onNo) {
+  const el = openSheet(`<h2>${esc(title)}</h2><p style="margin:0">${esc(body)}</p><div class="row"><span class="spacer"></span><button class="btn" data-no>${L(onNo ? "不用" : "取消")}</button><button class="btn danger" data-yes>${yes || L("确认删除")}</button></div>`, true);
+  el.addEventListener("click", async e => { if (e.target.closest("[data-no]")) { closeSheet(); onNo?.(); } if (e.target.closest("[data-yes]")) { e.target.disabled = true; try { await onYes(); } catch (err) { toast(L("操作失败：{0}", err?.message || err?.code)); } } });
 }
 
 function studentOptions(sel) { return S.students.slice().sort((a, b) => sname(a).localeCompare(sname(b), "zh")).map(s => `<option value="${s.id}" ${s.id === sel ? "selected" : ""}>${esc(sname(s))}</option>`).join(""); }
@@ -3744,7 +3906,6 @@ function guessStudents(r, text) {
   const words = new Set(toks(text)), payer = fold(r.payer || "");
   const out = [];
   for (const s of S.students) {
-    if (s.status === "已退学") continue;
     let sc = 0;
     const hit = n => { const w = [...new Set(toks(n))]; const k = w.filter(x => words.has(x)).length; return k >= 2 ? k : 0; };
     sc = Math.max(hit(s.nameEs) * 2, ...(s.parents || []).map(p => hit(p.name)));
@@ -3891,7 +4052,7 @@ function stuPick(el, ids) {
       ? `<span class="stuchip gone"><s>${esc(sname(stu(id)))}</s><button type="button" class="btn small" data-undostu="${id}">${L("撤销")}</button></span>`
       : `<span class="stuchip"><a href="#" data-gostu="${id}">${esc(sname(stu(id)))}</a><button type="button" class="btn small" data-rmstu="${id}" title="${L("从这里移除")}">${L("移除")}</button></span>`).join("") || `<span class="muted">${L("还没有学生，在下面搜索添加。")}</span>`;
     const q = fold($("#cq", el).value.trim()), lid = el.querySelector("[name=locationId]")?.value || "";
-    const hits = q ? S.students.filter(s => (!all.includes(s.id) || gone.has(s.id)) && s.status !== "已退学" && fold([s.nameZh, s.nameEs, s.code].join(" ")).includes(q)).sort((a, b) => ((b.locationId === lid) - (a.locationId === lid)) || ((a.status === "不上课了") - (b.status === "不上课了")) || sname(a).localeCompare(sname(b), "zh")).slice(0, 12) : [];
+    const hits = q ? S.students.filter(s => (!all.includes(s.id) || gone.has(s.id)) && fold([s.nameZh, s.nameEs, s.code].join(" ")).includes(q)).sort((a, b) => ((b.locationId === lid) - (a.locationId === lid)) || ((a.status === "不上课了") - (b.status === "不上课了")) || sname(a).localeCompare(sname(b), "zh")).slice(0, 12) : [];
     $("#cadd", el).innerHTML = q ? hits.map(s => `<button type="button" class="btn small" data-addstu="${s.id}">＋ ${esc(sname(s))} <span class="muted">${esc(s.code || "")}</span> ${pill(s.status || "上课中")}</button>`).join("") || `<span class="muted">${L("没找到")}</span>` : "";
     const lost = all.filter(id => gone.has(id) && had.has(id));
     $("#cwarn", el).hidden = !lost.length;
@@ -3977,6 +4138,7 @@ function classForm(c, presetStudent) {
     if (!pick.ok()) return;
     const subT = fd.get("subT") || "", scope = fd.get("subScope") || "one", until = fd.get("subUntil") || "";
     if (subT && scope === "until" && !until) return toast(L("请选代课到哪天"));
+    if (subT) { const m = subClashMsg(subT, [{ date: fd.get("date"), start: fd.get("start"), end: fd.get("end"), id: c?.id }, ...(c ? subLater(c, kc, scope, until) : [])]); if (m) return toast(m); }
     const btn = f.querySelector(".btn.primary"); btn.disabled = true;
     const base = { start: fd.get("start"), end: fd.get("end"), level: levelVal(fd, "level"), title: fd.get("title").trim(), teacherId: isTch() ? myTid() : fd.get("teacherId"), locationId: fd.get("locationId"), ...roomVal(fd, c), note: fd.get("note").trim(), studentIds: pick.ids(), ...(kc ? {} : { noAtt: !fd.get("needAtt") }) };
     const made = { createdBy: S.acct.id, createdAt: new Date().toISOString() };
@@ -4153,11 +4315,32 @@ async function setExamOnly(id) {
   const d = { ...s, examOnly: true, checkedAt: today(), updatedAt: new Date().toISOString(), updatedBy: S.acct?.id || "" }; delete d.id;
   await save("students", id, d); toast(L("已转到 HSK 考生：{0}", sname(s)));
 }
+// take a student off every list that names them (classes, single lessons, families, 网课班), so nothing keeps a ghost;
+// only = the class ids to take them off (default: everywhere)
+async function dropStu(id, only) {
+  const now = new Date().toISOString(), by = S.acct?.id || "";
+  for (const [col, arr] of [["courses", S.courses], ["classes", S.classes], ["families", S.families]]) for (const x of arr.slice()) {
+    if (only && (col !== "courses" || !only.includes(x.id))) continue;
+    if (!(x.studentIds || []).includes(id)) continue;
+    const { id: xid, ...d } = x; await save(col, xid, { ...d, studentIds: d.studentIds.filter(y => y !== id), updatedAt: now, updatedBy: by });
+  }
+}
 async function setStatus(id, st) {
   const s = stu(id); if (!s) return;
   const d = { ...s, status: st, checkedAt: today() }; delete d.id;
   await save("students", id, d); toast(L("已确认：{0}", L(st)));
+  if (st === "不上课了" && offerDrop(id, !!sheetEl)) return;
   if (sheetEl) openStudent(id);
+}
+// a student who stopped is taken off the classes still running, so the class lists and the student's status say the same;
+// the lessons already taken keep them (attendance stays). Returns false when they are in no running class.
+function offerDrop(id, reopen) {
+  const t = today(), ks = S.courses.filter(k => (!k.end || k.end >= t) && (k.studentIds || []).includes(id));
+  if (!ks.length) return false;
+  const back = () => { if (reopen) openStudent(id); };
+  confirmBox(L("也从正在上的班里移除？"), L("{0} 还在这些班的名单里：{1}。移除后以后的课不再有这个学生，已经上过的课和考勤都保留。", sname(stu(id)), ks.map(k => cname(k)).join("、")),
+    async () => { await dropStu(id, ks.map(k => k.id)); closeSheet(); toast(L("已从 {0} 个班移除", ks.length)); back(); }, L("移除"), back);
+  return true;
 }
 
 /* ---------- PDF ---------- */
@@ -4308,7 +4491,7 @@ function attCount(c) {
 }
 function tSessCard(c, withT) {
   const n = (c.studentIds || []).length, cnt = attCount(c), loc = locOf(c.locationId);
-  return `<div class="cls${tcStyle(c)}" data-att="${esc(c.id)}" tabindex="0"><span class="t">${esc(c.start || "")}${c.end ? "–" + esc(c.end) : ""} · ${esc(cname(c) || L("课程"))}${withT ? ` · ${esc(tLabel(c))}` : ""}${loc ? ` · ${esc(lname(loc))}` : ""}${roomName(c) ? ` · ${esc(roomName(c))}` : ""}</span><span class="s">${esc(L("{0} 名学生", n))}${cnt ? " · " + esc(cnt) : ""} ${movedPill(c)}${subOf(c) ? `<span class="pill st-待排课">${esc(L("替 {0} 代课", tdisp(tch(subOf(c))) || "?"))}</span>` : ""}${attPill(c)}${c.date >= today() ? rqPill(rqOf(c.id)) : ""}</span></div>`;
+  return `<div class="cls${tcStyle(c)}" data-att="${esc(c.id)}" tabindex="0"><span class="t">${esc(c.start || "")}${c.end ? "–" + esc(c.end) : ""} · ${esc(cname(c) || L("课程"))}${withT ? ` · ${esc(tLabel(c))}` : ""}${loc ? ` · ${esc(lname(loc))}` : ""}${roomName(c) ? ` · ${esc(roomName(c))}` : ""}</span><span class="s">${esc(L("{0} 名学生", n))}${cnt ? " · " + esc(cnt) : ""} ${movedPill(c)}${visitCnt(c)}${subOf(c) ? `<span class="pill st-待排课">${esc(L("替 {0} 代课", tdisp(tch(subOf(c))) || "?"))}</span>` : ""}${attPill(c)}${c.date >= today() ? rqPill(rqOf(c.id)) : ""}</span></div>`;
 }
 const attThumbs = a => ["photoStart", "photoEnd"].map(k => a?.[k] ? `<a href="${blobUrl(a[k])}" target="_blank" rel="noopener" data-lb="${a[k]}" data-lbcap="${esc(L(k === "photoStart" ? "上课照片" : "下课照片"))}" title="${esc(L(k === "photoStart" ? "上课照片" : "下课照片") + " · " + fmtTime(a[k + "At"]))}"><img src="${blobUrl(a[k])}" alt=""></a>` : `<span class="th attnone" title="${esc(L(k === "photoStart" ? "上课照片" : "下课照片"))}">${L(k === "photoStart" ? "上课" : "下课")}</span>`).join("");
 
@@ -4384,7 +4567,9 @@ function tCalClick(t) {
   const mv = t.closest("[data-tcm]"); if (mv) { const k = +mv.dataset.tcm; st.m = k ? addDays(st.m + "-15", k * 30).slice(0, 7) : today().slice(0, 7); st.d = st.m === today().slice(0, 7) ? today() : st.m + "-01"; redraw(); return true; }
   const dd = t.closest("[data-tcd]"); if (dd) { st.d = dd.dataset.tcd; redraw(); return true; }
   const sv = t.closest("[data-tcsub]"); if (sv) {
-    const nt = box.querySelector("[data-tcsubt]").value; sv.disabled = true;
+    const nt = box.querySelector("[data-tcsubt]").value;
+    if (nt !== tid) { const m = subClashMsg(nt, svLessons(tid, st.d, st.d).filter(y => y.by !== nt).map(y => ({ ...y, id: y.key.slice(2) }))); if (m) { toast(m); return true; } }
+    sv.disabled = true;
     (async () => { let n = 0; for (const l of svLessons(tid, st.d, st.d)) { if (l.by === nt) continue; await l.set(nt); n++; } toast(n ? (nt === tid ? L("已取消 {0} 节代课", n) : L("已安排 {0} 节代课", n)) : L("没有改动")); setTimeout(() => { const b = document.querySelector(`[data-tcal="${tid}"]`); if (b) b.outerHTML = tCalHtml(tid, mgr); }, 400); })().catch(err => { sv.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); });
     return true; }
   return false;
@@ -4459,7 +4644,7 @@ function attForm(c) {
     ${id ? `<a href="${blobUrl(id)}" target="_blank" rel="noopener" data-lb="${id}" data-lbcap="${esc(L(lab))}"><img src="${blobUrl(id)}" alt="${esc(L(lab))}"></a><span class="muted" style="font-size:12px">${esc(L("上传于 {0}", fmtTime(ph[k + "At"])))}</span>` : `<div class="attph0">${L(k === "photoStart" ? "上课开始时拍一张全班照片" : "下课时再拍一张")}${future ? "" : `<small class="phpaste">${L("也可以点这里，按 Ctrl+V 粘贴截图")}</small>`}</div>`}
     <label class="btn small ${id ? "" : "primary"}" ${future ? 'aria-disabled="true"' : ""}>${L(id ? "换一张" : "拍照 / 选照片")}<input type="file" accept="image/*" data-ph="${k}" hidden ${future ? "disabled" : ""}></label></div>`; };
   const row = id => { const s = stu(id), m = a0.marks?.[id] || {}; return `<div class="attstu" data-sid="${id}">
-    <span class="row" style="gap:8px;flex-wrap:nowrap;min-width:0">${avatar(s)}<b style="overflow:hidden;text-overflow:ellipsis">${esc(sname(s))}</b>${guests.has(id) || tmpOf(c, id) ? `<span class="pill st-试听" title="${esc(L("临时加进班级名单，等办公室确认"))}">${L("临时")}</span>` : ""}</span>
+    <span class="row" style="gap:8px;flex-wrap:nowrap;min-width:0">${avatar(s)}<b style="overflow:hidden;text-overflow:ellipsis">${esc(sname(s))}</b>${guests.has(id) || tmpOf(c, id) ? `<span class="pill st-试听" title="${esc(L("临时加进班级名单，等办公室确认"))}">${L("临时")}</span>` : ""}${visitPill((c.visits || []).find(v => v.sid === id))}</span>
     <span class="payseg attseg" role="group">${ATT_ST.map(([k, l]) => `<button type="button" data-st="${k}" aria-pressed="${m.st === k}">${L(l)}</button>`).join("")}</span>
     <input class="atthw" type="number" min="0" step="0.5" inputmode="decimal" value="${esc(m.hw ?? "")}" placeholder="${L("作业分")}" aria-label="${L("作业分")}">
     <input class="attnt" value="${esc(m.note || "")}" placeholder="${L("备注")}" aria-label="${L("备注")}"></div>`; };
@@ -4560,6 +4745,84 @@ function tmpList() {
   return out.sort((a, b) => (b.x.at || "").localeCompare(a.x.at || ""));
 }
 const tmpBtns = (kind, id, sid) => isTch() ? "" : `<span class="row" style="gap:4px;flex-wrap:nowrap"><button type="button" class="btn small primary" data-tmpok="${kind}|${esc(id)}|${esc(sid)}">${L("转正式")}</button><button type="button" class="btn small" data-tmprm="${kind}|${esc(id)}|${esc(sid)}">${L("移出班级")}</button></span>`;
+/* ---------- 试课和补课 (Recuperación): the office books a student into one lesson of a class: someone trying the class, or a student
+   making up a lesson they missed. Only that lesson lists them; afterwards the office follows up from the home page. ---------- */
+const vAtt = v => attOf(v.sess)?.marks?.[v.sid]?.st || "";
+const vCame = v => ["p", "l"].includes(vAtt(v));
+function visitPanel() {
+  if (isTch()) return "";
+  const t = today(), vs = S.visits.filter(v => !v.result && (!S.loc || S.courses.find(k => k.id === v.courseId)?.locationId === S.loc)).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+  const up = vs.filter(v => v.date >= t), due = vs.filter(v => v.date < t);
+  const k = v => S.courses.find(x => x.id === v.courseId), who = v => `<span data-open="${esc(v.sid)}" style="cursor:pointer;text-decoration:underline;text-underline-offset:3px"><b>${esc(sname(stu(v.sid)))}</b></span>`;
+  const cls = v => `${kName(k(v) || {}, cname(k(v) || {}) || L("课程"))} <span class="muted" style="font-size:12.5px">${esc(`${v.date} ${wd(v.date)} ${v.start || ""}`)} · ${esc(tdisp(tch(v.tid)) || "")}</span>`;
+  const came = v => { const st = vAtt(v); return st ? (vCame(v) ? `<span class="pill st-上课中">${L("来了")}</span>` : `<span class="pill attmiss">${L(st === "x" ? "请假" : "没来")}</span>`) : `<span class="pill st-暂停">${L("还没点名")}</span>`; };
+  const acts = v => v.kind === "trial"
+    ? `<button type="button" class="btn small primary" data-vres="${esc(v.id)}|enrolled">${L("报名进这个班")}</button><button type="button" class="btn small" data-vagain="${esc(v.id)}">${L("再约一次")}</button><button type="button" class="btn small" data-vres="${esc(v.id)}|no">${L("不报名")}</button>`
+    : `<button type="button" class="btn small primary" data-vres="${esc(v.id)}|done">${L("已补")}</button><button type="button" class="btn small" data-vagain="${esc(v.id)}">${L("再约一次")}</button>`;
+  const kindP = v => v.kind === "trial" ? `<span class="pill st-试听">${L("试课")}</span>` : visitPill(v);
+  return `<section class="panel" id="vpanel"><div class="row"><h2>${L("试课和补课")}</h2><span class="muted">${esc(L("要跟进 {0} · 已约 {1}", due.length, up.length))}</span><span class="spacer"></span><button class="btn small" data-vnew="trial">${L("＋ 约试课")}</button><button class="btn small" data-vnew="recup">${L("＋ 安排补课")}</button></div>
+    ${due.length ? `<h3 style="margin:6px 0 0">${L("要跟进")}</h3><div class="tablewrap"><table><tbody>${due.map(v => `<tr><td class="nm">${who(v)} ${kindP(v)}</td><td>${cls(v)}</td><td>${came(v)}</td><td><span class="row" style="gap:4px">${acts(v)}</span></td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${up.length ? `<h3 style="margin:6px 0 0">${L("已约")}</h3><div class="tablewrap"><table><tbody>${up.map(v => `<tr><td class="nm">${who(v)} ${kindP(v)}</td><td>${cls(v)}</td><td class="muted" style="font-size:12.5px">${esc(v.note || "")}</td><td><button type="button" class="btn small" data-vres="${esc(v.id)}|cancel">${L("取消")}</button></td></tr>`).join("")}</tbody></table></div>` : ""}
+  </section>`;
+}
+// a student's misses (缺课 / 请假) in the last 90 days that are not made up yet
+const stuMisses = sid => { const t = today(), made = new Set(S.visits.filter(v => v.kind === "recup" && v.from && v.result !== "cancel").map(v => v.from)); return CL().filter(c => c.date <= t && c.date >= addDays(t, -90) && ["a", "x"].includes(attOf(c.id)?.marks?.[sid]?.st) && !made.has(c.id)).sort((a, b) => b.date.localeCompare(a.date)); };
+function visitForm(kind, o = {}) {
+  const t = today(), lead = o.leadId ? S.leads.find(x => x.id === o.leadId) : null;
+  let sid = o.sid || lead?.studentId || "";
+  const stuOpts = S.students.filter(s => s.status !== "不上课了" || s.id === sid).sort((a, b) => sname(a).localeCompare(sname(b), "zh"));
+  const el = openSheet(`<form id="vform" style="display:grid;gap:12px">
+    <div class="row"><h2>${L(kind === "trial" ? "约试课" : "安排补课（Recuperación）")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
+    <p class="muted" style="margin:0;font-size:12.5px">${L(kind === "trial" ? "学生只加进选的那一节课，不进班级名单；老师点名单上会显示“试课”。上完以后在首页跟进：报名、再约或不报名。" : "学生只加进补课的那一节，不进那个班的名单；老师点名单上会显示“补课”。点到以后，缺的那节就算补上了。")}</p>
+    ${lead && !sid ? `<div class="banner">${esc(L("{0} 还不是学生：保存时会用意向登记的名字和电话登记一个学生（状态“试听”），以后可以再补全资料。", leadWho(lead)))}</div>` : `<label class="f">${L("学生")}<input list="vstl" id="vstu" placeholder="${L("输入名字或学号")}" value="${esc(sid ? `${sname(stu(sid))}${stu(sid)?.code ? ` · ${stu(sid).code}` : ""}` : "")}" autocomplete="off"><datalist id="vstl">${stuOpts.map(s => `<option value="${esc(`${sname(s)}${s.code ? ` · ${s.code}` : ""}`)}">`).join("")}</datalist></label>`}
+    ${kind === "recup" ? `<label class="f">${L("补哪一节（学生缺的课）")}<select name="from" id="vfrom"></select></label>` : ""}
+    <label class="f">${L(kind === "trial" ? "试哪个班" : "去哪个班补")}<select name="k" id="vk" required></select></label>
+    <label class="f">${L("哪一节")}<select name="sess" id="vsess" required></select></label>
+    <label class="f">${L("备注")}<input name="note" value="${esc(o.note || "")}"></label>
+  </form>`);
+  const f = $("#vform", el), pickSid = () => { if (lead && !sid) return ""; const v = $("#vstu", el).value.trim(); const s = S.students.find(s => `${sname(s)}${s.code ? ` · ${s.code}` : ""}` === v); return s?.id || ""; };
+  const lvWant = () => { const s = stu(pickSid()), fr = f.from && CL().find(c => c.id === f.from.value); return fr?.level || (s && lvOf(s)) || (lead?.want || "").match(/Nivel \d+|HSK \d/i)?.[0] || ""; };
+  const drawK = () => {
+    const lv = lvWant(), fr = f.from && CL().find(c => c.id === f.from.value), ks = S.courses.filter(k => kRun(k) && CL().some(c => c.courseId === k.id && c.date >= t) && (!fr || k.id !== fr.courseId)).sort((a, b) => ((b.level === lv) - (a.level === lv)) || cname(a).localeCompare(cname(b), "zh", { numeric: true }));
+    f.k.innerHTML = `<option value="">${L("选择班级")}</option>` + ks.map(k => `<option value="${k.id}" ${k.id === o.courseId ? "selected" : ""}>${esc(`${cname(k)}${k.level === lv ? " ★" : ""} · ${tname(k) || "—"} · ${slotText(k)}`)}</option>`).join("");
+    drawS();
+  };
+  const drawS = () => { const ls = CL().filter(c => c.courseId === f.k.value && c.date >= t).sort(byStart).slice(0, 12); f.sess.innerHTML = ls.map(c => `<option value="${esc(c.id)}">${esc(`${c.date} ${wd(c.date)} ${c.start || ""}–${c.end || ""} · ${tdisp(tch(c.teacherId)) || ""}`)}</option>`).join("") || `<option value="">${L("这个班最近没有课")}</option>`; };
+  const drawFrom = () => { if (!f.from) return; const ms = stuMisses(pickSid()); f.from.innerHTML = ms.map(c => `<option value="${esc(c.id)}" ${c.id === o.from ? "selected" : ""}>${esc(`${c.date} ${wd(c.date)} · ${cname(c)} · ${L(attOf(c.id).marks[pickSid()].st === "x" ? "请假" : "缺课")}`)}</option>`).join("") || `<option value="">${L("这个学生最近 90 天没有没补的缺课")}</option>`; };
+  drawFrom(); drawK();
+  el.addEventListener("change", e => { if (e.target.id === "vk") drawS(); if (e.target.id === "vfrom") drawK(); });
+  $("#vstu", el)?.addEventListener("change", () => { drawFrom(); drawK(); });
+  el.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
+  f.addEventListener("submit", async e => {
+    e.preventDefault();
+    const c = CL().find(x => x.id === f.sess.value); if (!c) return toast(L("请选一节课"));
+    let id = pickSid(); if (!id && !(lead && !sid)) return toast(L("请从列表里选一个学生"));
+    if (kind === "recup" && !f.from.value) return toast(L("请选要补的那节课"));
+    if ((c.studentIds || []).includes(id)) return toast(L("这个学生已经在这节课的名单上了"));
+    const now = new Date().toISOString(), by = S.acct?.id || "";
+    try {
+      if (!id) { id = newId("students"); const par = lead.who === "家长"; await save("students", id, { nameEs: par ? lead.childName || lead.name || "" : lead.name || "", phone: par ? "" : lead.phone || "", parents: par ? [{ name: lead.name || "", phone: lead.phone || "", relation: lead.relation || "母亲" }] : [], status: "试听", level: c.level || "", locationId: c.locationId || "", code: nextCode(), regDate: today(), note: L("约试课时从意向登记建的"), createdAt: now, createdBy: by }); }
+      const fr = kind === "recup" ? CL().find(x => x.id === f.from.value) : null;
+      await save("visits", newId("visits"), { kind, sid: id, sess: c.id, courseId: c.courseId || "", date: c.date, start: c.start || "", end: c.end || "", tid: c.teacherId || "", ...(fr ? { from: fr.id, fromDate: fr.date, fromLabel: cname(fr) } : {}), ...(lead ? { leadId: lead.id } : {}), note: f.note.value.trim(), by, at: now });
+      const s = stu(id); if (kind === "trial" && s && !["上课中", "试听"].includes(s.status)) { const { id: _, ...d } = s; await save("students", id, { ...d, status: "试听", checkedAt: today() }); }
+      if (lead) { const { id: lid, ...d } = lead; await save("leads", lid, { ...d, studentId: id, status: d.status === "新登记" ? "跟进中" : d.status, nextDate: c.date, trialAt: c.date, updatedAt: now }); }
+      closeSheet(); toast(L(kind === "trial" ? "已约试课：{0} {1}" : "已安排补课：{0} {1}", c.date, cname(c)));
+    } catch { }
+  });
+}
+// after the lesson: a trial student joins the class (or not), a make-up is done; 再约 books another lesson
+async function visitResult(id, res) {
+  const v = S.visits.find(x => x.id === id); if (!v) return;
+  const now = new Date().toISOString(), by = S.acct?.id || "";
+  if (res === "enrolled") {
+    const k = S.courses.find(x => x.id === v.courseId);
+    if (k && !(k.studentIds || []).includes(v.sid)) { const { id: kid, ...d } = k; await save("courses", kid, { ...d, studentIds: [...(d.studentIds || []), v.sid], updatedAt: now, updatedBy: by }); }
+    const s = stu(v.sid); if (s) { const { id: _, ...d } = s; await save("students", v.sid, { ...d, status: "上课中", checkedAt: today() }); }
+    const ld = v.leadId && S.leads.find(x => x.id === v.leadId); if (ld) { const { id: lid, ...d } = ld; await save("leads", lid, { ...d, status: "已报名", convertedAt: today(), updatedAt: now }); }
+  }
+  if (res === "cancel" && v.date >= today()) return S.db.collection("visits").doc(id).delete();
+  const { id: _, ...d } = v; await save("visits", id, { ...d, result: res, resultAt: now, resultBy: by });
+}
 function tmpPanel() {
   const list = tmpList(); if (!list.length) return "";
   return `<section class="panel" id="tmppanel"><div class="row"><h2>${L("临时上课的学生")}</h2><span class="pill st-待排课">${esc(L("{0} 个等待处理", list.length))}</span><span class="muted">${L("老师在考勤里临时加的，已经在班级名单上")}</span></div>
@@ -4687,7 +4950,7 @@ function viewMyStudents() {
   const list = Object.keys(where).map(stu).filter(Boolean).sort((a, b) => sname(a).localeCompare(sname(b), "zh"));
   return `<section class="panel"><div class="row"><h2>${L("我的学生")}</h2><span class="muted">${esc(L("{0} 名", list.length))}</span></div>
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("学生")}</th><th>${L("班级")}</th><th>${L("学生电话")}</th><th>${L("家长")}</th><th>${L("出勤")}</th></tr></thead><tbody>
-    ${list.map(s => { const st = stuStats(mine, s.id), p = (s.parents || [])[0]; return `<tr class="click" data-tstu="${s.id}"><td class="nm"><span class="row" style="gap:8px;flex-wrap:nowrap">${avatar(s)}<span><b>${esc(sname(s))}</b>${s.level ? `<div class="muted" style="font-size:12px">${esc(s.level)}</div>` : ""}</span></span></td><td>${esc([...new Set(where[s.id])].join("、"))}</td><td>${esc(s.phone || "—")}</td><td>${p ? `${esc(p.name || "")} ${esc(p.phone || "")}` : "—"}</td><td>${st.rec ? esc(`${st.here}/${st.rec}`) : "—"}</td></tr>`; }).join("")}
+    ${list.map(s => { const st = stuStats(mine, s.id), p = (s.parents || [])[0]; return `<tr class="click" data-tstu="${s.id}"><td class="nm"><span class="row" style="gap:8px;flex-wrap:nowrap">${avatar(s)}<span><b>${esc(sname(s))}</b>${lvOf(s) ? `<div class="muted" style="font-size:12px">${esc(lvOf(s))}</div>` : ""}</span></span></td><td>${esc([...new Set(where[s.id])].join("、"))}</td><td>${esc(s.phone || "—")}</td><td>${p ? `${esc(p.name || "")} ${esc(p.phone || "")}` : "—"}</td><td>${st.rec ? esc(`${st.here}/${st.rec}`) : "—"}</td></tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">${L("你的班里还没有学生")}</div>`}
     <p class="muted" style="margin:0;font-size:12.5px">${L("点学生可以补充或修改联系方式和照片。新学生报名、换班请联系办公室。")}</p></section>`;
 }
@@ -4766,7 +5029,7 @@ Object.assign(ES, {"外聘老师课程表": "Horario de docentes externos", "思
 Object.assign(ES, {"上课日历": "Calendario de clases", "我的上课日历": "Mi calendario de clases", "这个月有 {0} 天要上课": "{0} días con clases este mes", "要上课": "Con clases", "别人代课": "Lo reemplazan", "代": "Reempl.", "没颜色的日子不用上课。点一天看那天的课。": "Los días sin color no hay clases. Toca un día para ver sus clases.", "这天不用上课": "Este día no hay clases", "这天的课都换成": "Todas las clases de este día las da", "本月": "Este mes"});
 Object.assign(ES, {"＋ 临时上课": "＋ Clase suelta", "＋ 加进这个班": "＋ Añadir al grupo", "只上这一节": "Solo esta clase", "临时": "Suelta", "临时上这一节的学生：搜名字、学号或电话": "Estudiante solo para esta clase: busca nombre, código o teléfono", "加进这个班的学生：搜名字、学号或电话": "Estudiante para todo el grupo: busca nombre, código o teléfono", "{0} 临时上这一节": "{0} toma solo esta clase"});
 Object.assign(ES, {"{0} 份等审核": "{0} por revisar", "{0} 分": "{0} pts", "{0} 分钟": "{0} min", "{0} 分钟没有连线": "{0} min sin conexión", "{0}：内容是空的": "{0}: está vacío", "{0}：句子要用 / 分成几个词": "{0}: separa la oración en palabras con /", "{0}：有选项是空的": "{0}: hay una opción vacía", "{0}：要有图片和词": "{0}: falta la imagen o la palabra", "{0}：请填分数": "{0}: pon los puntos", "{0}：请填汉字": "{0}: escribe el carácter", "{0}：还没有录音": "{0}: falta el audio", "{0}：还没有题": "{0}: no tiene preguntas", "上传图片": "Subir imagen", "上传音频": "Subir audio", "上移": "Subir", "下一步": "Siguiente", "下移": "Bajar", "中文题目说明": "Instrucción en chino", "交卷 {0}": "Entregado {0}", "从 Word 粘贴导入": "Pegar desde Word", "从哪里开始": "Empezar desde", "以学生身份预览": "Probar como estudiante", "例：我妈妈的耳朵大": "Ej.: 我妈妈的耳朵大", "例：汉语课程考试 Parcial 2": "Ej.: Examen de chino Parcial 2", "保存批改": "Guardar notas", "停止": "Detener", "写进班级成绩单": "Pasar a las notas de la clase", "出一份试卷": "Nuevo examen", "分数": "Puntos", "分数要在 0 到 {0} 之间": "Los puntos van de 0 a {0}", "删除“{0}”？": "¿Eliminar «{0}»?", "删除试卷": "Eliminar examen", "删除这题": "Quitar pregunta", "删除选项": "Quitar opción", "办公室退回：{0}": "Devuelto por la oficina: {0}", "加 5 分钟": "+5 min", "加一大题：": "Añadir sección:", "参考答案（可不填，几个用 ; 分开）": "Respuesta correcta (opcional, varias separadas con ;)", "发布（生成考试码）": "Publicar (crear códigos)", "句子，例：Leo老师高高的。": "Oración, ej.: Leo老师高高的。", "听力判断": "Escucha: V o F", "听音选词": "Escucha y elige", "哪个班考": "Clase", "回答问题": "Responder", "在 WPS 或 Word 里全选卷子、复制，再粘贴到下面。大题要以「1.」开头，小题用「(1)」，选项用「A.」「B.」。在题后写一行「答案：B」，答案就会自动设好。图片、田字格和录音导入后再补。": "Copia todo el examen en WPS o Word y pégalo abajo. Las secciones empiezan con «1.», las preguntas con «(1)» y las opciones con «A.» «B.». Una línea «答案：B» después de la pregunta marca la respuesta. Imágenes, cuadrículas y audios se añaden después.", "在线": "En línea", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改。": "Con respuesta correcta se califica sola (vale en caracteres o pinyin sin tonos); sin ella la califica el profesor.", "复制以前的卷子会带上全部题目、录音和图片，再改生词和句子就行。": "Copiar un examen anterior trae todas las preguntas, audios e imágenes; solo cambia el vocabulario.", "复制全部考试码": "Copiar todos los códigos", "复制失败": "No se pudo copiar", "复制：{0}": "Copiar: {0}", "字母 {0}": "Letra {0}", "学生打开": "Los estudiantes abren", "学生换了电脑或浏览器时用": "Si el estudiante cambió de computadora o navegador", "学生看到全部词（A、B、C…）和打乱顺序的图片，每张图选一个字母。": "El estudiante ve todas las palabras (A, B, C…) y las imágenes en otro orden, y elige una letra por imagen.", "学生看到的词卡（顺序会打乱）：": "Tarjetas que verá el estudiante (en desorden):", "学生纸上写，拍照，老师批": "En papel con foto; califica el profesor", "学生：": "Estudiante: ", "对 V": "Verdadero V", "导入": "Importar", "已交卷": "Entregado", "已写进成绩单（{0} 人）": "Pasado a las notas ({0})", "已写进成绩单（{0} 人）。还有 {1} 人没批完，批完再点一次。": "Pasado a las notas ({0}). Faltan {1} por calificar; vuelve a pulsar al terminar.", "已发布": "Publicado", "已发布，{0} 个学生的考试码已生成": "Publicado: {0} códigos creados", "已复制，可以粘贴到 WhatsApp": "Copiado, puedes pegarlo en WhatsApp", "已导入 {0} 大题，请检查一下": "{0} secciones importadas; revísalas", "已提交，等办公室审核": "Enviado a la oficina para revisión", "已放行：学生现在可以在新电脑上输入考试码": "Listo: el estudiante puede entrar desde otra computadora", "已给 {0} 加 5 分钟": "+5 min para {0}", "已退回给老师": "Devuelto al profesor", "已重新开放": "Reabierto", "开始时间（厄瓜多尔时间）": "Hora de inicio (Ecuador)", "录音": "Grabar", "录音太大了，请小于 15 MB": "El audio es muy grande (máx. 15 MB)", "录音已保存": "Audio guardado", "总分": "Total", "总分 {0} 分，{1} 大题": "Total {0} pts, {1} secciones", "或点这里按 Ctrl+V 粘贴": "o pega aquí con Ctrl+V", "打不开麦克风，请在浏览器里允许使用麦克风": "No se pudo abrir el micrófono; permítelo en el navegador", "打开 {0}": "Abierto {0}", "批改已保存": "Notas guardadas", "找不到这个班": "No se encontró la clase", "抄写汉字": "Copiar caracteres", "拍照环节": "Subiendo fotos", "拼音不对可以直接改，比如多音字": "Si el pinyin está mal (p. ej. 多音字), corrígelo aquí", "拼音（自动）": "Pinyin (automático)", "换图": "Cambiar imagen", "提示（可不填）": "Pista (opcional)", "收起": "Cerrar", "放行新电脑": "Permitir otra computadora", "时长": "Duración", "时间到交卷": "Entregado al acabar el tiempo", "未命名试卷": "Examen sin nombre", "正确的句子，词中间用 / 分开，例：我的/头发/长": "La oración correcta con / entre palabras, ej.: 我的/头发/长", "正确答案": "Respuesta correcta", "每段录音能听几次": "Veces que se puede escuchar cada audio", "汉字": "Carácter", "没有正在上课的班级": "No hay clases en curso", "没有认出题目，请检查大题是不是以「1.」开头": "No se reconocieron preguntas; revisa que las secciones empiecen con «1.»", "画画": "Dibujar", "看图对应": "Imagen y palabra", "看照片": "Ver fotos", "看照片和答卷给分，填完点保存。": "Califica con las fotos y respuestas, luego guarda.", "看答卷": "Ver respuestas", "离开太多次，自动交卷": "Entregado por salir de la página", "离开页面": "Salidas", "离开页面几次自动交卷": "Salidas permitidas antes de entregar", "空白试卷": "Examen en blanco", "第 {0} 大题": "Sección {0}", "等办公室审核": "En revisión", "答案 {0}": "Respuesta {0}", "线上考试": "Exámenes en línea", "结束后学生不能再进入考试。已经在考的学生会在下一次保存时停下。": "Después nadie puede entrar. Quien esté rindiendo se detiene al siguiente guardado.", "结束考试": "Cerrar examen", "给新学生补发考试码": "Códigos para estudiantes nuevos", "老师批": "Califica el profesor", "考多少分钟": "Minutos", "考试中": "Rindiendo", "考试已结束": "Examen cerrado", "考试时间": "Fecha y hora", "考试码": "Código", "自动批改": "Automático", "草稿": "Borrador", "西语意思，例：ojo": "Significado, ej.: ojo", "西语题目说明": "Instrucción en español", "要画的东西，例：大鼻子": "Qué dibujar, ej.: 大鼻子", "认出 {0} 大题：{1}": "{0} secciones: {1}", "试卷": "Examen", "试卷名称": "Nombre del examen", "试卷还没有题目": "El examen no tiene preguntas", "请修改后再提交": "Corrige y vuelve a enviar", "请填写考试日期和开始时间": "Pon la fecha y la hora", "请填写试卷名称": "Pon el nombre del examen", "读取答卷失败：{0}": "No se pudieron leer las respuestas: {0}", "输入自己的考试码。考试码在考试开始前 5 分钟才能用。": "y escriben su código. El código funciona desde 5 minutos antes del inicio.", "还没有学生交卷": "Nadie ha entregado todavía", "还没有试卷。": "Todavía no hay exámenes.", "还没有题目。点下面的题型加一大题，或者从 Word 粘贴导入。": "Sin preguntas. Añade una sección abajo o pega desde Word.", "还没进入": "No ha entrado", "这一大题的录音": "Audio de esta sección", "这不是你的考试": "Este examen no es tuyo", "这个班没有学生": "La clase no tiene estudiantes", "这张图对应的词，例：眼睛": "Palabra de esta imagen, ej.: 眼睛", "连词成句": "Ordenar palabras", "退回修改": "Devolver", "退回的原因（老师会看到）": "Motivo (lo verá el profesor)", "选择题": "Opción múltiple", "选项": "Opción", "重录": "Grabar otra vez", "重新开放": "Reabrir", "错 X": "Falso X", "问题，例：你妈妈的耳朵大吗？": "Pregunta, ej.: 你妈妈的耳朵大吗？", "题目（西语或中文）": "Pregunta (español o chino)", "＋ 出一份试卷": "＋ Nuevo examen", "＋ 加一题": "＋ Pregunta", "＋ 选项": "＋ Opción", "我的考试": "Mis exámenes", "提交审核": "Enviar a revisión", "重新提交审核": "Reenviar a revisión", "出好卷子点「提交审核」，办公室发布后会给每个学生一个考试码。学生打开下面的网址输入考试码就能考。": "Al terminar, pulsa «Enviar a revisión». Cuando la oficina lo publique, cada estudiante tendrá un código para entrar en esta dirección:", "老师出好卷子提交后，在这里审核、发布。发布时每个学生会得到一个 6 位考试码。": "Aquí se revisan y publican los exámenes de los profesores. Al publicar, cada estudiante recibe un código de 6 números para entrar en:"});
-Object.assign(ES, { "填空题": "Completar espacios", "阅读理解": "Comprensión lectora", "题型": "Tipo", "判断对错": "Verdadero o falso", "句子，例：大卫是老师。": "Oración, ej.: 大卫是老师。", "句子或问题（可不填，低年级建议填），例：Leo老师高高的。": "Oración o pregunta (opcional; útil en niveles bajos), ej.: Leo老师高高的。", "句子，空的地方打 ___（三个下划线），例：我的___很大。": "Oración; marca cada espacio con ___ (tres guiones bajos), ej.: 我的___很大。", "答案（几个空用 | 分开，一个空有几种答案用 ; 分开）": "Respuesta (varios espacios separados con |, varias respuestas válidas con ;)", "这句有 {0} 个空。": "Esta oración tiene {0} espacio(s).", "句子里还没有 ___": "La oración aún no tiene ___", "写汉字或不带声调的拼音都算对；答案不填就由老师批改。": "Vale en caracteres o pinyin sin tonos; sin respuesta la califica el profesor.", "阅读材料": "Texto de lectura", "学生答题时一直显示在题目上面；可以是短文、对话或图片": "Se muestra encima de las preguntas; puede ser un texto, un diálogo o una imagen", "去掉阅读材料": "Quitar el texto", "例：我叫大卫，我是学生。我的眼睛很大……": "Ej.: 我叫大卫，我是学生。我的眼睛很大……", "词库（可不填，学生会看到这些词，用空格分开）": "Banco de palabras (opcional; lo verá el estudiante, separadas por espacios)", "例：眼睛 鼻子 耳朵": "Ej.: 眼睛 鼻子 耳朵", "比如连线题、选择题也要看同一篇短文": "Por ejemplo, si unir con líneas u opción múltiple usan el mismo texto", "＋ 阅读材料": "＋ Texto de lectura", "已带上前面那篇阅读材料，可以再改": "Se copió el texto anterior; puedes cambiarlo", "{0}：句子里要用 ___ 标出空": "{0}: marca los espacios con ___", "{0}：还没有阅读材料": "{0}: falta el texto de lectura", "设置：修改或删除": "Ajustes: editar o eliminar", "打开监考和批改": "Abrir seguimiento y calificación", "修改试卷": "Editar examen", "已经发布的试卷只有办公室能修改": "Un examen publicado solo lo puede editar la oficina", "已经发布了：改题目、答案会影响还没交卷的学生和以后的批改，考试码不变。": "Ya está publicado: cambiar preguntas o respuestas afecta a quien aún no entregó y a la calificación; los códigos no cambian.", "提交审核以后要删除，请找办公室": "Después de enviarlo a revisión, pide a la oficina que lo elimine", "删除“{0}”？已经有 {1} 个学生的答卷，会一起删除，不能恢复。已经写进成绩单的分数不受影响。": "¿Eliminar «{0}»? Ya hay {1} exámenes de estudiantes; se eliminan también y no se pueden recuperar. Las notas ya pasadas no cambian.", "需要考勤": "Con asistencia", "你现在没有自己带的班": "Ahora no tienes clases propias", "这段时间没有不用考勤的课": "No hay clases sin asistencia en este periodo", "上传 PDF 试卷": "Subir examen en PDF", "用 Word 或 WPS 导出的 PDF 可以读出文字；扫描或拍照的 PDF 读不出来": "Se lee el texto de un PDF hecho con Word o WPS; uno escaneado o fotografiado no se puede leer", "正在读取 PDF…": "Leyendo el PDF…", "PDF 读取失败：{0}": "No se pudo leer el PDF: {0}", "这个 PDF 读不出文字，可能是扫描或拍照的。请用 Word 或 WPS 另存为 PDF，或者直接复制粘贴。": "No se puede leer el texto de este PDF; quizás es escaneado o una foto. Guárdalo como PDF desde Word o WPS, o copia y pega el texto.", "打开班级": "Abrir grupo", "老师主页": "Página del docente", "这一节课": "Esta sesión", "从哪天": "Desde", "会代 {0} 节课：{1}": "Cubre {0} clases: {1}", "这段时间这个班没有要上的课": "El grupo no tiene clases en esas fechas", "这段时间的课已经有人代了": "Esas clases ya tienen suplente", "换老师和安排代课请分开保存": "Cambia de docente y asigna suplencias por separado", "已保存，安排了 {0} 节代课": "Guardado: {0} clases con suplente", "{0} 替 {1} 上": "{0} sustituye a {1}", "老师休假或上不了：选代课老师和日期，课时算在代课老师名下。要永久换老师请直接改上面的“老师”。": "Si el docente no puede dar clase: elige suplente y fechas; las horas cuentan para el suplente. Para cambiar de docente de forma permanente, cambia «Docente» arriba." });
+Object.assign(ES, { "填空题": "Completar espacios", "阅读理解": "Comprensión lectora", "题型": "Tipo", "判断对错": "Verdadero o falso", "句子，例：大卫是老师。": "Oración, ej.: 大卫是老师。", "句子或问题（可不填，低年级建议填），例：Leo老师高高的。": "Oración o pregunta (opcional; útil en niveles bajos), ej.: Leo老师高高的。", "句子，空的地方打 ___（三个下划线），例：我的___很大。": "Oración; marca cada espacio con ___ (tres guiones bajos), ej.: 我的___很大。", "答案（几个空用 | 分开，一个空有几种答案用 ; 分开）": "Respuesta (varios espacios separados con |, varias respuestas válidas con ;)", "这句有 {0} 个空。": "Esta oración tiene {0} espacio(s).", "句子里还没有 ___": "La oración aún no tiene ___", "写汉字或不带声调的拼音都算对；答案不填就由老师批改。": "Vale en caracteres o pinyin sin tonos; sin respuesta la califica el profesor.", "阅读材料": "Texto de lectura", "学生答题时一直显示在题目上面；可以是短文、对话或图片": "Se muestra encima de las preguntas; puede ser un texto, un diálogo o una imagen", "去掉阅读材料": "Quitar el texto", "例：我叫大卫，我是学生。我的眼睛很大……": "Ej.: 我叫大卫，我是学生。我的眼睛很大……", "词库（可不填，学生会看到这些词，用空格分开）": "Banco de palabras (opcional; lo verá el estudiante, separadas por espacios)", "例：眼睛 鼻子 耳朵": "Ej.: 眼睛 鼻子 耳朵", "比如连线题、选择题也要看同一篇短文": "Por ejemplo, si unir con líneas u opción múltiple usan el mismo texto", "＋ 阅读材料": "＋ Texto de lectura", "已带上前面那篇阅读材料，可以再改": "Se copió el texto anterior; puedes cambiarlo", "{0}：句子里要用 ___ 标出空": "{0}: marca los espacios con ___", "{0}：还没有阅读材料": "{0}: falta el texto de lectura", "设置：修改或删除": "Ajustes: editar o eliminar", "打开监考和批改": "Abrir seguimiento y calificación", "修改试卷": "Editar examen", "已经发布的试卷只有办公室能修改": "Un examen publicado solo lo puede editar la oficina", "已经发布了：改题目、答案会影响还没交卷的学生和以后的批改，考试码不变。": "Ya está publicado: cambiar preguntas o respuestas afecta a quien aún no entregó y a la calificación; los códigos no cambian.", "提交审核以后要删除，请找办公室": "Después de enviarlo a revisión, pide a la oficina que lo elimine", "删除“{0}”？已经有 {1} 个学生的答卷，会一起删除，不能恢复。已经写进成绩单的分数不受影响。": "¿Eliminar «{0}»? Ya hay {1} exámenes de estudiantes; se eliminan también y no se pueden recuperar. Las notas ya pasadas no cambian.", "需要考勤": "Con asistencia", "试课": "Clase de prueba", "补课（缺 {0}）": "Recuperación (faltó {0})", "补课": "Recuperación", "{0} 个试课": "{0} de prueba", "{0} 个补课": "{0} de recuperación", "来了": "Vino", "没来": "No vino", "还没点名": "Sin asistencia aún", "报名进这个班": "Inscribir en este grupo", "再约一次": "Agendar otra vez", "不报名": "No se inscribe", "已补": "Recuperada", "试课和补课": "Pruebas y recuperaciones", "要跟进 {0} · 已约 {1}": "Por seguir {0} · agendadas {1}", "＋ 约试课": "＋ Clase de prueba", "＋ 安排补课": "＋ Recuperación", "要跟进": "Por seguir", "已约": "Agendadas", "约试课": "Clase de prueba", "安排补课（Recuperación）": "Agendar recuperación", "安排补课": "Recuperación", "学生只加进选的那一节课，不进班级名单；老师点名单上会显示“试课”。上完以后在首页跟进：报名、再约或不报名。": "El estudiante entra solo en esa clase, no en la lista del grupo; el docente lo verá como «Clase de prueba». Después, haz el seguimiento en Inicio: inscribir, agendar otra vez o no se inscribe.", "学生只加进补课的那一节，不进那个班的名单；老师点名单上会显示“补课”。点到以后，缺的那节就算补上了。": "El estudiante entra solo en esa clase, no en la lista de ese grupo; el docente lo verá como «Recuperación». Con la asistencia tomada, la clase perdida queda recuperada.", "{0} 还不是学生：保存时会用意向登记的名字和电话登记一个学生（状态“试听”），以后可以再补全资料。": "{0} aún no es estudiante: al guardar se registra con el nombre y teléfono del interesado (estado «Clase de prueba»); luego se completan los datos.", "补哪一节（学生缺的课）": "Clase a recuperar (la que faltó)", "试哪个班": "Grupo de prueba", "去哪个班补": "Grupo donde recupera", "哪一节": "Qué clase", "这个班最近没有课": "Este grupo no tiene clases próximas", "这个学生最近 90 天没有没补的缺课": "Sin faltas por recuperar en los últimos 90 días", "请选一节课": "Elige una clase", "请选要补的那节课": "Elige la clase a recuperar", "这个学生已经在这节课的名单上了": "El estudiante ya está en esa clase", "约试课时从意向登记建的": "Creado desde Interesados al agendar una clase de prueba", "已约试课：{0} {1}": "Clase de prueba agendada: {0} {1}", "已安排补课：{0} {1}": "Recuperación agendada: {0} {1}", "已加进这个班": "Añadido al grupo", "已记下：不报名": "Anotado: no se inscribe", "已记下：补课完成": "Anotado: recuperación hecha", "这个学生现在在这些班里：{0}。删除后会从这些班的名单里一起去掉。": "Este estudiante está ahora en: {0}. Al eliminarlo, también se quita de esas listas.", "班号": "Código", "自动：{0}": "Automático: {0}", "{0}（这个班的号）": "{0} (código de este grupo)", "{0}（新号）": "{0} (código nuevo)", "{0}（空着，上次：{1}，到 {2}）": "{0} (libre; último: {1}, hasta {2})", "不编号": "Sin código", "显示为：{0}": "Se verá: {0}", "{0} 正在被 {1} 用（{2} → {3}）。请选别的号，或者先把两个班合并。": "{0} lo usa {1} ({2} → {3}). Elige otro código o une primero los dos grupos.", "班号表": "Códigos de grupo", "返回班级列表": "Volver a grupos", "本地班的号码跟着这批学生走，升级时不变（CP01 - N1 → CP01 - N2）。班结束或合并后，号码空出来可以再用，以前的记录都在下面。华裔班和单独的 HSK 班按年级、开始日期自动起名。": "El código de un grupo local sigue a sus estudiantes y no cambia al subir de nivel (CP01 - N1 → CP01 - N2). Cuando un grupo termina o se une a otro, su código queda libre para reutilizarse; el historial se conserva abajo. Los grupos 华裔 y los de HSK sueltos se nombran solos por grado o fecha de inicio.", "{0} 个正在上的本地班还没有班号：{1}": "{0} grupos locales en curso aún no tienen código: {1}", "按开班先后自动编号": "Asignar códigos por fecha de inicio", "本部 · 面授 CP": "Sede · presencial CP", "线上 CV": "Virtual CV", "华裔线下 PHYB": "华裔 presencial PHYB", "按年级": "Por grado", "华裔线上 VHYB": "华裔 en línea VHYB", "按年级和班号": "Por grado y número de grupo", "单独的 HSK 班": "Grupos de HSK sueltos", "级别 + 开始日期": "Nivel + fecha de inicio", "空着，可以再用": "Libre, se puede reutilizar", "现在的班": "Grupo actual", "用过这个号的班": "Grupos que usaron este código", "合并到 {0}": "Unido a {0}", "改用 {0}": "Pasó a {0}", "已给 {0} 个班编好班号": "Se asignó código a {0} grupos", "合并班级：{0}": "Unir grupo: {0}", "合并": "Unir", "并到哪个班（这个班的学生都转过去）": "Unir con (los estudiantes de este grupo pasan allí)", "合并后用哪个班号": "Código después de unir", "先选班级": "Elige primero el grupo", "从哪天开始一起上": "Desde qué día van juntos", "这天以前的课和考勤都留在原来的班；这个班在前一天结束，号码空出来以后可以再用。": "Las clases y la asistencia anteriores se quedan en el grupo original; este grupo termina el día anterior y su código queda libre.", "（这个班的号）": "(código de este grupo)", "（那个班的号）": "(código del otro grupo)", "两个班都还没有班号": "Ninguno de los dos tiene código", "请选要并到的班": "Elige el grupo con el que unir", "这个班 {0} 以后已经有点过名的课（{1}），请把合并日期往后放。": "Este grupo ya tiene clases con asistencia desde {0} ({1}); elige una fecha posterior.", "已合并到 {0}": "Unido a {0}", "合并到别的班": "Unir con otro grupo", "{0} 起合并到 {1}": "Desde {0} se unió a {1}", "{0} 起并入 {1}": "Se une a {1} desde {0}", "打开": "Abrir", "{0} 这些时间已经有课，不能同时代课：{1}": "{0} ya tiene clase a esas horas y no puede suplir a la vez: {1}", " 等 {0} 节": " y {0} en total", "线下课": "Presencial", "线上课": "En línea", "没上课的": "Sin clase", "毕业（回国读大学）": "Graduados (universidad en China)", "毕业": "Graduado", "已毕业": "Graduado", "已毕业（回国读大学等）": "Graduado (universidad en China u otro)", "已毕业（{0}）": "Graduado ({0})", "现在上的班": "Grupo actual", "在学生资料里点“编辑”，勾上“已毕业（回国读大学等）”。": "En la ficha del estudiante, pulsa «Editar» y marca «Graduado (universidad en China u otro)».", "不用": "No", "也从正在上的班里移除？": "¿Quitarlo también de los grupos en curso?", "{0} 还在这些班的名单里：{1}。移除后以后的课不再有这个学生，已经上过的课和考勤都保留。": "{0} sigue en estos grupos: {1}. Al quitarlo ya no aparecerá en las próximas clases; las clases pasadas y su asistencia se conservan.", "已从 {0} 个班移除": "Quitado de {0} grupo(s)", "这样改会让 {0} 节已经点过名的课（{1}）看不到。要升级或换时间，请给这个班设结束日期，再开下一级或新班。": "Este cambio ocultaría {0} clases con asistencia ya tomada ({1}). Para subir de nivel o cambiar el horario, pon fecha de fin a este grupo y abre el siguiente nivel o un grupo nuevo.", "你现在没有自己带的班": "Ahora no tienes clases propias", "这段时间没有不用考勤的课": "No hay clases sin asistencia en este periodo", "上传 PDF 试卷": "Subir examen en PDF", "用 Word 或 WPS 导出的 PDF 可以读出文字；扫描或拍照的 PDF 读不出来": "Se lee el texto de un PDF hecho con Word o WPS; uno escaneado o fotografiado no se puede leer", "正在读取 PDF…": "Leyendo el PDF…", "PDF 读取失败：{0}": "No se pudo leer el PDF: {0}", "这个 PDF 读不出文字，可能是扫描或拍照的。请用 Word 或 WPS 另存为 PDF，或者直接复制粘贴。": "No se puede leer el texto de este PDF; quizás es escaneado o una foto. Guárdalo como PDF desde Word o WPS, o copia y pega el texto.", "打开班级": "Abrir grupo", "老师主页": "Página del docente", "这一节课": "Esta sesión", "从哪天": "Desde", "会代 {0} 节课：{1}": "Cubre {0} clases: {1}", "这段时间这个班没有要上的课": "El grupo no tiene clases en esas fechas", "这段时间的课已经有人代了": "Esas clases ya tienen suplente", "换老师和安排代课请分开保存": "Cambia de docente y asigna suplencias por separado", "已保存，安排了 {0} 节代课": "Guardado: {0} clases con suplente", "{0} 替 {1} 上": "{0} sustituye a {1}", "老师休假或上不了：选代课老师和日期，课时算在代课老师名下。要永久换老师请直接改上面的“老师”。": "Si el docente no puede dar clase: elige suplente y fechas; las horas cuentan para el suplente. Para cambiar de docente de forma permanente, cambia «Docente» arriba." });
 Object.assign(ES, {"转正式": "Hacer regular", "移出班级": "Sacar de la clase", "临时上课的学生": "Estudiantes temporales", "{0} 个等待处理": "{0} por revisar", "老师在考勤里临时加的，已经在班级名单上": "Añadidos por el profesor en la asistencia; ya están en la lista", "加的人": "Añadido por", "{0} 那节课": "clase del {0}", "{0} 临时加的": "añadido temporal: {0}", "临时加进班级名单，等办公室确认": "En la lista como temporal, pendiente de la oficina", "临时上课的学生：搜名字、学号或电话": "Estudiante temporal: busca nombre, código o teléfono", "{0} 临时加进班级，等办公室确认": "{0} añadido como temporal; la oficina lo revisará", "{0} 转成正式学生了": "{0} ahora es regular", "已把 {0} 移出班级": "{0} salió de la clase", "把 {0} 从这个班的名单里移出？已经上过的课和考勤会保留。": "¿Sacar a {0} de la lista de esta clase? Las clases y asistencias pasadas se conservan."});
 Object.assign(ES, {"外聘": "Externo", "外聘老师": "Profesores externos"});
 Object.assign(ES, {"结束日期不能早于开始日期": "La fecha de fin no puede ser anterior a la de inicio"});
@@ -5021,6 +5284,18 @@ function subBoxHtml(c, kc) {
     <label class="f" id="subuntil" hidden>${L("代到哪天（包括这天）")}<input name="subUntil" type="date" min="${esc(c.date)}"></label></div></div></div></div>`;
 }
 // the class's later sessions with the same planned teacher, from this one up to a day (or all)
+// a teacher can't be in two classes at once: what they already teach (their own lessons and the ones they cover, Siyuan classes and
+// partner or other slots) that overlaps a time. skip = the lesson being changed itself.
+function tBusy(tid, date, start, end, skip) {
+  if (!tid || !start || !end) return "";
+  const hit = (a, b) => a && b && a < end && start < b;
+  for (const c of CL()) if (c.date === date && c.teacherId === tid && c.id !== skip && hit(c.start, c.end)) return `${date} ${c.start} ${cname(c) || L("课程")}`;
+  for (const o of slotOcc()) if (o.date === date && o.teacherId === tid && o.id !== skip && hit(o.start, o.end)) return `${date} ${o.start} ${slotName(o.s)}`;
+  return "";
+}
+// refuses a cover that would put the cover teacher in two places; ls = [{date, start, end, id}]
+const subClashMsg = (nt, ls) => { const cs = ls.map(l => tBusy(nt, l.date, l.start, l.end, l.id)).filter(Boolean); return cs.length ? L("{0} 这些时间已经有课，不能同时代课：{1}", tdisp(tch(nt)) || "?", cs.slice(0, 3).join("；") + (cs.length > 3 ? L(" 等 {0} 节", cs.length) : "")) : ""; };
+const subLater = (c, kc, scope, until) => { if (scope === "one") return []; const orig = kc ? c._base.teacherId : c.teacherId; return CL().filter(x => x.id !== c.id && x.date >= c.date && (scope === "all" || x.date <= until) && (kc ? x.courseId === c.courseId : x.seriesId && x.seriesId === c.seriesId) && x.teacherId === orig && !subOf(x)); };
 async function subMore(c, kc, nt, scope, until) {
   if (scope === "one") return 0;
   const orig = kc ? c._base.teacherId : c.teacherId;
@@ -5085,6 +5360,9 @@ Object.assign(ES, {"{0} 个班在上": "{0} grupos activos", "{0}（原老师）
 /* ---------- 停课 / 代课申请：老师在自己的课上申请，后台同意停课、安排代课或不同意 ---------- */
 const RQ_KIND = { cancel: "申请停课", sub: "找人代课", move: "改时间补课" };
 // a session moved to another day (补课) remembers where it came from
+// 试课 / 补课 visitors of one lesson
+const visitPill = v => !v ? "" : v.kind === "trial" ? `<span class="pill st-试听">${L("试课")}</span>` : `<span class="pill st-待排课" title="${esc(v.fromLabel || "")}">${esc(v.fromDate ? L("补课（缺 {0}）", v.fromDate.slice(5)) : L("补课"))}</span>`;
+const visitCnt = c => { const vs = c.visits || []; if (!vs.length) return ""; const tr = vs.filter(v => v.kind === "trial").length, rc = vs.length - tr; return [tr && `<span class="pill st-试听">${esc(L("{0} 个试课", tr))}</span>`, rc && `<span class="pill st-待排课">${esc(L("{0} 个补课", rc))}</span>`].filter(Boolean).join(" "); };
 const movedPill = c => c.movedFrom ? `<span class="pill st-试听">${esc(L("补课（原 {0}）", c.movedFrom.slice(5)))}</span> ` : "";
 const rqOf = id => S.requests.filter(r => r.sessionId === id).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
 const rqOpen = () => S.requests.filter(r => r.status === "open").sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.start || "").localeCompare(b.start || ""));
@@ -5194,7 +5472,7 @@ Object.assign(ES, {"改时间补课": "Recuperar en otra fecha", "补课（原 {
 async function exportCsv() {
   const head = ["中文名", "西语名 / Nombre", "学号", "C.I. / 护照号", "所属教学点", "状态", "级别", "性别", "出生日期", "登记日期", "电话", "邮箱", "地址", "家长1", "家长1电话", "家长1地址", "家长2", "家长2电话", "最近上课", "下次上课", "欠费", "HSK"].map(k => L(k));
   const rows = [head];
-  for (const s of S.students) { const p = s.parents || []; rows.push([s.nameZh, s.nameEs, s.code, s.idNo, lname(locOf(s.locationId)), L(s.status || ""), s.level, s.gender ? L(s.gender) : "", s.birth, s.regDate, s.phone, s.email, s.address, p[0]?.name, p[0]?.phone, p[0]?.address, p[1]?.name, p[1]?.phone, lastClass(s.id), nextClass(s.id), owe(s.id) ? oweLabel(owe(s.id)) : "", (b => b ? `${b.level} ${scoreTxt(b)}` : "")(hskBest(s.id))]); }
+  for (const s of S.students) { const p = s.parents || []; rows.push([s.nameZh, s.nameEs, s.code, s.idNo, lname(locOf(s.locationId)), L(s.status || ""), lvOf(s), s.gender ? L(s.gender) : "", s.birth, s.regDate, s.phone, s.email, s.address, p[0]?.name, p[0]?.phone, p[0]?.address, p[1]?.name, p[1]?.phone, lastClass(s.id), nextClass(s.id), owe(s.id) ? oweLabel(owe(s.id)) : "", (b => b ? `${b.level} ${scoreTxt(b)}` : "")(hskBest(s.id))]); }
   const csv = "﻿" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\r\n");
   if (!S.downloads) return toast(L("这个环境不支持下载文件"));
   const fname = S.lang === "es" ? `Estudiantes_Siyuan_${today()}.csv` : `思源学生名单_${today()}.csv`;
@@ -5639,6 +5917,9 @@ document.addEventListener("click", e => {
   if (!t.closest(".sheet") && tPortalClick(t)) return;
   const lg = t.closest("[data-lang]"); if (lg) { S.lang = lg.dataset.lang; try { localStorage.setItem("sy-lang", S.lang); } catch { } const open = sheetEl && S.openId; render(); if (open) openStudent(S.openId); else closeSheet(); return; }
   const tab = t.closest("[data-tab]"); if (tab) { S.tab = tab.dataset.tab; try { localStorage.setItem("sy-tab", S.tab); } catch { } render(); return; }
+  const vn = t.closest("[data-vnew]"); if (vn) { visitForm(vn.dataset.vnew, { sid: vn.dataset.vsid || "", leadId: vn.dataset.vlead || "" }); return; }
+  const vr = t.closest("[data-vres]"); if (vr) { const [id, res] = vr.dataset.vres.split("|"); vr.disabled = true; visitResult(id, res).then(() => toast(L({ enrolled: "已加进这个班", no: "已记下：不报名", done: "已记下：补课完成", cancel: "已取消" }[res]))).catch(err => { vr.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); }); return; }
+  const va = t.closest("[data-vagain]"); if (va) { const v = S.visits.find(x => x.id === va.dataset.vagain); if (v) { visitResult(v.id, "again").catch(() => { }); visitForm(v.kind, { sid: v.sid, from: v.from, courseId: v.courseId, leadId: v.leadId || "" }); } return; }
   const lw = t.closest("[data-leadwa]"); if (lw) { const x = S.leads.find(y => y.id === lw.dataset.leadwa); if (x) leadWa(x); return; }
   const lc = t.closest("[data-leadconv]"); if (lc) { const x = S.leads.find(y => y.id === lc.dataset.leadconv); if (x) leadConvert(x); return; }
   if (t.closest("[data-gsimport]")) { gsImport(); return; }
@@ -5656,6 +5937,7 @@ document.addEventListener("click", e => {
   const fm = t.closest("[data-fam]"); if (fm) { e.stopPropagation(); famWindow(fm.dataset.fam); return; }
   if (t.closest("[data-famwin]")) { famWindow(); return; }
   const sk = t.closest("[data-stkind]"); if (sk) { S.stKind = sk.dataset.stkind; try { localStorage.setItem("sy-stkind", S.stKind); } catch { } render(); return; }
+  const hm = t.closest("[data-hym]"); if (hm) { S.hyM = hm.dataset.hym; render(); return; }
   const hg = t.closest("[data-hyg]"); if (hg) { S.hyG = hg.dataset.hyg === "?" ? "" : hg.dataset.hyg; if (hg.dataset.hyg === "?") S.hyG = "?"; render(); return; }
   if (t.closest("[data-hycfg]")) { hyCfgForm(); return; }
   const me = t.closest("[data-migexp]"); if (me) { migExport(me); return; }
@@ -5700,6 +5982,8 @@ document.addEventListener("click", e => {
   const te = t.closest("[data-tch]"); if (te) { teacherForm(S.teachers.find(x => x.id === te.dataset.tch)); return; }
   if (t.closest("[data-me]")) { S.openId = null; myAccount(); return; }
   const ac = t.closest("[data-acct]"); if (ac) { if (isOwner()) accountForm(S.accounts.find(x => x.id === ac.dataset.acct)); return; }
+  const kv = t.closest("[data-kview]"); if (kv) { S.kView = kv.dataset.kview; render(); return; }
+  if (t.closest("[data-kautocode]")) { t.closest("[data-kautocode]").disabled = true; kAutoCode().then(n => toast(L("已给 {0} 个班编好班号", n))).catch(err => toast(L("保存失败：{0}", err?.message || err?.code || err))); return; }
   const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".cls[data-cls], .cls[data-att], .rcard, .tcard")) e.target.click(); });
@@ -5775,6 +6059,7 @@ render();
     sub(db.collection("attendance").where("teacherId", "==", tid).limit(3000), "at", "attendance");
     sub(db.collection("grades").where("teacherId", "==", tid).limit(500), "gr", "grades");
     sub(db.collection("requests").where("teacherId", "==", tid).limit(500), "rq", "requests");
+    sub(db.collection("visits").where("tid", "==", tid).limit(500), "vi", "visits");
     sub(db.collection("items").limit(500), "i", "items");
     sub(db.collection("loans").where("returnedAt", "==", "").limit(1000), "o", "loans");
     sub(db.collection("itemreqs").where("teacherId", "==", tid).limit(500), "iq", "itemreqs");
@@ -5787,6 +6072,7 @@ render();
   sub(db.collection("attendance").where("date", ">=", addDays(today(), -400)).limit(5000), "at", "attendance");
   sub(db.collection("grades").limit(1000), "gr", "grades");
   sub(db.collection("requests").where("date", ">=", addDays(today(), -200)).limit(1000), "rq", "requests");
+  sub(db.collection("visits").where("date", ">=", addDays(today(), -200)).limit(1000), "vi", "visits");
   // payments outgrow one 1000-doc query, so read them in half-year windows and merge
   const cuts = []; for (let y = 2025; y <= new Date().getFullYear() + 1; y++) cuts.push(`${y}-01-01`, `${y}-07-01`);
   const pq = db.collection("payments");
