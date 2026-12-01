@@ -125,23 +125,43 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
 .bdtools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 320px }
 .ink { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--line); cursor: pointer }
 .ink.on { box-shadow: 0 0 0 3px var(--accent) }
+.emo { font-size: 84px; line-height: 1.1; width: 130px; height: 120px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: #fff; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif }
+.opt.emo { font-size: 46px; min-height: 76px; padding: 6px 18px; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif }
+.papers { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px }
+.paper { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 8px; align-content: start }
+.paper h3 { margin: 0; font: 700 17px var(--f-zh) }
+.paper .meta { font-size: 13px; color: var(--muted) }
+.grp { display: grid; gap: 10px }
+.grp h2 { margin: 6px 0 0; font: 700 19px var(--f-zh) }
+.rv { display: grid; gap: 6px; padding: 12px 0; border-top: 1px dashed var(--line) }
+.rv:first-child { border-top: 0 }
+.rv .q { font: 500 16px/1.9 var(--f-zh) }
+.rv .a { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 14px; font-family: var(--f-zh) }
+.rv .ex { font-size: 13.5px; color: var(--muted); background: var(--bg); border-radius: 8px; padding: 8px 10px; font-family: var(--f-zh); white-space: pre-wrap }
+.rv .say { font-size: 13.5px; font-family: var(--f-zh); white-space: pre-wrap; border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted) }
+.ok-t { color: var(--accent); font-weight: 700 } .no-t { color: var(--bad); font-weight: 700 }
+.bars { display: grid; gap: 8px }
+.barrow { display: grid; grid-template-columns: 5.5em 1fr 5.5em; gap: 10px; align-items: center; font-size: 14px }
+.barrow .track { height: 10px; border-radius: 99px; background: var(--bg); overflow: hidden }
+.barrow .fillb { height: 100%; background: var(--accent); border-radius: 99px }
 @media (prefers-reduced-motion: no-preference) { .opt, .tile, .dot { transition: background .12s, border-color .12s } }
 @media (max-width: 480px) { .cell { width: 50px; height: 50px; font-size: 34px } }
 </style>
 <div class="wrap" id="app"><div class="center muted">Cargando… 正在加载…</div></div>
 <script>
 (function () {
-  const EC = window.ExamCore, cfg = window.FIREBASE_CONFIG;
-  firebase.initializeApp(cfg);
-  const fn = firebase.app().functions("us-central1");
-  if (window.FIREBASE_EMULATOR) { fn.useEmulator("127.0.0.1", 5001); firebase.auth().useEmulator("http://127.0.0.1:9099"); firebase.firestore().useEmulator("127.0.0.1", 8080); }
+  // the 模拟考试 page has no Firebase: its papers are in the page and marked here
+  const EC = window.ExamCore, cfg = window.FIREBASE_CONFIG || {}, FBX = typeof firebase !== "undefined";
+  if (FBX) firebase.initializeApp(cfg);
+  const fn = FBX ? firebase.app().functions("us-central1") : null;
+  if (FBX && window.FIREBASE_EMULATOR) { fn.useEmulator("127.0.0.1", 5001); firebase.auth().useEmulator("http://127.0.0.1:9099"); firebase.firestore().useEmulator("127.0.0.1", 8080); }
   const call = async (name, data) => { try { return (await fn.httpsCallable(name)(data)).data; } catch (e) { throw new Error(e.message || e.code || String(e)); } };
   const blobUrl = id => window.FIREBASE_EMULATOR ? `http://127.0.0.1:9199/v0/b/${cfg.storageBucket}/o/assets%2F${encodeURIComponent(id)}?alt=media` : `https://firebasestorage.googleapis.com/v0/b/${cfg.storageBucket}/o/assets%2F${encodeURIComponent(id)}?alt=media`;
   const $ = (s, el = document) => el.querySelector(s);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const isHan = ch => /\p{Script=Han}/u.test(ch);
   // Chinese with its pinyin above each character
-  const rz = z => { z = EC.Z(z); const py = z.p.trim().split(/\s+/).filter(Boolean); if (!py.length) return esc(z.t); let k = 0; return [...z.t].map(ch => isHan(ch) && k < py.length ? `<ruby>${esc(ch)}<rt>${esc(py[k++])}</rt></ruby>` : esc(ch)).join(""); };
+  const rz = z => { z = EC.Z(z); const py = z.p.trim().split(/\s+/).filter(Boolean); if (!py.length) return esc(z.t).replace(/\n/g, "<br>"); let k = 0; return [...z.t].map(ch => isHan(ch) && k < py.length ? `<ruby>${esc(ch)}<rt>${esc(py[k++])}</rt></ruby>` : ch === "\n" ? "<br>" : esc(ch)).join(""); };
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { } } };
   let dev = store.get("sy-exam-dev"); if (!dev || !/^[a-z0-9]{8,40}$/.test(dev)) { dev = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); store.set("sy-exam-dev", dev); }
   const TITLES = { fill: ["Completa los espacios", "填空题"], read: ["Lee y responde", "阅读理解"], line: ["Une con líneas", "连线题"], listen: ["Escucha y elige", "听音选词"], tf: ["Escucha: verdadero o falso", "听力判断"], mc: ["Elige la opción correcta", "选择题"], order: ["Ordena las palabras", "连词成句"], text: ["Responde", "回答问题"], match: ["Mira y elige la letra", "看图对应"], write: ["Copia los caracteres", "抄写汉字"], draw: ["Dibuja", "画画"] };
@@ -167,7 +187,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   /* ---------- screens ---------- */
   function render() {
     document.body.classList.toggle("exam", ["exam", "photo", "review"].includes(st.mode));
-    const v = { code: codeHtml, intro: introHtml, exam: examHtml, photo: photoHtml, review: reviewHtml, done: doneHtml, phone: phoneHtml, msg: () => `<div class="center"><div class="card" style="max-width:520px">${st.msg}</div></div>` }[st.mode];
+    const v = { mocks: mockListHtml, code: codeHtml, intro: P?.mock ? mockIntroHtml : introHtml, exam: examHtml, photo: photoHtml, review: reviewHtml, done: P?.mock ? mockResultHtml : doneHtml, phone: phoneHtml, msg: () => `<div class="center"><div class="card" style="max-width:520px">${st.msg}</div></div>` }[st.mode];
     app().innerHTML = v();
     if (st.mode === "photo") drawQr(), drawStrokes();
     if (st.mode === "exam") setupBoards(), drawLines();
@@ -190,18 +210,18 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   function barHtml() {
     const ps = photoSecs().length;
     return `<header class="bar"><div class="top"><h1>${esc(st.exam.title)}</h1><span class="muted small" style="font-family:var(--f-zh)">${esc(st.name)}</span><span class="spacer"></span>
-      ${P ? `<span class="chip warn">Vista previa · 预览</span>` : ""}
+      ${P?.mock ? `<button class="btn sm" data-mlist title="Tus respuestas se guardan · 答案已保存">← Salir · 离开</button>` : P ? `<span class="chip warn">Vista previa · 预览</span>` : ""}
       <span class="chip ${left() < 5 * 60000 ? "low" : ""}" id="timer">⏱ ${clock()}</span>
-      <span class="chip ${st.leaves ? "warn" : ""}" title="Salidas de la página · 离开页面的次数">Salidas ${st.leaves}/${st.exam.maxLeave}</span></div>
+      ${P?.mock ? "" : `<span class="chip ${st.leaves ? "warn" : ""}" title="Salidas de la página · 离开页面的次数">Salidas ${st.leaves}/${st.exam.maxLeave}</span>`}</div>
       <div class="dots">${qSecs().map(([s, si], k) => `<button class="dot ${answered(si) ? "done" : ""} ${st.mode === "exam" && st.cur === k ? "cur" : ""}" data-sec="${k}" ${st.locked ? "disabled" : ""} aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join("")}
       ${ps ? `<button class="dot ${st.photos.length ? "done" : ""} ${st.mode === "photo" ? "cur" : ""}" data-tophoto>📷 Fotos</button>` : ""}
       <button class="dot ${st.mode === "review" ? "cur" : ""}" data-review>✓ Entregar</button></div></header>`;
   }
   const head = (s, n) => `<div class="qh"><span class="n">Pregunta ${n} · ${s.pts} ${s.pts === 1 ? "punto" : "puntos"}</span><h2>${esc(s.es || TITLES[s.t][0])}</h2><span class="zhs">${esc(s.zh || TITLES[s.t][1])}</span></div>`;
-  function playBtn(key, url) {
-    if (!url) return `<span class="muted small">(sin audio · 没有录音)</span>`;
+  function playBtn(key, url, say) {
+    if (!url && !say) return `<span class="muted small">(sin audio · 没有录音)</span>`;
     const used = st.plays[key] || 0, lim = st.exam.plays;
-    return `<span class="play"><button class="btn ${used ? "" : "primary"}" data-play="${key}" data-url="${esc(url)}" ${used >= lim ? "disabled" : ""}>▶ Escuchar · 播放</button><span class="muted small">${used >= lim ? "Ya escuchaste " + lim + " veces · 已经听完" : `Te quedan ${lim - used} · 还能听 ${lim - used} 次`}</span></span>`;
+    return `<span class="play"><button class="btn ${used ? "" : "primary"}" data-play="${key}" data-url="${esc(url || "")}" ${used >= lim ? "disabled" : ""}>▶ Escuchar · 播放</button><span class="muted small">${used >= lim ? "Ya escuchaste " + lim + " veces · 已经听完" : `Te quedan ${lim - used} · 还能听 ${lim - used} 次`}</span></span>`;
   }
   // a sentence with input boxes where its ___ blanks are; the pinyin stays over its own characters
   function fillHtml(z, si, ii, n, got) {
@@ -211,8 +231,9 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     return `<span class="fillq">${parts.map((t, j) => seg(t) + (j < parts.length - 1 ? `<input class="fb" data-fb="${si}|${ii}|${j}|${n}" value="${esc(v[j] || "")}" autocomplete="off" spellcheck="false" aria-label="Espacio ${j + 1}">` : "")).join("")}</span>`;
   }
   const passHtml = s => s.pass ? `<div class="pass">${s.pimg ? `<img src="${esc(blobUrl(s.pimg))}" alt="" draggable="false">` : ""}${s.pass.t ? `<div>${rz(s.pass).replace(/\n/g, "<br>")}</div>` : ""}</div>` : "";
-  const optsHtml = (it, si, ii, a) => `<div class="opts">${it.opts.map((o, j) => { const v = EC.optVal(o); return `<button class="opt" aria-pressed="${a[ii] === v}" data-a="${si}|${ii}" data-v="${esc(v)}"><span class="k">${EC.LETTERS[j]}</span>${o.img ? `<img src="${esc(blobUrl(o.img))}" alt="" draggable="false">` : ""}${o.t ? rz(o) : ""}</button>`; }).join("")}</div>`;
-  const qImg = it => it.img ? `<img class="qimg" src="${esc(blobUrl(it.img))}" alt="" draggable="false">` : "";
+  const optsHtml = (it, si, ii, a) => `<div class="opts">${it.opts.map((o, j) => { const v = EC.optVal(o); return `<button class="opt ${isEmo(o.t) && !o.img ? "emo" : ""}" aria-pressed="${a[ii] === v}" data-a="${si}|${ii}" data-v="${esc(v)}"><span class="k">${EC.LETTERS[j]}</span>${o.img ? `<img src="${esc(blobUrl(o.img))}" alt="" draggable="false">` : ""}${o.t ? rz(o) : ""}</button>`; }).join("")}</div>`;
+  const qImg = it => it.img ? `<img class="qimg" src="${esc(blobUrl(it.img))}" alt="" draggable="false">` : it.emo ? `<div class="emo" aria-hidden="true">${esc(it.emo)}</div>` : "";
+  const isEmo = t => /^[\p{Extended_Pictographic}\u200d\ufe0f\s]+$/u.test(t || "");
   const tfHtml = (si, ii, a) => `<div class="opts">${[["V", "Verdadero · 对"], ["X", "Falso · 错"]].map(([k, l]) => `<button class="opt" aria-pressed="${a[ii] === k}" data-a="${si}|${ii}" data-v="${k}"><span class="k">${k}</span>${l}</button>`).join("")}</div>`;
   // a question with no reference answer is free writing (作文): a big box with a character count
   const wcOf = v => [...String(v || "")].filter(ch => /\S/.test(ch)).length;
@@ -227,9 +248,9 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
       : it.k === "tf" ? `<span class="lab">(${ii + 1}) ${rz(it.s)}</span>${qImg(it)}${tfHtml(si, ii, a)}`
       : it.k === "fill" ? `<span class="lab">(${ii + 1})</span>${fillHtml(it.s, si, ii, it.n, a[ii])}`
       : `<span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>${qImg(it)}${txtHtml(si, ii, a, it)}`}</div>`).join("");
-    if (s.t === "listen" || s.t === "mc") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}</span>${qImg(it)}${s.t === "listen" || it.audio ? playBtn(`${si}.${ii}`, blobOk(it.audio)) : ""}
+    if (s.t === "listen" || s.t === "mc") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}</span>${qImg(it)}${s.t === "listen" || it.audio || it.say ? playBtn(`${si}.${ii}`, blobOk(it.audio), it.say) : ""}
       ${optsHtml(it, si, ii, a)}</div>`).join("");
-    if (s.t === "tf") return `<div class="item">${playBtn(`${si}`, blobOk(s.audio))}</div>` + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.s)}</span>${qImg(it)}
+    if (s.t === "tf") return (s.audio || s.say || (!s.items.some(it => it.say) && s.part !== "阅读") ? `<div class="item">${playBtn(`${si}`, blobOk(s.audio), s.say)}</div>` : "") + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.s)}</span>${qImg(it)}${it.say ? playBtn(`${si}.${ii}`, "", true) : ""}
       <div class="opts">${[["V", "Verdadero · 对"], ["X", "Falso · 错"]].map(([k, l]) => `<button class="opt" aria-pressed="${a[ii] === k}" data-a="${si}|${ii}" data-v="${k}"><span class="k">${k}</span>${l}</button>`).join("")}</div></div>`).join("");
     if (s.t === "order") return s.items.map((it, ii) => { const got = a[ii] || [], used = new Set(); const pos = got.map(t => { const j = it.tiles.findIndex((x, n) => x.t === t && !used.has(n)); used.add(j); return j; });
       return `<div class="item"><span class="lab">(${ii + 1})</span>
@@ -349,9 +370,107 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     writers[id].animateCharacter();
   }
 
+  /* ---------- listening without a recording: the device reads the text aloud ---------- */
+  // "男：…" and "女：…" lines are read with a lower and a higher voice; a line starting with 问 is the question
+  const sayOf = key => { const [a, b] = String(key).split("."), s = st.exam?.secs?.[+a]; return b == null ? s?.say || "" : s?.items?.[+b]?.say || ""; };
+  const zhVoices = () => { try { return (speechSynthesis.getVoices() || []).filter(v => /^zh[-_]?(cn|hans)?$/i.test(v.lang) || /^cmn/i.test(v.lang) || /^zh[-_]CN/i.test(v.lang)); } catch { return []; } };
+  try { speechSynthesis.onvoiceschanged = () => { if (st.mode === "intro") render(); }; } catch { }
+  function speak(text, rate) {
+    let ss; try { ss = window.speechSynthesis; } catch { } if (!ss || !text) return false;
+    ss.cancel();
+    const vs = zhVoices(), male = vs.find(v => /male|yunxi|yunyang|yunjian|kangkang|男/i.test(v.name) && !/female/i.test(v.name)), fem = vs.find(v => /female|xiaoxiao|xiaoyi|huihui|yaoyao|tingting|女/i.test(v.name)) || vs[0];
+    for (const ln of String(text).split(/\n+/).map(x => x.trim()).filter(Boolean)) {
+      const m = /^(男|女)[:：]\s*(.*)$/.exec(ln), u = new SpeechSynthesisUtterance(m ? m[2] : ln);
+      u.lang = "zh-CN"; u.rate = rate || 0.85;
+      const v = m?.[1] === "男" ? male || fem : fem; if (v) u.voice = v;
+      u.pitch = m?.[1] === "男" && !male ? 0.7 : m?.[1] === "女" && !fem ? 1.25 : 1;
+      ss.speak(u);
+    }
+    return true;
+  }
+
+  /* ---------- 模拟考试: built-in practice papers, taken and marked in the browser, nothing is sent ---------- */
+  const MOCK = Array.isArray(window.MOCK_PAPERS) ? window.MOCK_PAPERS : null;
+  const mk = { get: id => { try { return JSON.parse(store.get("sy-mock-" + id) || "null") || {}; } catch { return {}; } }, set: (id, v) => store.set("sy-mock-" + id, JSON.stringify(v)) };
+  const mockOf = id => MOCK?.find(p => p.id === id);
+  const nItems = p => p.secs.reduce((a, s) => a + (s.items || []).length, 0);
+  const runLive = r => r && r.deadline > Date.now();
+  function mockListHtml() {
+    const groups = [...new Set(MOCK.map(p => p.group))];
+    return `<header class="bar"><div class="top"><h1>思源 · 模拟考试 <span class="muted" style="font-weight:500;font-family:var(--f-ui)">Simulacros de examen</span></h1></div></header>
+      <p class="muted" style="margin:0">Elige un examen. Se califica solo al entregar y ves las respuestas correctas. Tu progreso se guarda en este dispositivo. · 选一套卷子开始。交卷后马上出分，可以看每题的正确答案和解析。进度保存在这台设备上。</p>
+      ${groups.map(g => `<section class="grp"><h2>${esc(g)}</h2><div class="papers">${MOCK.filter(p => p.group === g).map(p => { const m = mk.get(p.id), live = runLive(m.run);
+        return `<div class="paper"><h3>${esc(p.name)}</h3>${p.desc ? `<div class="small" style="font-family:var(--f-zh)">${esc(p.desc)}</div>` : ""}
+          <div class="meta">${nItems(p)} preguntas · ${nItems(p)} 题 · ${p.minutes} min</div>
+          ${m.last ? `<div class="meta">Última nota · 上次：<b style="color:var(--ink)">${m.last.score}</b> / ${m.last.max}${m.best != null && m.best !== m.last.score ? ` · 最高 ${m.best}` : ""}</div>` : ""}
+          <div class="nav">${live ? `<button class="btn primary sm" data-mgo="${esc(p.id)}|1">Continuar · 继续</button>` : `<button class="btn primary sm" data-mgo="${esc(p.id)}|0">Empezar · 开始</button>`}${m.last?.ans ? `<button class="btn sm" data-mlast="${esc(p.id)}">Ver respuestas · 看上次</button>` : ""}</div></div>`; }).join("")}</div></section>`).join("")}`;
+  }
+  function startMock(p, resume) {
+    const r = resume ? mk.get(p.id).run : null, seed = r?.seed || Math.random().toString(36).slice(2);
+    P = { doc: p, mock: true };
+    st = { mode: r ? "exam" : "intro", code: "", name: "", exam: EC.forStudent(p, seed), seed, ans: r?.ans || {}, plays: r?.plays || {}, leaves: 0, cur: r?.cur || 0, photos: [], locked: false, off: 0, deadline: r?.deadline || Date.now() + p.minutes * 60000 };
+    render(); scrollTo(0, 0);
+  }
+  function saveRun() { if (!P?.mock || !["exam", "review"].includes(st.mode)) return; const m = mk.get(P.doc.id); m.run = { seed: st.seed, ans: st.ans, plays: st.plays, cur: st.cur, deadline: st.deadline }; mk.set(P.doc.id, m); }
+  function mockFinish() {
+    const p = P.doc, g = EC.grade(p, st.seed, st.ans), m = mk.get(p.id), score = Math.round(g.autoTot * 10) / 10;
+    m.run = null; m.last = { score, max: g.max, at: new Date().toISOString(), seed: st.seed, ans: st.ans }; m.best = Math.max(m.best ?? 0, score); mk.set(p.id, m);
+  }
+  const tfTxt = v => v === "V" ? "对 V" : v === "X" ? "错 X" : "";
+  const shown = v => { const t = String(v ?? ""); return t.startsWith("img:") ? "🖼" : t; };
+  function rightAns(s, it) {
+    const k = EC.kindOf(s, it);
+    if (k === "listen" || k === "mc") return shown(EC.optVal(EC.optsOf(it)[+it.key]));
+    if (k === "tf") return tfTxt(it.key);
+    if (k === "order") return EC.tiles(it.s).join("");
+    if (k === "fill") return EC.fillAns(it).map(x => String(x).split(/[;；]/)[0]).join(" | ");
+    return String(it.ans || "").split(/[;；]/)[0];
+  }
+  function yourAns(s, it, a) {
+    if (a == null || a === "" || (Array.isArray(a) && !a.join(""))) return "";
+    const k = EC.kindOf(s, it);
+    if (k === "tf") return tfTxt(a);
+    if (k === "order") return a.join("");
+    if (k === "fill") return (Array.isArray(a) ? a : [a]).join(" | ");
+    return shown(a);
+  }
+  function mockResultHtml() {
+    const p = P.doc, g = EC.grade(p, st.seed, st.ans), score = Math.round(g.autoTot * 10) / 10, pct = g.max ? score / g.max : 0;
+    const parts = []; p.secs.forEach((s, si) => { const name = s.part || "全卷"; let x = parts.find(q => q.name === name); if (!x) parts.push(x = { name, got: 0, max: 0 }); x.got += g.auto[si] || 0; x.max += Number(s.pts) || 0; });
+    const why = { time: "Se acabó el tiempo · 时间到，已自动交卷" }[st.reason] || "";
+    let n = 0;
+    const review = p.secs.map((s, si) => { const marks = g.marks[si] || [], a = st.ans[si] || {};
+      return `<section class="card"><div class="qh"><span class="n">${esc(s.part ? s.part + " · " : "")}Sección ${si + 1}</span><h2 style="font-family:var(--f-zh)">${esc(s.zh || TITLES[s.t][1])}</h2></div>
+        ${s.pass ? `<details><summary class="small muted" style="cursor:pointer">Ver el texto · 看阅读材料</summary><div class="pass" style="margin-top:8px">${rz(s.pass).replace(/\n/g, "<br>")}</div></details>` : ""}
+        ${s.say ? `<div class="say">🔊 ${esc(s.say)}</div>` : ""}
+        ${(s.items || []).map((it, ii) => { n++; const ok = marks[ii], k = EC.kindOf(s, it), q = it.q || it.s, ya = yourAns(s, it, a[ii]);
+          return `<div class="rv"><div class="q"><b>${n}.</b> ${it.emo ? `<span style="font-size:28px">${esc(it.emo)}</span> ` : ""}${q && EC.Z(q).t ? rz(q) : ""}</div>
+            ${k === "mc" || k === "listen" ? `<div class="a small muted">${(st.exam.secs[si]?.items?.[ii]?.opts || []).map((o, j) => `<span>${EC.LETTERS[j]}. ${esc(shown(EC.optVal(o)))}</span>`).join("")}</div>` : ""}
+            ${it.say ? `<div class="say">🔊 ${esc(it.say)}</div>` : ""}
+            <div class="a"><span class="${ok ? "ok-t" : "no-t"}">${ok ? "✓" : "✗"}</span><span>Tu respuesta · 你的答案：<b>${esc(ya) || `<span class="miss">—</span>`}</b></span>${ok ? "" : `<span>Correcta · 正确答案：<b class="ok-t">${esc(rightAns(s, it))}</b></span>`}</div>
+            ${it.ex ? `<div class="ex">💡 ${esc(it.ex)}</div>` : ""}</div>`; }).join("")}</section>`; }).join("");
+    return `<header class="bar"><div class="top"><h1>${esc(p.name)}</h1><span class="spacer"></span><button class="btn sm" data-mlist>← Lista · 卷子列表</button></div></header>
+      <section class="card"><div class="qh"><span class="n">${esc(p.group)} · ${esc(why || "Resultado · 成绩")}</span><h2 style="font-family:var(--f-zh)">${esc(p.name)}</h2></div>
+        <div class="row2" style="align-items:center"><div><span class="big" style="color:${pct >= 0.6 ? "var(--accent)" : "var(--bad)"}">${score}</span><span class="muted"> / ${g.max}</span></div>
+          <div class="muted small">${g.marks ? Object.values(g.marks).flat().filter(Boolean).length : 0} / ${nItems(p)} correctas · 答对</div></div>
+        <div class="bars">${parts.map(x => `<div class="barrow"><span style="font-family:var(--f-zh)">${esc(x.name)}</span><span class="track"><span class="fillb" style="display:block;width:${x.max ? Math.round(100 * x.got / x.max) : 0}%"></span></span><span style="text-align:right">${Math.round(x.got * 10) / 10} / ${Math.round(x.max * 10) / 10}</span></div>`).join("")}</div>
+        <p class="small muted" style="margin:0">Examen de práctica escrito por la Academia Siyuan con el formato oficial; la nota real puede variar. · 思源按官方题型自编的模拟题，分数仅供参考。</p>
+        <div class="nav"><button class="btn" data-mlist>← Lista · 卷子列表</button><span class="spacer"></span><button class="btn primary" data-mgo="${esc(p.id)}|0">Hacer otra vez · 再做一次</button></div></section>
+      ${review}`;
+  }
+  const mockIntroHtml = () => { const p = P.doc, hasSay = p.secs.some(s => s.say || (s.items || []).some(it => it.say));
+    return `<div class="center"><div class="card" style="max-width:600px">
+    <div class="qh"><span class="n">${esc(p.group)} · Simulacro · 模拟考试</span><h2 style="font-family:var(--f-zh)">${esc(p.name)}</h2>${p.desc ? `<span class="zhs">${esc(p.desc)}</span>` : ""}</div>
+    <div class="row2"><div><div class="muted small">Preguntas · 题数</div><b>${nItems(p)}</b></div><div><div class="muted small">Tiempo · 时间</div><b>${p.minutes} min</b></div><div><div class="muted small">Puntos · 总分</div><b>${p.secs.reduce((a, s) => a + (Number(s.pts) || 0), 0)}</b></div></div>
+    <ul class="rules"><li>El reloj empieza al pulsar «Empezar». Al acabar el tiempo se entrega solo. · 点「开始」计时，时间到自动交卷。</li>
+      <li>Puedes salir y volver: tus respuestas se guardan en este dispositivo. · 可以中途离开，答案保存在这台设备上。</li>
+      ${hasSay ? `<li>Los audios los lee tu dispositivo en voz alta (máx. ${p.plays ?? 2} veces). Sube el volumen. · 听力由设备朗读，每段最多听 ${p.plays ?? 2} 次，请打开声音。</li>` : ""}</ul>
+    ${hasSay ? `<div class="nav" style="align-items:center"><button class="btn sm" data-voicetest>🔊 Probar el sonido · 试听</button>${typeof speechSynthesis === "undefined" ? `<span class="err small">Este navegador no puede leer en voz alta. Usa Chrome. · 这个浏览器不能朗读，请用 Chrome。</span>` : zhVoices().length ? "" : `<span class="small muted">Si no oyes chino, usa Chrome o instala la voz china. · 如果听不到中文，请用 Chrome 或安装中文语音。</span>`}</div>` : ""}
+    <div class="nav"><button class="btn" data-mlist>← Lista · 卷子列表</button><span class="spacer"></span><button class="btn primary" data-begin>Empezar · 开始</button></div></div></div>`; };
+
   /* ---------- saving ---------- */
   const payload = () => ({ code: st.code, dev, ans: st.ans, leaves: st.leaves, plays: st.plays, cur: st.cur, lock: st.locked });
-  function dirty() { if (P) return; clearTimeout(saveT); saveT = setTimeout(save, 1200); }
+  function dirty() { if (P) return saveRun(); clearTimeout(saveT); saveT = setTimeout(save, 1200); }
   async function save() {
     if (P || !["exam", "photo", "review"].includes(st.mode)) return;
     clearTimeout(saveT);
@@ -365,7 +484,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     const before = st.photos?.length; st.photos = a.photos || [];
     if (st.mode === "photo" && before !== st.photos.length) render();
   }
-  function finished(reason) { st.reason = reason || "student"; st.mode = "done"; clearInterval(beatT); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { } render(); }
+  function finished(reason) { if (P?.mock && st.mode !== "done") mockFinish(); try { speechSynthesis.cancel(); } catch { } st.reason = reason || "student"; st.mode = "done"; clearInterval(beatT); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { } render(); }
   async function submit(reason) {
     if (P) return finished(reason);
     try { await save(); if (st.mode === "done") return; await call("examSubmit", { code: st.code, dev, reason }); finished(reason); }
@@ -405,7 +524,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   function startBeat() { clearInterval(beatT); if (P) return; beatT = setInterval(save, 15000); }
   document.addEventListener("click", e => {
     const t = e.target;
-    if (t.closest("[data-begin]")) { try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { }
+    if (t.closest("[data-begin]")) { if (P?.mock) st.deadline = Date.now() + P.doc.minutes * 60000; else try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { }
       // a paper with only written parts goes straight to the photos
       if (!qSecs().length) { st.locked = true; st.mode = "photo"; dirty(); } else st.mode = "exam"; startBeat(); render(); return; }
     const sec = t.closest("[data-sec]"); if (sec && !sec.disabled) { st.mode = "exam"; st.cur = +sec.dataset.sec; dirty(); render(); scrollTo(0, 0); return; }
@@ -419,7 +538,11 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     if (t.closest("[data-review]")) { st.mode = "review"; render(); scrollTo(0, 0); return; }
     if (t.closest("[data-submit]")) { confirmBox("¿Entregar el examen? · 确定交卷？", "Después de entregar ya no puedes cambiar nada. · 交卷后不能再改。", "Entregar · 交卷", () => submit("student")); return; }
     if (t.closest("[data-again]")) { startPreview(P.doc); return; }
-    const pl = t.closest("[data-play]"); if (pl && !pl.disabled) { const k = pl.dataset.play; if ((st.plays[k] || 0) >= st.exam.plays) return; st.plays[k] = (st.plays[k] || 0) + 1; try { new Audio(pl.dataset.url).play().catch(() => { }); } catch { } dirty(); render(); return; }
+    const mg = t.closest("[data-mgo]"); if (mg) { const [id, r] = mg.dataset.mgo.split("|"); const p = mockOf(id); if (p) startMock(p, r === "1"); return; }
+    const ml = t.closest("[data-mlast]"); if (ml) { const p = mockOf(ml.dataset.mlast), m = mk.get(ml.dataset.mlast); if (!p || !m.last) return; P = { doc: p, mock: true }; st = { mode: "done", exam: EC.forStudent(p, m.last.seed), seed: m.last.seed, ans: m.last.ans || {}, plays: {}, photos: [] }; render(); scrollTo(0, 0); return; }
+    if (t.closest("[data-mlist]")) { saveRun(); try { speechSynthesis.cancel(); } catch { } P = null; st = { mode: "mocks" }; render(); scrollTo(0, 0); return; }
+    if (t.closest("[data-voicetest]")) { speak("你好！欢迎参加模拟考试。", P?.doc?.rate); return; }
+    const pl = t.closest("[data-play]"); if (pl && !pl.disabled) { const k = pl.dataset.play; if ((st.plays[k] || 0) >= st.exam.plays) return; st.plays[k] = (st.plays[k] || 0) + 1; if (pl.dataset.url) { try { new Audio(pl.dataset.url).play().catch(() => { }); } catch { } } else speak(sayOf(k), st.exam.rate); dirty(); render(); return; }
     const a = t.closest("[data-a]"); if (a) { const [si, ii] = a.dataset.a.split("|"); A(si)[ii] = a.dataset.v; dirty(); render(); return; }
     const tl = t.closest("[data-tile]"); if (tl) { const [si, ii, j] = tl.dataset.tile.split("|"); const s = st.exam.secs[si]; A(si)[ii] = [...(A(si)[ii] || []), s.items[ii].tiles[j].t]; dirty(); render(); return; }
     const un = t.closest("[data-un]"); if (un) { const [si, ii, n] = un.dataset.un.split("|"); A(si)[ii] = (A(si)[ii] || []).filter((_, k) => k !== +n); dirty(); render(); return; }
@@ -443,7 +566,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   ["copy", "cut", "paste", "contextmenu", "drop"].forEach(ev => document.addEventListener(ev, e => { if (document.body.classList.contains("exam")) e.preventDefault(); }));
   // leaving the page (another tab, another program, minimising) is counted; picking a photo file is not
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "hidden" || picking || !["exam", "photo", "review"].includes(st.mode)) return;
+    if (document.visibilityState !== "hidden" || picking || P?.mock || !["exam", "photo", "review"].includes(st.mode)) return;
     st.leaves++;
     if (st.leaves >= st.exam.maxLeave) { submit("leave"); return; }
     save(); render();
@@ -472,6 +595,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   }
   async function boot() {
     const h = location.hash;
+    if (MOCK) { document.title = "Simulacros · 模拟考试 · 思源"; document.documentElement.lang = "zh"; st = { mode: "mocks" }; return render(); }
     if (h.startsWith("#p=")) { st.tok = decodeURIComponent(h.slice(3)); document.title = "Fotos del examen · 拍照上传"; return phoneLoad(); }
     if (h.startsWith("#preview=")) {
       const id = decodeURIComponent(h.slice(9));
