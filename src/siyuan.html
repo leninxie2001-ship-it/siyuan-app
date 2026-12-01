@@ -4786,7 +4786,7 @@ function visitForm(kind, o = {}) {
   const el = openSheet(`<form id="vform" style="display:grid;gap:12px">
     <div class="row"><h2>${L(kind === "trial" ? "约试课" : "安排补课（Recuperación）")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
     <p class="muted" style="margin:0;font-size:12.5px">${L(kind === "trial" ? "学生只加进选的那一节课，不进班级名单；老师点名单上会显示“试课”。上完以后在首页跟进：报名、再约或不报名。" : "学生只加进补课的那一节，不进那个班的名单；老师点名单上会显示“补课”。点到以后，缺的那节就算补上了。")}</p>
-    ${lead && !sid ? `<div class="banner">${esc(L("{0} 还不是学生：保存时会用意向登记的名字和电话登记一个学生（状态“试听”），以后可以再补全资料。", leadWho(lead)))}</div>` : `<label class="f">${L("学生")}<input list="vstl" id="vstu" placeholder="${L("输入名字或学号")}" value="${esc(sid ? `${sname(stu(sid))}${stu(sid)?.code ? ` · ${stu(sid).code}` : ""}` : "")}" autocomplete="off"><datalist id="vstl">${stuOpts.map(s => `<option value="${esc(`${sname(s)}${s.code ? ` · ${s.code}` : ""}`)}">`).join("")}</datalist></label>`}
+    ${lead && !sid ? `<div class="banner">${esc(L("{0} 还不是学生：保存时会用意向登记的名字和电话登记一个学生（状态“试听”），以后可以再补全资料。", leadWho(lead)))}</div>` : `<label class="f">${L("学生")}<input list="vstl" id="vstu" placeholder="${L(kind === "trial" ? "输入名字或学号；新学生直接写名字" : "输入名字或学号")}" value="${esc(sid ? `${sname(stu(sid))}${stu(sid)?.code ? ` · ${stu(sid).code}` : ""}` : "")}" autocomplete="off"><datalist id="vstl">${stuOpts.map(s => `<option value="${esc(`${sname(s)}${s.code ? ` · ${s.code}` : ""}`)}">`).join("")}</datalist></label>`}
     ${kind === "recup" ? `<label class="f">${L("补哪一节（学生缺的课）")}<select name="from" id="vfrom"></select></label>` : ""}
     <label class="f">${L(kind === "trial" ? "试哪个班" : "去哪个班补")}<select name="k" id="vk" required></select></label>
     <label class="f">${L("哪一节")}<select name="sess" id="vsess" required></select></label>
@@ -4808,11 +4808,14 @@ function visitForm(kind, o = {}) {
   f.addEventListener("submit", async e => {
     e.preventDefault();
     const c = CL().find(x => x.id === f.sess.value); if (!c) return toast(L("请选一节课"));
-    let id = pickSid(); if (!id && !(lead && !sid)) return toast(L("请从列表里选一个学生"));
+    let id = pickSid(); const typed = !lead || sid ? $("#vstu", el).value.trim() : "";
+    // 试课: a name that is not in the list registers a new student with just that name
+    if (!id && !(lead && !sid) && !(kind === "trial" && typed)) return toast(L("请从列表里选一个学生"));
     if (kind === "recup" && !f.from.value) return toast(L("请选要补的那节课"));
     if ((c.studentIds || []).includes(id)) return toast(L("这个学生已经在这节课的名单上了"));
     const now = new Date().toISOString(), by = S.acct?.id || "";
     try {
+      if (!id && typed) { id = newId("students"); const zh = /[\u3400-\u9fff]/.test(typed); await save("students", id, { nameZh: zh ? typed : "", nameEs: zh ? "" : typed, phone: "", parents: [], status: "试听", level: c.level || "", locationId: c.locationId || "", code: nextCode(), regDate: today(), note: L("约试课时登记"), createdAt: now, createdBy: by }); }
       if (!id) { id = newId("students"); const par = lead.who === "家长"; await save("students", id, { nameEs: par ? lead.childName || lead.name || "" : lead.name || "", phone: par ? "" : lead.phone || "", parents: par ? [{ name: lead.name || "", phone: lead.phone || "", relation: lead.relation || "母亲" }] : [], status: "试听", level: c.level || "", locationId: c.locationId || "", code: nextCode(), regDate: today(), note: L("约试课时从意向登记建的"), createdAt: now, createdBy: by }); }
       const fr = kind === "recup" ? CL().find(x => x.id === f.from.value) : null;
       await save("visits", newId("visits"), { kind, sid: id, sess: c.id, courseId: c.courseId || "", date: c.date, start: c.start || "", end: c.end || "", tid: c.teacherId || "", ...(fr ? { from: fr.id, fromDate: fr.date, fromLabel: cname(fr) } : {}), ...(lead ? { leadId: lead.id } : {}), note: f.note.value.trim(), by, at: now });
@@ -4870,17 +4873,24 @@ function wireAdder(el, has, cls, onAdd) {
   const box = $(".tstuadd", el), q = $(".sasearch", box), res = $(".sares", box);
   const show = () => { const k = q.value.trim().toLowerCase(); if (!k) { res.innerHTML = ""; return; }
     const m = S.students.filter(x => !has().includes(x.id) && x.status !== "不上课了" && [x.nameZh, x.nameEs, x.code, x.phone].some(v => (v || "").toLowerCase().includes(k))).slice(0, 8);
-    res.innerHTML = m.map(x => `<div class="row sarow">${avatar(x)}<b>${esc(sname(x))}</b><span class="muted" style="font-size:12px">${esc([x.code, x.level].filter(Boolean).join(" · "))}</span><span class="spacer"></span><button type="button" class="btn small" data-saadd="${x.id}">${L("加进来")}</button></div>`).join("") || `<span class="muted" style="font-size:13px">${L("没有找到，可以在下面登记新学生")}</span>`; };
+    res.innerHTML = m.map(x => `<div class="row sarow">${avatar(x)}<b>${esc(sname(x))}</b><span class="muted" style="font-size:12px">${esc([x.code, x.level].filter(Boolean).join(" · "))}</span><span class="spacer"></span><button type="button" class="btn small" data-saadd="${x.id}">${L("加进来")}</button></div>`).join("") || (box.dataset.m === "trial" ? "" : `<span class="muted" style="font-size:13px">${L("没有找到，可以在下面登记新学生")}</span>`);
+    // 试课: someone new only needs a name
+    if (box.dataset.m === "trial") res.insertAdjacentHTML("beforeend", `<div class="row sarow"><span class="muted" style="font-size:12.5px">${L(m.length ? "不是上面的人？" : "系统里还没有这个人")}</span><span class="spacer"></span><button type="button" class="btn small primary" data-saquick>${esc(L("＋ 用“{0}”登记试课", q.value.trim()))}</button></div>`); };
   q.addEventListener("input", show);
   el.addEventListener("click", async e => {
     // the same button closes the box; another kind of add (试课 / 补课 / 加进这个班) keeps it open
-    const o = e.target.closest("[data-saopen]"); if (o) { const m = o.dataset.samode || ""; box.hidden = !box.hidden && box.dataset.m === m; box.dataset.m = m; if (!box.hidden) q.focus(); return; }
+    const o = e.target.closest("[data-saopen]"); if (o) { const m = o.dataset.samode || ""; box.hidden = !box.hidden && box.dataset.m === m; box.dataset.m = m; show(); if (!box.hidden) q.focus(); return; }
+    const qb = e.target.closest("[data-saquick]"); if (qb) { const nm = q.value.trim(); if (!nm) return; qb.disabled = true;
+      const now = new Date().toISOString(), id = newId("students"), zh = /[\u3400-\u9fff]/.test(nm);
+      const d = { nameZh: zh ? nm : "", nameEs: zh ? "" : nm, phone: "", parents: [], status: "试听", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("试课时登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
+      try { await S.db.collection("students").doc(id).set(d); if (!stu(id)) S.students = [...S.students, { id, ...d }]; await onAdd(id); q.value = ""; show(); }
+      catch (err) { qb.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
     const a = e.target.closest("[data-saadd]"); if (a) { a.disabled = true; try { await onAdd(a.dataset.saadd); show(); } catch (err) { a.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
     const nb = e.target.closest("[data-sanew]"); if (!nb) return;
     const f = Object.fromEntries([...box.querySelectorAll("[data-sf]")].map(i => [i.dataset.sf, i.value.trim()]));
     if (!f.nameZh && !f.nameEs) return toast(L("请至少填写一个名字"));
     const now = new Date().toISOString(), id = newId("students");
-    const d = { nameZh: f.nameZh, nameEs: f.nameEs, phone: f.phone, email: f.email, gender: f.gender, birth: f.birth, parents: f.pname || f.pphone ? [{ name: f.pname, phone: f.pphone, relation: "其他" }] : [], status: "上课中", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("老师登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
+    const d = { nameZh: f.nameZh, nameEs: f.nameEs, phone: f.phone, email: f.email, gender: f.gender, birth: f.birth, parents: f.pname || f.pphone ? [{ name: f.pname, phone: f.pphone, relation: "其他" }] : [], status: box.dataset.m === "trial" ? "试听" : "上课中", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("老师登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
     nb.disabled = true;
     try { await S.db.collection("students").doc(id).set(d); if (!stu(id)) S.students = [...S.students, { id, ...d }]; await onAdd(id); box.querySelectorAll("[data-sf]").forEach(i => { i.value = ""; }); $(".sanew", box).open = false; }
     catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); }
@@ -5480,7 +5490,7 @@ Object.assign(ES, {"我的申请": "Mis solicitudes", "办公室回复：{0}": "
 Object.assign(ES, {"停课原因": "Motivo de la cancelación", "例：老师生病、节日、学校活动": "Ej.: profesor enfermo, feriado, actividad escolar", "这一节不会再显示在课表里，也不算上课节数，可以在班级里恢复。": "Esta clase deja de aparecer en el horario y no cuenta como dada; se puede restaurar desde el grupo.", "不取消": "No cancelar", "确认停课": "Confirmar cancelación"});
 Object.assign(ES, {"停课记录": "Clases canceladas", "停课": "Cancelada", "没写原因": "Sin motivo"});
 Object.assign(ES, {"＋ 给自己排课": "＋ Programar mi clase", "修改排课": "Editar horario", "由 {0} 在 {1} 排的课": "Programada por {0} el {1}", "换头像": "Cambiar foto", "上传头像": "Subir foto", "头像已更新": "Foto actualizada", "哪个班的课": "¿De qué grupo es la clase?", "选择班级": "Elige el grupo", "不属于系统里的班（自己填）": "No es un grupo del sistema (escribir)", "以前填的是：{0}。请在上面选对应的班级。": "Antes decía: {0}. Elige arriba el grupo correspondiente.", "课程名称": "Nombre de la clase", "例：合作学校 HSK4": "Ej.: HSK4 colegio aliado", "请选择这节 Zoom 课是哪个班的": "Elige a qué grupo pertenece esta clase de Zoom", "请填写课程名称": "Escribe el nombre de la clase", "未绑定班级": "Sin grupo", "{0} 个时段还没绑定班级": "{0} horarios sin grupo", "点开时段，在“哪个班的课”里选一个班：{0}": "Abre el horario y elige un grupo en «¿De qué grupo es la clase?»: {0}"});
-Object.assign(ES, {"调课": "Cambiar de fecha", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
+Object.assign(ES, {"调课": "Cambiar de fecha", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
 /* ---------- CSV ---------- */
 async function exportCsv() {
   const head = ["中文名", "西语名 / Nombre", "学号", "C.I. / 护照号", "所属教学点", "状态", "级别", "性别", "出生日期", "登记日期", "电话", "邮箱", "地址", "家长1", "家长1电话", "家长1地址", "家长2", "家长2电话", "最近上课", "下次上课", "欠费", "HSK"].map(k => L(k));
