@@ -1362,9 +1362,10 @@ function clsCard(c) {
 }
 
 function viewStudents() {
-  const nl = S.students.filter(s => !isHy(s) && !isExam(s) && inLoc(s) && s.status !== "不上课了").length, nh = S.students.filter(s => isHy(s) && (isHyOn(s) || inLoc(s)) && s.status !== "不上课了").length, no = S.students.filter(s => isHyOn(s) && s.status !== "不上课了").length, ne = S.students.filter(s => isExam(s) && inLoc(s)).length;
-  const k = ["huayi", "hyon", "exam"].includes(S.stKind) ? S.stKind : "local";
-  return `<div class="row" style="margin-bottom:12px"><div class="payseg" role="group"><button type="button" data-stkind="local" aria-pressed="${k === "local"}">${L("本地学生")} <span class="muted">${nl}</span></button><button type="button" data-stkind="huayi" aria-pressed="${k === "huayi"}">${L("华裔学生")} <span class="muted">${nh}</span></button><button type="button" data-stkind="hyon" aria-pressed="${k === "hyon"}">${L("华裔网课")} <span class="muted">${no}</span></button><button type="button" data-stkind="exam" aria-pressed="${k === "exam"}">${L("HSK 考生")} <span class="muted">${ne}</span></button></div></div>` + (k === "huayi" ? viewHuayi(false) : k === "hyon" ? viewHuayi(true) : k === "exam" ? viewExamStudents() : viewLocalStudents());
+  const nl = S.students.filter(s => !isHy(s) && !isExam(s) && inLoc(s) && s.status !== "不上课了").length, nh = S.students.filter(s => isHy(s) && (isHyOn(s) || inLoc(s)) && s.status !== "不上课了").length, ne = S.students.filter(s => isExam(s) && inLoc(s)).length;
+  if (S.stKind === "hyon") { S.stKind = "huayi"; S.hyM = "on"; }
+  const k = ["huayi", "exam"].includes(S.stKind) ? S.stKind : "local";
+  return `<div class="row" style="margin-bottom:12px"><div class="payseg" role="group"><button type="button" data-stkind="local" aria-pressed="${k === "local"}">${L("本地学生")} <span class="muted">${nl}</span></button><button type="button" data-stkind="huayi" aria-pressed="${k === "huayi"}">${L("华裔学生")} <span class="muted">${nh}</span></button><button type="button" data-stkind="exam" aria-pressed="${k === "exam"}">${L("HSK 考生")} <span class="muted">${ne}</span></button></div></div>` + (k === "huayi" ? viewHuayi() : k === "exam" ? viewExamStudents() : viewLocalStudents());
 }
 // HSK 考生: people who only took an HSK exam here; their sittings and results come from the HSK scores on their record
 function viewExamStudents() {
@@ -3195,11 +3196,12 @@ function hyNow(s) {
   return { off, on };
 }
 const HY_MODES = [["", "全部"], ["off", "线下课"], ["on", "线上课"], ["none", "没上课的"], ["grad", "毕业（回国读大学）"]];
-function viewHuayi(online) {
-  const q = S.q.trim().toLowerCase();
+// 线上课 is the old 华裔网课 list: it adds the 网课班 picker and registers online students
+function viewHuayi() {
+  const q = S.q.trim().toLowerCase(), online = S.hyM === "on";
   // online students have no school location, so the location picker does not hide them; 华裔学生 lists everyone, 线下 and 线上
-  const all = S.students.filter(s => isHy(s) && (online ? !!s.hyOnline : s.hyOnline || inLoc(s)));
-  const gOf = gsOfStu, now = Object.fromEntries(all.map(s => [s.id, hyNow(s)])), M = online ? "" : S.hyM || "";
+  const all = S.students.filter(s => isHy(s) && (s.hyOnline || inLoc(s)));
+  const gOf = gsOfStu, now = Object.fromEntries(all.map(s => [s.id, hyNow(s)])), M = S.hyM || "";
   const stOk = s => S.stFilter === "all" ? true : S.stFilter === "active" || S.stFilter === "owe" ? s.status !== "不上课了" : s.status === S.stFilter;
   // graduates have stopped, so that list ignores the status picker
   const inM = (s, m) => m === "grad" ? !!s.grad : m === "off" ? now[s.id].off.length > 0 : m === "on" ? now[s.id].on.length > 0 : m === "none" ? !s.grad && !now[s.id].off.length && !now[s.id].on.length : true;
@@ -3216,7 +3218,7 @@ function viewHuayi(online) {
   const noG = base.filter(s => !s.grade).length;
   const cfg = hyCfg();
   return `<section class="panel">
-    <div class="row"><h2>${L(online ? "华裔网课学生" : "华裔学生")}</h2><span class="muted">${L("{0} 人", list.length)}</span><span class="spacer"></span>
+    <div class="row"><h2>${L("华裔学生")}</h2><span class="muted">${L("{0} 人", list.length)}</span><span class="spacer"></span>
       <button class="btn" data-famwin>👪 ${L("家庭")}${S.families.length ? ` (${S.families.length})` : ""}</button>${noPay() ? "" : `<button class="btn" data-hycfg>${L("学费设置")}</button>`}<button class="btn primary" data-act="newstu">${L(online ? "＋ 登记网课学生" : "＋ 登记华裔学生")}</button></div>
     <div class="row">
       <input id="q" placeholder="${L("搜索姓名、学号、电话、家长")}" value="${esc(S.q)}" style="flex:1 1 220px">
@@ -3224,8 +3226,8 @@ function viewHuayi(online) {
       ${noPay() ? "" : `<select id="hyf" style="width:auto">${[["", "学费：全部"], ["due", "要催的（过期、快到期、没交）"], ["over", "已过期"], ["soon", "快到期"], ["none", "没有缴费记录"]].map(([v, l]) => `<option value="${v}" ${(S.hyF || "") === v ? "selected" : ""}>${L(l)}</option>`).join("")}</select>`}
       ${online ? `<select id="hygrp" style="width:auto"><option value="">${L("全部网课班")}</option>${hyOnGroups().map(g => `<option value="${g.id}" ${S.hyGrp === g.id ? "selected" : ""}>${esc(`${g.name || ""} · ${tch(g.teacherId)?.name || L("未定老师")}`)}</option>`).join("")}</select>` : ""}
     </div>
-    ${online ? "" : `<div class="lfilt">${HY_MODES.map(([v, l]) => `<button class="${M === v ? "on" : ""}" data-hym="${v}">${L(l)} <span>${mCount(v)}</span></button>`).join("")}</div>
-    ${M === "grad" && !list.length ? `<p class="muted" style="margin:0;font-size:12.5px">${L("在学生资料里点“编辑”，勾上“已毕业（回国读大学等）”。")}</p>` : ""}`}
+    <div class="lfilt">${HY_MODES.map(([v, l]) => `<button class="${M === v ? "on" : ""}" data-hym="${v}">${L(l)} <span>${mCount(v)}</span></button>`).join("")}</div>
+    ${M === "grad" && !list.length ? `<p class="muted" style="margin:0;font-size:12.5px">${L("在学生资料里点“编辑”，勾上“已毕业（回国读大学等）”。")}</p>` : ""}
     <div class="lfilt">${[["", L("全部年级"), base.length], ...gs.map(([g, c]) => [g, hyGradeL(g), c]), ...(noG ? [["?", L("未填年级"), noG]] : [])].map(([v, l, c]) => `<button class="${(S.hyG || "") === v ? "on" : ""}" data-hyg="${esc(v)}">${esc(l)} <span>${c}</span></button>`).join("")}</div>
     ${!noPay() && !(cfg.half || cfg.year) ? `<p class="muted" style="margin:0;font-size:12.5px">${L("还没设学费价格。点“学费设置”填上半年和一年的价格，记录付款时会自动带出来。")}</p>` : ""}
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("姓名")}</th><th>${L("年级")}</th><th>${L(online ? "网课班" : "现在上的班")}</th><th>${L("状态")}</th>${S.loc || online ? "" : `<th>${L("教学点")}</th>`}<th>${L("家长")}</th>${noPay() ? "" : `<th>${L("学费")}</th>`}</tr></thead><tbody>
@@ -3635,7 +3637,7 @@ function studentForm(s, fill, onSaved) {
       <label class="f">${L("C.I. / 护照号")}<input name="idNo" value="${esc(s.idNo)}"></label>
       <label class="f">${L("性别")}<select name="gender">${opts(["", "男", "女"], s.gender || "")}</select></label>
       <label class="f">${L("出生日期")}<input name="birth" type="date" value="${esc(s.birth)}"></label>
-      <label class="f">${L("学生类别")}<select name="huayi"><option value="">${L("本地学生")}</option><option value="1" ${(isNew ? S.stKind === "huayi" : isHy(s) && !isHyOn(s)) ? "selected" : ""}>${L("华裔学生")}</option><option value="hyon" ${(isNew ? S.stKind === "hyon" : isHyOn(s)) ? "selected" : ""}>${L("华裔网课学生")}</option><option value="exam" ${(isNew ? S.stKind === "exam" : isExam(s)) ? "selected" : ""}>${L("HSK 考生（只考试）")}</option></select></label>
+      <label class="f">${L("学生类别")}<select name="huayi"><option value="">${L("本地学生")}</option><option value="1" ${(isNew ? S.stKind === "huayi" && S.hyM !== "on" : isHy(s) && !isHyOn(s)) ? "selected" : ""}>${L("华裔学生")}</option><option value="hyon" ${(isNew ? S.stKind === "huayi" && S.hyM === "on" : isHyOn(s)) ? "selected" : ""}>${L("华裔网课学生")}</option><option value="exam" ${(isNew ? S.stKind === "exam" : isExam(s)) ? "selected" : ""}>${L("HSK 考生（只考试）")}</option></select></label>
       <label class="f hyonly">${L("年级")}<select name="grade"><option value="">${L("选择年级")}</option>${[...HY_GRADES, ...(s.grade && !HY_GRADES.includes(s.grade) ? [s.grade] : [])].map(g => `<option value="${esc(g)}" ${s.grade === g ? "selected" : ""}>${esc(hyGradeL(g))}</option>`).join("")}</select></label>
       <label class="f hyonly">${L("毕业")}<span style="display:flex;gap:6px;align-items:center;font-weight:400;min-height:38px"><input type="checkbox" name="grad" style="width:auto" ${s.grad ? "checked" : ""}> ${L("已毕业（回国读大学等）")}</span></label>
       <div class="f hyononly" style="grid-column:1/-1">${L("网课班")}<div class="chips" style="display:flex;flex-wrap:wrap;gap:4px 12px">${hyOnGroups().map(g => `<label style="display:flex;gap:4px;align-items:center;margin:0;font-weight:400"><input type="checkbox" name="groupIds" value="${g.id}" style="width:auto" ${s.id && inG(g, s) || !s.id && (s.groupIds || []).includes(g.id) ? "checked" : ""}> ${esc(g.name || "")} <span class="muted">${esc(tch(g.teacherId)?.name || "")}</span></label>`).join("") || `<span class="muted">${L("班级总表里还没有华裔网课班")}</span>`}</div></div>
@@ -4653,7 +4655,7 @@ function attForm(c) {
     <div class="muted" style="font-size:13.5px"><b style="color:var(--fg)">${kName(c)}</b> · ${tLink(c.teacherId, esc(tLabel(c)))}${loc ? ` · ${esc(lname(loc))}` : ""}${roomName(c) ? ` · ${esc(roomName(c))}` : ""}</div>
     ${future ? `<div class="banner" style="margin:0">${L("这节课还没到，上课当天才能登记考勤。")}</div>` : ""}
     <div class="attphs" id="attphs">${photoBox("photoStart")}${photoBox("photoEnd")}</div>
-    <div class="panel"><div class="row"><h3>${L("学生考勤和作业")}</h3><span class="muted">${esc(L("{0} 名学生", ids.length))}</span><span class="spacer"></span>${future || !ids.length ? "" : `<button type="button" class="btn small" data-allp>${L("全部到")}</button>`}${canAdd ? `<button type="button" class="btn small" data-saopen data-samode="tmp">${L("＋ 临时上课")}</button><button type="button" class="btn small" data-saopen data-samode="all">${L("＋ 加进这个班")}</button>` : ""}</div>
+    <div class="panel"><div class="row"><h3>${L("学生考勤和作业")}</h3><span class="muted">${esc(L("{0} 名学生", ids.length))}</span><span class="spacer"></span>${future || !ids.length ? "" : `<button type="button" class="btn small" data-allp>${L("全部到")}</button>`}${canAdd ? `<button type="button" class="btn small" data-saopen data-samode="trial">${L("＋ 试课")}</button><button type="button" class="btn small" data-saopen data-samode="recup">${L("＋ 补课")}</button><button type="button" class="btn small" data-saopen data-samode="all">${L("＋ 加进这个班")}</button>` : ""}</div>
       ${canAdd ? stuAdderHtml() : ""}
       <div class="grid2">
         <label class="f">${L("今天的作业")}<input name="hwTitle" value="${esc(a0.hwTitle || "")}" placeholder="${L("例：第 5 课练习册")}"></label>
@@ -4667,15 +4669,17 @@ function attForm(c) {
   </form>`);
   if (me && c.teacherId === myTid() && c.date >= today()) wireRq(el, c);
   if (future) el.querySelectorAll("#attform input:not(.sa):not(.rqin), #attform textarea:not([data-rqr]), #attform [data-st]").forEach(x => x.disabled = true);
-  // both put the student on the roster; 临时上课 also marks them so the office can make them regular or take them out
-  let mode = "tmp";
-  el.addEventListener("click", e => { const b = e.target.closest("[data-samode]"); if (b) { mode = b.dataset.samode; const q = el.querySelector(".sasearch"); if (q) q.placeholder = L(mode === "tmp" ? "临时上课的学生：搜名字、学号或电话" : "加进这个班的学生：搜名字、学号或电话"); el.querySelectorAll("[data-samode]").forEach(x => x.classList.toggle("primary", x === b)); } }, true);
+  // 试课 / 补课 put the student in this lesson only (a visit, followed up on the home page); 加进这个班 puts them on the roster
+  let mode = "trial";
+  const saPh = { trial: "试课的学生：搜名字、学号或电话", recup: "补课的学生：搜名字、学号或电话", all: "加进这个班的学生：搜名字、学号或电话" };
+  el.addEventListener("click", e => { const b = e.target.closest("[data-samode]"); if (b) { mode = b.dataset.samode; const q = el.querySelector(".sasearch"); if (q) q.placeholder = L(saPh[mode]); el.querySelectorAll("[data-samode]").forEach(x => x.classList.toggle("primary", x === b)); } }, true);
   if (canAdd) wireAdder(el, () => ids, c, async sid => {
-    if (mode === "tmp") { await setInClass([c], sid, true, { at: new Date().toISOString(), by: S.acct?.id || "", date: c.date }); guests.add(sid); } else await setInClass([c], sid, true);
+    if (mode === "all") await setInClass([c], sid, true);
+    else { const v = await visitHere(c, sid, mode); if (v) c.visits = [...(c.visits || []), v]; }
     ids.push(sid);
     const list = $(".attlist", el); if (!list.querySelector(".attstu")) list.innerHTML = "";
     list.insertAdjacentHTML("beforeend", row(sid)); if (future) list.lastElementChild.querySelectorAll("input, [data-st]").forEach(x => x.disabled = true);
-    toast(L(mode === "tmp" ? "{0} 临时加进班级，等办公室确认" : "已加进这个班：{0}", sname(stu(sid))));
+    toast(L(mode === "trial" ? "{0} 来试这节课，首页会提醒办公室跟进" : mode === "recup" ? "{0} 在这节课补课" : "已加进这个班：{0}", sname(stu(sid))));
   });
   el.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) closeSheet();
@@ -4767,6 +4771,14 @@ function visitPanel() {
 }
 // a student's misses (缺课 / 请假) in the last 90 days that are not made up yet
 const stuMisses = sid => { const t = today(), made = new Set(S.visits.filter(v => v.kind === "recup" && v.from && v.result !== "cancel").map(v => v.from)); return CL().filter(c => c.date <= t && c.date >= addDays(t, -90) && ["a", "x"].includes(attOf(c.id)?.marks?.[sid]?.st) && !made.has(c.id)).sort((a, b) => b.date.localeCompare(a.date)); };
+// a 试课 or 补课 added from the attendance list: this lesson only; a 补课 counts against the student's latest lesson still to make up
+async function visitHere(c, sid, kind) {
+  const fr = kind === "recup" ? stuMisses(sid)[0] : null, now = new Date().toISOString(), by = S.acct?.id || "";
+  const v = { kind, sid, sess: c.id, courseId: c.courseId || "", date: c.date, start: c.start || "", end: c.end || "", tid: c.teacherId || "", ...(fr ? { from: fr.id, fromDate: fr.date, fromLabel: cname(fr) } : {}), note: "", by, at: now };
+  await S.db.collection("visits").doc(newId("visits")).set(v);
+  const s = stu(sid); if (kind === "trial" && !isTch() && s && !["上课中", "试听"].includes(s.status)) { const { id: _, ...d } = s; await save("students", sid, { ...d, status: "试听", checkedAt: today() }); }
+  return v;
+}
 function visitForm(kind, o = {}) {
   const t = today(), lead = o.leadId ? S.leads.find(x => x.id === o.leadId) : null;
   let sid = o.sid || lead?.studentId || "";
@@ -4861,7 +4873,8 @@ function wireAdder(el, has, cls, onAdd) {
     res.innerHTML = m.map(x => `<div class="row sarow">${avatar(x)}<b>${esc(sname(x))}</b><span class="muted" style="font-size:12px">${esc([x.code, x.level].filter(Boolean).join(" · "))}</span><span class="spacer"></span><button type="button" class="btn small" data-saadd="${x.id}">${L("加进来")}</button></div>`).join("") || `<span class="muted" style="font-size:13px">${L("没有找到，可以在下面登记新学生")}</span>`; };
   q.addEventListener("input", show);
   el.addEventListener("click", async e => {
-    if (e.target.closest("[data-saopen]")) { box.hidden = !box.hidden; if (!box.hidden) q.focus(); return; }
+    // the same button closes the box; another kind of add (试课 / 补课 / 加进这个班) keeps it open
+    const o = e.target.closest("[data-saopen]"); if (o) { const m = o.dataset.samode || ""; box.hidden = !box.hidden && box.dataset.m === m; box.dataset.m = m; if (!box.hidden) q.focus(); return; }
     const a = e.target.closest("[data-saadd]"); if (a) { a.disabled = true; try { await onAdd(a.dataset.saadd); show(); } catch (err) { a.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
     const nb = e.target.closest("[data-sanew]"); if (!nb) return;
     const f = Object.fromEntries([...box.querySelectorAll("[data-sf]")].map(i => [i.dataset.sf, i.value.trim()]));
@@ -5358,12 +5371,12 @@ function myProfileForm() {
 
 Object.assign(ES, {"{0} 个班在上": "{0} grupos activos", "{0}（原老师）": "{0} (profesor original)", "“{0}”从这天起由 {1} 换成 {2}": "«{0}»: desde este día pasa de {1} a {2}", "“{0}”由 {1} 代上": "«{0}» la dio {1} como reemplazo", "一节一节选": "Elegir clase por clase", "上个月": "Mes anterior", "上了几节": "Clases dadas", "上课统计": "Clases dadas por profesor", "下个月": "Mes siguiente", "从哪天起换老师": "Desde qué día cambia el profesor", "带班时间": "Periodo a su cargo", "代课和换老师": "Reemplazos y cambios de profesor", "休假": "De licencia", "你现在用的是初始密码。设好新密码以后，下次就用新密码登录，用户名还是 {0}。": "Estás usando la contraseña inicial. Después de crear una nueva, entra con ella; tu usuario sigue siendo {0}.", "例：中文、西语、英语": "Ej.: chino, español, inglés", "例：教龄、擅长教什么、学历": "Ej.: años de experiencia, especialidad, estudios", "保存后生效": "Se aplica al guardar", "保存新密码": "Guardar contraseña nueva", "修改我的资料": "Editar mis datos", "其中代课": "Reemplazos", "初始密码 {0}，还没改": "Contraseña inicial {0}, sin cambiar", "初始密码：{0}（第一次登录会让你改成自己的密码）": "Contraseña inicial: {0} (al entrar por primera vez te pedirá crear la tuya)", "发给老师": "Enviar a los profesores", "只算到今天、没取消的课。代课算在实际上课的老师名下。": "Cuenta solo clases hasta hoy y no canceladas. Los reemplazos cuentan para quien dio la clase.", "合计 {0} 节 · {1} 小时": "Total {0} clases · {1} horas", "名字、状态和上课安排由办公室管理，需要改请联系办公室。密码在右上角你的名字里改。": "El nombre, el estado y el horario los maneja la oficina; para cambiarlos, contáctala. La contraseña se cambia tocando tu nombre arriba a la derecha.", "安排代课": "Programar reemplazo", "安排代课：{0}": "Programar reemplazo: {0}", "小时": "Horas", "已安排 {0} 节代课": "{0} reemplazos programados", "已换给 {0}": "Ahora con {0}", "已改成自己的密码": "Ya cambió su contraseña", "已重置为 {0}，老师下次登录时要改密码": "Restablecida a {0}; al entrar deberá cambiarla", "带过的班": "Grupos anteriores", "开账号": "Crear cuenta", "开通中…": "Creando…", "开通了 {0} 个账号": "{0} cuentas creadas", "开通选中的账号": "Crear las cuentas marcadas", "思源系统老师账号": "Cuentas de profesor del sistema Siyuan", "我的资料": "Mis datos", "教师": "Profesores", "新密码不能和初始密码一样。": "La contraseña nueva no puede ser igual a la inicial.", "替 {0} 上“{1}”": "Reemplazó a {0} en «{1}»", "最近 30 天考勤完成 {0} / {1} 节": "Asistencia completa en {0} de {1} clases (últimos 30 días)", "本周 {0} 小时": "{0} h esta semana", "没有代课或换老师的记录": "Sin reemplazos ni cambios de profesor", "没有改动": "Sin cambios", "没有账号": "Sin cuenta", "现在没有在上的班": "No tiene grupos activos", "现在的课": "Clases actuales", "用初始密码 {0}": "Usar la contraseña inicial {0}", "重置为 {0}": "Restablecer a {0}", "用别人给的密码登录后，系统会要求改成自己的密码。": "Al entrar con una contraseña dada por otra persona, el sistema pedirá crear una propia.", "用户名用老师的西语名（可以改），初始密码都是 {0}。老师第一次登录时必须改成自己的密码。": "El usuario es el nombre en español del profesor (se puede cambiar) y la contraseña inicial es {0}. Al entrar por primera vez deberá crear la suya.", "登录账号": "Cuenta de acceso", "离职": "Ya no trabaja", "系统只读最近 200 天的课，{0} 之前的不全。": "El sistema carga los últimos 200 días; antes del {0} los datos están incompletos.", "给 {0} 位老师开账号": "Crear cuentas para {0} profesores", "给老师开账号": "Crear cuentas de profesores", "编辑资料": "Editar datos", "老师介绍": "Presentación", "老师照片": "Foto del profesor", "联系方式": "Contacto", "被别人代": "Reemplazado", "请填用户名": "Escribe el usuario", "请设置你自己的密码": "Crea tu propia contraseña", "请重新登录，再设置新密码。": "Vuelve a iniciar sesión y crea la contraseña nueva.", "谁来上": "Quién la da", "还没有写介绍": "Sin presentación", "还没有写介绍，点“编辑资料”可以加。": "Sin presentación; agrégala con «Editar datos».", "还没有填联系方式": "Sin datos de contacto", "还没有结束的班": "Aún no hay grupos terminados", "还没有账号": "Aún sin cuenta", "这个月还没有上过课": "Aún no hay clases este mes", "这天之前的课还算原来的老师，之后的课换给新老师。只是临时代几节课的话，请到老师主页点“安排代课”。": "Las clases antes de ese día siguen contando para el profesor anterior; desde ese día pasan al nuevo. Para reemplazar solo algunas clases, usa «Programar reemplazo» en la página del profesor.", "这段时间都由谁代": "Quién reemplaza en todo el periodo", "这里还没有老师": "Aún no hay profesores aquí", "选一段日期，给这位老师的每节课选代课老师。代课只改这几节，班级本身的老师不变；记录会算在实际上课的老师名下。要长期换老师，请到“编辑班级”里改老师。": "Elige un rango de fechas y un reemplazo para cada clase. Solo cambian esas clases, el grupo conserva su profesor, y el registro cuenta para quien dio la clase. Para un cambio permanente, cambia el profesor en «Editar grupo».", "重置密码为 {0}": "Restablecer contraseña a {0}", "代课": "Reemplazo", "被代": "Reemplazado", "老师忘了密码就点重置，老师下次登录时会再设一个新的。为了安全，系统不保存老师自己设的密码。": "Si el profesor olvida su contraseña, restablécela; al entrar creará una nueva. Por seguridad, el sistema no guarda las contraseñas que crean los profesores."});
 /* ---------- 停课 / 代课申请：老师在自己的课上申请，后台同意停课、安排代课或不同意 ---------- */
-const RQ_KIND = { cancel: "申请停课", sub: "找人代课", move: "改时间补课" };
-// a session moved to another day (补课) remembers where it came from
+const RQ_KIND = { cancel: "申请停课", sub: "找人代课", move: "调课" };
+// a session moved to another day (调课) remembers where it came from
 // 试课 / 补课 visitors of one lesson
 const visitPill = v => !v ? "" : v.kind === "trial" ? `<span class="pill st-试听">${L("试课")}</span>` : `<span class="pill st-待排课" title="${esc(v.fromLabel || "")}">${esc(v.fromDate ? L("补课（缺 {0}）", v.fromDate.slice(5)) : L("补课"))}</span>`;
 const visitCnt = c => { const vs = c.visits || []; if (!vs.length) return ""; const tr = vs.filter(v => v.kind === "trial").length, rc = vs.length - tr; return [tr && `<span class="pill st-试听">${esc(L("{0} 个试课", tr))}</span>`, rc && `<span class="pill st-待排课">${esc(L("{0} 个补课", rc))}</span>`].filter(Boolean).join(" "); };
-const movedPill = c => c.movedFrom ? `<span class="pill st-试听">${esc(L("补课（原 {0}）", c.movedFrom.slice(5)))}</span> ` : "";
+const movedPill = c => c.movedFrom ? `<span class="pill st-试听">${esc(L("调课（原 {0}）", c.movedFrom.slice(5)))}</span> ` : "";
 const rqOf = id => S.requests.filter(r => r.sessionId === id).sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""))[0];
 const rqOpen = () => S.requests.filter(r => r.status === "open").sort((a, b) => (a.date || "").localeCompare(b.date || "") || (a.start || "").localeCompare(b.start || ""));
 const rqPill = r => !r ? "" : r.status === "open" ? `<span class="pill st-待排课">${esc(L("{0}，等待处理", L(RQ_KIND[r.kind] || r.kind)))}</span>`
@@ -5378,7 +5391,7 @@ function rqBoxHtml(c) {
   return `<details class="panel" id="rqbox"><summary><b>${L("这节课上不了？申请停课或找人代课")}</b>${r && r.status === "rejected" ? ` ${rqPill(r)}${r.reply ? ` <span class="muted">${esc(r.reply)}</span>` : ""}` : ""}</summary>
     <div style="display:grid;gap:10px;margin-top:10px">
       <div class="payseg" role="group" style="flex-wrap:wrap">${Object.entries(RQ_KIND).map(([k, l], i) => `<button type="button" data-rqk="${k}" aria-pressed="${i === 0}">${L(l)}</button>`).join("")}</div>
-      <div class="grid2" id="rqmove" hidden><label class="f">${L("补课日期")}<input class="rqin" data-rqd data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD"></label><div class="grid2" style="grid-template-columns:1fr 1fr"><label class="f">${L("开始")}<input class="rqin" type="time" data-rqs value="${esc(c.start || "")}"></label><label class="f">${L("结束")}<input class="rqin" type="time" data-rqe value="${esc(c.end || "")}"></label></div></div>
+      <div class="grid2" id="rqmove" hidden><label class="f">${L("调到哪天")}<input class="rqin" data-rqd data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD"></label><div class="grid2" style="grid-template-columns:1fr 1fr"><label class="f">${L("开始")}<input class="rqin" type="time" data-rqs value="${esc(c.start || "")}"></label><label class="f">${L("结束")}<input class="rqin" type="time" data-rqe value="${esc(c.end || "")}"></label></div></div>
       <label class="f">${L("原因")}<textarea data-rqr rows="2" placeholder="${L("例：生病、家里有事、学校有活动")}"></textarea></label>
       <div class="row"><span class="muted" style="font-size:12.5px">${L("办公室同意以后这节课才会停或换人，结果会显示在“我的课表”最上面。")}</span><span class="spacer"></span><button type="button" class="btn small primary" data-rqsend>${L("提交申请")}</button></div>
     </div></details>`;
@@ -5391,8 +5404,8 @@ function wireRq(el, c) {
     const kind = el.querySelector("[data-rqk][aria-pressed=true]")?.dataset.rqk || "cancel", reason = el.querySelector("[data-rqr]").value.trim();
     if (!reason) return toast(L("请写一下原因"));
     const mv = kind === "move" ? { newDate: el.querySelector("[data-rqd]").value, newStart: el.querySelector("[data-rqs]").value, newEnd: el.querySelector("[data-rqe]").value } : {};
-    if (kind === "move") { if (!mv.newDate) return toast(L("请选补课的日期")); if (!mv.newStart || !mv.newEnd || toMin(mv.newEnd) <= toMin(mv.newStart)) return toast(L("请把补课时间填完整"));
-      if (mv.newDate < today()) return toast(L("补课日期不能早于今天")); if (mv.newDate === c.date && mv.newStart === c.start) return toast(L("补课时间和原来一样")); }
+    if (kind === "move") { if (!mv.newDate) return toast(L("请选调课的日期")); if (!mv.newStart || !mv.newEnd || toMin(mv.newEnd) <= toMin(mv.newStart)) return toast(L("请把调课时间填完整"));
+      if (mv.newDate < today()) return toast(L("调课日期不能早于今天")); if (mv.newDate === c.date && mv.newStart === c.start) return toast(L("调课时间和原来一样")); }
     go.disabled = true;
     const d = { kind, reason, ...mv, status: "open", sessionId: c.id, courseId: c.courseId || "", date: c.date, start: c.start || "", end: c.end || "", label: cname(c) || "", teacherId: myTid(), createdAt: new Date().toISOString(), createdBy: S.acct.id };
     try { const ref = S.db.collection("requests").doc(); await ref.set(d); S.requests = [...S.requests.filter(x => x.id !== ref.id), { id: ref.id, ...d }]; toast(L("已提交，等办公室处理")); $("#rqbox", el).outerHTML = rqBoxHtml(c); }
@@ -5410,7 +5423,7 @@ function rqPanel() {
       <td>${esc(tdisp(x) || r.createdBy)}</td>
       <td><span class="pill ${r.kind === "cancel" ? "attmiss" : "st-试听"}">${L(RQ_KIND[r.kind] || r.kind)}</span>${r.kind === "move" ? `<div style="font-size:13px;margin-top:4px"><b>${esc(L("改到 {0}", `${r.newDate} ${wd(r.newDate)} ${r.newStart}–${r.newEnd}`))}</b>${holidayOn(r.newDate) ? ` <span class="pill attmiss">${esc(L("那天是节假日：{0}", holidayOn(r.newDate).name))}</span>` : ""}</div>` : ""}<div style="font-size:13px;margin-top:4px">${esc(r.reason || "")}</div><div class="muted" style="font-size:12px">${esc(fmtTime(r.createdAt))}</div></td>
       <td><div style="display:grid;gap:6px;min-width:13em">
-        ${c && r.kind === "move" ? `<button type="button" class="btn small primary" data-rqmove="${esc(r.id)}">${L("同意补课")}</button>` : ""}
+        ${c && r.kind === "move" ? `<button type="button" class="btn small primary" data-rqmove="${esc(r.id)}">${L("同意调课")}</button>` : ""}
         ${c ? `<button type="button" class="btn small ${r.kind === "cancel" ? "primary" : ""}" data-rqcancel="${esc(r.id)}">${L("同意停课")}</button>
         <div class="row" style="gap:4px;flex-wrap:nowrap"><select data-rqsubt style="min-width:0"><option value="">${L("选代课老师")}</option>${S.teachers.filter(t => t.id !== r.teacherId && !isExt(t) && tStatus(t) === "在职").sort(byName).map(t => `<option value="${t.id}">${esc(tboth(t))}</option>`).join("")}</select><button type="button" class="btn small ${r.kind === "sub" ? "primary" : ""}" data-rqsub="${esc(r.id)}">${L("安排")}</button></div>` : ""}
         <div class="row" style="gap:4px;flex-wrap:nowrap"><input data-rqreply placeholder="${L("回复老师（可不填）")}" style="min-width:0"><button type="button" class="btn small" data-rqno="${esc(r.id)}">${L(c ? "不同意" : "关闭")}</button></div>
@@ -5467,7 +5480,7 @@ Object.assign(ES, {"我的申请": "Mis solicitudes", "办公室回复：{0}": "
 Object.assign(ES, {"停课原因": "Motivo de la cancelación", "例：老师生病、节日、学校活动": "Ej.: profesor enfermo, feriado, actividad escolar", "这一节不会再显示在课表里，也不算上课节数，可以在班级里恢复。": "Esta clase deja de aparecer en el horario y no cuenta como dada; se puede restaurar desde el grupo.", "不取消": "No cancelar", "确认停课": "Confirmar cancelación"});
 Object.assign(ES, {"停课记录": "Clases canceladas", "停课": "Cancelada", "没写原因": "Sin motivo"});
 Object.assign(ES, {"＋ 给自己排课": "＋ Programar mi clase", "修改排课": "Editar horario", "由 {0} 在 {1} 排的课": "Programada por {0} el {1}", "换头像": "Cambiar foto", "上传头像": "Subir foto", "头像已更新": "Foto actualizada", "哪个班的课": "¿De qué grupo es la clase?", "选择班级": "Elige el grupo", "不属于系统里的班（自己填）": "No es un grupo del sistema (escribir)", "以前填的是：{0}。请在上面选对应的班级。": "Antes decía: {0}. Elige arriba el grupo correspondiente.", "课程名称": "Nombre de la clase", "例：合作学校 HSK4": "Ej.: HSK4 colegio aliado", "请选择这节 Zoom 课是哪个班的": "Elige a qué grupo pertenece esta clase de Zoom", "请填写课程名称": "Escribe el nombre de la clase", "未绑定班级": "Sin grupo", "{0} 个时段还没绑定班级": "{0} horarios sin grupo", "点开时段，在“哪个班的课”里选一个班：{0}": "Abre el horario y elige un grupo en «¿De qué grupo es la clase?»: {0}"});
-Object.assign(ES, {"改时间补课": "Recuperar en otra fecha", "补课（原 {0}）": "Recuperación (era {0})", "补课日期": "Fecha de recuperación", "请选补课的日期": "Elige la fecha de recuperación", "请把补课时间填完整": "Completa la hora de recuperación", "补课日期不能早于今天": "La recuperación no puede ser antes de hoy", "补课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意补课": "Aprobar recuperación", "已改到 {0}": "Movida a {0}"});
+Object.assign(ES, {"调课": "Cambiar de fecha", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
 /* ---------- CSV ---------- */
 async function exportCsv() {
   const head = ["中文名", "西语名 / Nombre", "学号", "C.I. / 护照号", "所属教学点", "状态", "级别", "性别", "出生日期", "登记日期", "电话", "邮箱", "地址", "家长1", "家长1电话", "家长1地址", "家长2", "家长2电话", "最近上课", "下次上课", "欠费", "HSK"].map(k => L(k));

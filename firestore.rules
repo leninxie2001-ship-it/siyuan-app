@@ -42,7 +42,7 @@ service cloud.firestore {
     match /teachers/{id} {
       allow update: if isTeacher() && id == tid() && onlyChanges(['phone', 'wechat', 'email', 'languages', 'bio', 'photo', 'updatedAt', 'updatedBy']);
     }
-    // a teacher asks the office to cancel one of their sessions, find a substitute or move it to another day (补课), and may withdraw it while it is open
+    // a teacher asks the office to cancel one of their sessions, find a substitute or move it to another day (调课), and may withdraw it while it is open
     match /requests/{id} {
       allow read: if mine();
       allow create: if staysMine() && request.resource.data.createdBy == request.auth.token.uname && request.resource.data.status == 'open'
@@ -51,7 +51,12 @@ service cloud.firestore {
     }
     // a teacher asks to borrow school items (how many, from and until when); the office approves it, which records the loan, or says no
     // 试课 / 补课 in a lesson the teacher teaches: they see who is coming
-    match /visits/{id} { allow read: if isTeacher() && resource.data.tid == tid(); }
+    // and add one themselves from the attendance list of a lesson they teach
+    match /visits/{id} {
+      allow read: if isTeacher() && resource.data.tid == tid();
+      allow create: if isTeacher() && request.resource.data.tid == tid() && request.resource.data.by == request.auth.token.uname
+        && request.resource.data.kind in ['trial', 'recup'] && request.resource.data.keys().hasOnly(['kind', 'sid', 'sess', 'courseId', 'date', 'start', 'end', 'tid', 'from', 'fromDate', 'fromLabel', 'note', 'by', 'at']);
+    }
     match /slotsubs/{id} { allow read: if isTeacher() && (resource.data.tid == tid() || resource.data.subId == tid()); }
     match /itemreqs/{id} {
       allow read: if mine();
