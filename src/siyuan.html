@@ -717,7 +717,7 @@ function kCode(k) {
 }
 // the code takes the place of the level in a class's name; classes without one keep the plain name
 const cname = c => { const code = kCode(kOf(c)); return code ? [code, kFam(kOf(c)) === "hyon" && kNoOf(kOf(c)) ? "" : c.title].filter(Boolean).join(" · ") : [c.level, c.title].filter(Boolean).join(" · "); };
-const kRun = k => !k.end || k.end >= today();
+const kRun = k => !!k.start && (!k.end || k.end >= today());
 // 本地班 numbers: which running class holds each, which are free again, and the next new one
 // a class that changed its number keeps the old one in codeHist [{code, until}], so the old number's history still shows it
 const kHolders = code => S.courses.filter(k => k.code === code).sort((a, b) => (b.start || "").localeCompare(a.start || ""));
@@ -860,8 +860,12 @@ const kName = (x, txt) => { const id = kIdOf(x), n = esc(txt ?? (cname(x) || L("
 // a teacher's name opens the teacher's page (office only)
 const tLink = (id, html) => !isTch() && id && tch(id) ? `<a href="#" class="klink" data-topen="${esc(id)}" title="${esc(L("老师主页"))}">${html}</a>` : html;
 const lessonTable = ls => `<div class="tablewrap"><table class="gt"><thead><tr><th>${L("日期")}</th><th>${L("时间")}</th><th>${L("班级")}</th><th>${L("课时")}</th><th></th></tr></thead><tbody>${ls.map(c => `<tr class="click" ${c.open}><td class="nm">${esc(wd(c.date))} ${esc(c.date.slice(5))}</td><td class="nm">${esc(c.start)}–${esc(c.end)}</td><td class="nm"><span class="ts ts-${c.kind}" style="display:inline-block;padding:1px 8px">${esc(c.name)}</span></td><td class="nm"><b>${fmtKs(ksOf(c))}</b></td><td class="nm">${c.cover ? `<span class="pill st-待排课">${esc(L("替 {0} 代课", tdisp(tch(c.cover)) || "?"))}</span>` : ""}</td></tr>`).join("")}</tbody></table></div>`;
-const kStat = k => { const t = today(); return k.start > t ? "未开始" : k.end && k.end < t ? "已结束" : "进行中"; };
-const kPill = k => { const x = kStat(k); return `<span class="pill ${{ 进行中: "st-上课中", 未开始: "st-待排课", 已结束: "st-不上课了" }[x]}">${L(x)}</span>`; };
+// 招生中: a class opened for sign-up with only a month (k.month = "2027-01") and no start day yet; it has no lessons until the day is set
+const kWait = k => !k.start && !!k.month;
+const monthLabel2 = m => { const [y, mm] = (m || "").split("-"); return S.lang === "es" ? `${ES_MON_[+mm - 1] || ""} ${y}` : `${y} 年 ${+mm} 月`; };
+const ES_MON_ = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const kStat = k => { const t = today(); if (kWait(k)) return "招生中"; return k.start > t ? "未开始" : k.end && k.end < t ? "已结束" : "进行中"; };
+const kPill = k => { const x = kStat(k); return `<span class="pill ${{ 进行中: "st-上课中", 未开始: "st-待排课", 已结束: "st-不上课了", 招生中: "st-试听" }[x]}">${esc(x === "招生中" ? L("招生中 · {0} 开班", monthLabel2(k.month)) : L(x))}</span>`; };
 // the weekly slots in the course form: each ticked day, plus its second period when both times are filled
 const formSlots = fd => fd.getAll("wd").flatMap(d => [{ d: +d, start: fd.get("ws" + d) || "", end: fd.get("we" + d) || "" }, ...(fd.get("xs" + d) && fd.get("xe" + d) ? [{ d: +d, start: fd.get("xs" + d), end: fd.get("xe" + d) }] : [])]);
 function slotText(k) {
@@ -1326,6 +1330,13 @@ function render() {
   if (S.tab === "students") { const i = $("#q"); if (i && S._focusQ) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } S._focusQ = false; }
 }
 
+// 招生中 classes whose month has come (or passed) and still have no start day
+function waitPanel() {
+  if (isTch()) return "";
+  const m = today().slice(0, 7), ks = S.courses.filter(k => kWait(k) && k.month <= m && (!S.loc || k.locationId === S.loc)).sort((a, b) => a.month.localeCompare(b.month));
+  if (!ks.length) return "";
+  return `<section class="panel"><div class="row"><h2>${L("还没定开班日期的班")}</h2><span class="muted">${L("已经到了招生时说的月份，请填开始日期")}</span></div>${ks.map(k => `<div class="alert"><span class="who" data-k="${k.id}">${esc(cname(k) || L("班级"))}</span><span class="why">${esc(L("招生中 · {0} 开班", monthLabel2(k.month)))} · ${esc(L("{0} 名学生", (k.studentIds || []).length))}</span><span class="row"><button class="btn small primary" data-k="${k.id}">${L("填开始日期")}</button></span></div>`).join("")}</section>`;
+}
 function viewHome() {
   const t = today(), al = alerts();
   const active = S.students.filter(s => inLoc(s) && s.status === "上课中").length;
@@ -1336,7 +1347,7 @@ function viewHome() {
   const monSum = S.payments.filter(p => (p.date || "").startsWith(mon) && (!S.loc || payLocId(p) === S.loc)).reduce((a, p) => a + (Number(p.amount) || 0), 0);
   const oweN = S.students.filter(s => inLoc(s) && owe(s.id)).length;
   const todays = CL().filter(c => c.date === t && (!S.loc || c.locationId === S.loc)).sort((a, b) => (a.start || "").localeCompare(b.start || ""));
-  return `${rqPanel()}${visitPanel()}${tmpPanel()}${noPay() ? "" : bakBanner() + locDuePanel()}${hyDuePanel()}
+  return `${waitPanel()}${rqPanel()}${visitPanel()}${tmpPanel()}${noPay() ? "" : bakBanner() + locDuePanel()}${hyDuePanel()}
   <div class="tiles">
     <div class="tile"><b>${active}</b><span>${L("上课中的学生")}</span></div>
     <div class="tile"><b>${waiting}</b><span>${L("待排课")}</span></div>
@@ -1451,7 +1462,7 @@ function viewCourses() {
       <label style="display:flex;align-items:center;gap:6px;font-size:13px"><input type="checkbox" id="kbrief" style="width:auto" ${brief ? "checked" : ""}> ${L("只看老师和级别")}</label>
       <span class="muted" style="font-size:12.5px">${L("{0} 个班级", list.length)}</span></div>
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("班级")}</th><th>${L("老师")}</th>${brief ? "" : `<th>${L("上课时间")}</th><th>${L("日期")}</th><th>${L("教室")}</th><th>${L("学生")}</th>`}<th>${L("状态")}</th></tr></thead><tbody>
-    ${list.map(k => `<tr class="click" data-k="${k.id}"><td class="nm">${kCode(k) ? `<span class="kcode">${esc(kCode(k))}</span>` : ""}<b>${esc(k.level || "")}</b>${k.title ? ` <span class="muted">· ${esc(k.title)}</span>` : ""}</td><td>${tdot(k.teacherId)}${tLink(k.teacherId, esc(tname(k)))}</td>${brief ? "" : `<td style="font-size:12.5px">${esc(slotText(k))}</td><td style="white-space:nowrap;font-size:12.5px">${esc(k.start || "")} → ${esc(k.end || "")}</td><td>${esc([!S.loc && lname(locOf(k.locationId)), roomName(k)].filter(Boolean).join(" · "))}</td><td>${(k.studentIds || []).length}</td>`}<td>${kPill(k)}</td></tr>`).join("")}
+    ${list.map(k => `<tr class="click" data-k="${k.id}"><td class="nm">${kCode(k) ? `<span class="kcode">${esc(kCode(k))}</span>` : ""}<b>${esc(k.level || "")}</b>${k.title ? ` <span class="muted">· ${esc(k.title)}</span>` : ""}</td><td>${tdot(k.teacherId)}${tLink(k.teacherId, esc(tname(k)))}</td>${brief ? "" : `<td style="font-size:12.5px">${esc(slotText(k))}</td><td style="white-space:nowrap;font-size:12.5px">${kWait(k) ? esc(L("{0}，日期待定", monthLabel2(k.month))) : `${esc(k.start || "")} → ${esc(k.end || "")}`}</td><td>${esc([!S.loc && lname(locOf(k.locationId)), roomName(k)].filter(Boolean).join(" · "))}</td><td>${(k.studentIds || []).length}</td>`}<td>${kPill(k)}</td></tr>`).join("")}
     </tbody></table></div>` : `<div class="empty">${L(all.length ? "没有符合条件的班级。" : "还没有班级。")}</div>`}
   </section>`;
 }
@@ -1546,7 +1557,7 @@ function courseView(k) {
       <div><span class="muted">${L("老师")}</span><b>${tLink(k.teacherId, esc(tLabel({ ...k, teacherId: k.teacherId })))}</b></div>
       <div><span class="muted">${L("上课时间")}</span><b>${esc(slotText(k) || "—")}</b></div>
       <div><span class="muted">${L("教学点")}</span><b>${esc(loc ? lname(loc) : "—")}${roomName(k) ? ` · ${esc(roomName(k))}` : ""}</b></div>
-      <div><span class="muted">${L("日期")}</span><b>${esc(k.start || "")} → ${esc(k.end || L("未定"))}</b></div>
+      <div><span class="muted">${L("日期")}</span><b>${kWait(k) ? esc(L("{0}，日期待定", monthLabel2(k.month))) : `${esc(k.start || "")} → ${esc(k.end || L("未定"))}`}</b></div>
       <div><span class="muted">${L("已上")}</span><b>${esc(k.end ? L("{0} / {1} 节", past.length, all.length) : L("{0} 节", past.length))}</b>${next ? `<span class="muted" style="font-size:12px">${esc(L("下一节 {0}", `${next.date} ${next.start || ""}`))}</span>` : ""}</div>
       ${k.createdBy ? `<div><span class="muted">${L("排课人")}</span><b>${esc(k.createdBy)}</b></div>` : ""}
     </div>
@@ -1593,8 +1604,10 @@ function courseForm(k, preset) {
       <label class="f" id="ktfrom" hidden style="grid-column:1/-1">${L("从哪天起换老师")}<input name="tfrom" data-dp readonly autocomplete="off" value="${today()}"><span class="muted" style="font-size:12.5px">${L("这天之前的课还算原来的老师，之后的课换给新老师。只是临时代几节课的话，请到老师主页点“安排代课”。")}</span></label>
       <label class="f">${L("教学点")}<select name="locationId"><option value="">${L("选择教学点")}</option>${S.locations.slice().sort(byLoc).map(l => `<option value="${l.id}" ${k.locationId === l.id ? "selected" : ""}>${esc(lname(l))}</option>`).join("")}</select></label>
       <label class="f">${L("教室")}${roomPicker(k)}</label>
-      <label class="f">${L("开始日期")}<input name="start" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(k.start)}" required></label>
-      <label class="f">${L("结束日期")}<input name="end" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(k.end)}"></label>
+      <label class="f" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:6px"><input type="checkbox" name="onlyMonth" style="width:auto" ${kWait(k) ? "checked" : ""}> ${L("具体哪天还没定，只填月份（招生用）")}</label>
+      <label class="f kday">${L("开始日期")}<input name="start" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(k.start)}"></label>
+      <label class="f kday">${L("结束日期")}<input name="end" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(k.end)}"></label>
+      <label class="f kmon" style="grid-column:1/-1">${L("几月开班")}<input name="month" type="month" value="${esc(k.month || "")}" min="${today().slice(0, 7)}"><span class="muted" style="font-size:12.5px">${L("这个班先叫“招生中”：可以加学生（状态会设成“待排课”）、放进开课信息，但还不排课、不进课表。定了日期以后，取消上面的勾，填开始日期就行。")}</span></label>
       <label class="f" style="grid-column:1/-1"><span style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg)"><input type="checkbox" name="needAtt" style="width:auto" ${k.noAtt ? "" : "checked"}> ${L("这个班要考勤")}</span><span class="muted" style="font-size:12.5px">${L("不勾的话，老师不用给这个班拍照点到，也不会提醒没填考勤。")}</span></label>
     </div>
     ${isNew || isTch() ? "" : kSubHtml(k)}
@@ -1607,6 +1620,8 @@ function courseForm(k, preset) {
     ${isNew ? "" : isTch() ? `<div class="row"><span class="spacer"></span><button type="button" class="btn small danger" data-delk>${L("删除这个班级")}</button></div>` : `<div class="row">${S.courses.some(x => x.prevId === k.id) ? `<span class="muted" style="font-size:12.5px">${esc(L("已经开了下一级：{0}", S.courses.filter(x => x.prevId === k.id).map(cname).join("、")))}</span>` : `<button type="button" class="btn" data-nextlv>${esc(nextLevel(k.level) ? L("上完了，升到 {0}", nextLevel(k.level)) : L("上完了，开下一级"))}</button>`}<span class="spacer"></span><button type="button" class="btn small danger" data-delk>${L("删除这个班级")}</button></div>`}
   </form>`, true);
   const pick = stuPick(el, k.studentIds);
+  const monSync = () => { const on = $("#kform [name=onlyMonth]", el).checked; el.querySelectorAll("#kform .kday").forEach(x => x.hidden = on); el.querySelectorAll("#kform .kmon").forEach(x => x.hidden = !on); const c = $("#kcal", el); if (c) c.hidden = on; };
+  monSync(); el.addEventListener("change", e => { if (e.target.name === "onlyMonth") monSync(); });
   // 代课: the lessons it would cover are listed as the dates are picked
   const kSubList = () => { const f = $("#kform", el); if (!f?.ksubT) return []; const a = f.ksubFrom.value, b = f.ksubTo.value || a; return kSubCands(k, a, b); };
   const kSubShow = () => { const f = $("#kform", el); if (!f?.ksubT) return; const on = !!f.ksubT.value; $("#ksubwhen", el).hidden = !on; if (!on) return; if (f.ksubTo.value && f.ksubTo.value < f.ksubFrom.value) f.ksubTo.value = f.ksubFrom.value; const ls = kSubList(); $("#ksubn", el).innerHTML = ls.length ? esc(L("会代 {0} 节课：{1}", ls.length, ls.map(c => `${c.date.slice(5)} ${wd(c.date)}`).join("、"))) : `<span style="color:var(--seal)">${esc(L(CL().some(c => c.courseId === k.id && !c.cancelled && c.date >= f.ksubFrom.value && c.date <= (f.ksubTo.value || f.ksubFrom.value)) ? "这段时间的课已经有人代了" : "这段时间这个班没有要上的课"))}</span>`; };
@@ -1653,9 +1668,12 @@ function courseForm(k, preset) {
   });
   $("#kform", el).addEventListener("submit", async e => {
     e.preventDefault(); const fd = new FormData(e.target);
-    const slots = formSlots(fd);
+    const slots = formSlots(fd), onlyMon = !!fd.get("onlyMonth");
+    if (onlyMon) { if (!fd.get("month")) return toast(L("请选几月开班")); fd.set("start", ""); fd.set("end", ""); }
+    else {
     if (!slots.length && !dr.extra.length) return toast(L("请至少选一天上课"));
     if (!fd.get("start")) return toast(L("请填写开始日期"));
+    }
     if (fd.get("end") && fd.get("end") < fd.get("start")) return toast(L("结束日期不能早于开始日期"));
     if (!pick.ok()) return;
     const d = { ...k, level: levelVal(fd, "level"), title: fd.get("title").trim(), teacherId: isTch() ? myTid() : fd.get("teacherId"), teacher: fd.get("teacher").trim(), locationId: fd.get("locationId"), ...roomVal(fd, k), start: fd.get("start"), end: fd.get("end"), slots, studentIds: pick.ids(), note: fd.get("note").trim(), hours: Number(fd.get("hours")) || null, noAtt: !fd.get("needAtt"), skip: dr.skip.filter(x => x >= fd.get("start")), extra: dr.extra.filter(x => x.date >= fd.get("start")) };
@@ -1669,7 +1687,8 @@ function courseForm(k, preset) {
       d.tHist = [...(k.tHist || []).map(h => ({ ...h, until: h.until > from ? from : h.until })), { teacherId: k.teacherId || "", teacher: k.teacher || "", until: from, by: S.acct.id, at: new Date().toISOString() }].sort((a, b) => a.until.localeCompare(b.until));
     }
     const id = k.id || newId("courses"); delete d.id;
-    if (kFam(d) === "local" && fd.get("code") && fd.get("code") !== "-") {
+    if (onlyMon) d.month = fd.get("month"); else delete d.month;
+    if (!onlyMon && kFam(d) === "local" && fd.get("code") && fd.get("code") !== "-") {
       d.code = fd.get("code"); if (!isNew) Object.assign(d, kCodeChange(k, d.code, today()));
       // a number belongs to one running class at a time; the class it was opened from hands it on
       const far = "9999-12-31", clash = S.courses.find(x => x.id !== id && x.id !== k.prevId && x.code === d.code && (x.start || "") <= (d.end || far) && (x.end || far) >= d.start);
@@ -1683,6 +1702,8 @@ function courseForm(k, preset) {
     }
     try {
       await save("courses", id, d);
+      // students waiting for a 招生中 class are 待排课 (unless they are already in class)
+      if (onlyMon && !isTch()) for (const sid of d.studentIds) { const s = stu(sid); if (s && !["上课中", "待排课"].includes(s.status)) { const { id: _, ...sd } = s; await save("students", sid, { ...sd, status: "待排课", checkedAt: today() }); } }
       await kGroupSync(id, d, isNew ? k.prevId : "");
       if (isNew && k.prevId) {
         // close the previous level the day before this one starts, and move its students up a level
@@ -2368,8 +2389,8 @@ const ES_MON = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", 
 const esJoin = a => a.length > 1 ? `${a.slice(0, -1).join(", ")} y ${a[a.length - 1]}` : a[0] || "";
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 // courses open for sign-up: not started yet, or started in the last three weeks; only Siyuan's own (main school or online)
-const flyCands = () => S.courses.filter(k => kStat(k) !== "已结束" && locOf(k.locationId)?.type !== "教学点" && (k.slots || []).length).sort((a, b) => (a.start || "").localeCompare(b.start || "") || byLevel(a, b));
-const flyAuto = k => kStat(k) === "未开始" || (k.start || "") >= addDays(today(), -21);
+const flyCands = () => S.courses.filter(k => kStat(k) !== "已结束" && locOf(k.locationId)?.type !== "教学点" && ((k.slots || []).length || kWait(k))).sort((a, b) => (a.start || "").localeCompare(b.start || "") || byLevel(a, b));
+const flyAuto = k => kStat(k) === "未开始" || kWait(k) || (k.start || "") >= addDays(today(), -21);
 const flyPicked = () => { const p = flyDoc().picks; return flyCands().filter(k => p ? p.includes(k.id) : flyAuto(k)); };
 // "Nivel 1: Martes, miércoles y jueves de 16:00 a 18:00, inicia el 9 de noviembre (duración 48 horas) 8 semanas."
 function flyLine(k) {
@@ -2378,9 +2399,9 @@ function flyLine(k) {
   for (const s of (k.slots || []).slice().sort((a, b) => ((+a.d + 6) % 7) - ((+b.d + 6) % 7))) { const t = `de ${s.start} a ${s.end}`; if (!g.has(t)) g.set(t, []); g.get(t).push(ES_DAY[+s.d]); }
   const when = cap(esJoin([...g].map(([t, ds]) => `${esJoin(ds)} ${t}`)));
   const hrs = k.hours ?? LEVEL_HOURS[k.level], wk = (k.slots || []).reduce((a, s) => a + (toMin(s.end) - toMin(s.start)) / 60, 0);
-  const d = parseD(k.start), st = k.start ? `${kStat(k) === "未开始" ? "inicia" : "inició"} el ${d.getDate()} de ${ES_MON[d.getMonth()]}` : "";
+  const d = parseD(k.start), st = k.start ? `${kStat(k) === "未开始" ? "inicia" : "inició"} el ${d.getDate()} de ${ES_MON[d.getMonth()]}` : kWait(k) ? `inicia en ${ES_MON[+k.month.slice(5, 7) - 1]} de ${k.month.slice(0, 4)}` : "";
   const dur = hrs ? ` (duración ${hrs} horas)${wk ? ` ${Math.ceil(hrs / wk)} semanas` : ""}` : "";
-  return `${cname(k)}: ${when}${st ? `, ${st}` : ""}${dur}.`;
+  return `${cname(k)}: ${[when, st].filter(Boolean).join(", ")}${dur}.`;
 }
 const flyLines = s => (s || "").split("\n").map(x => x.trim()).filter(Boolean);
 // "Inscripción hasta: 07 de octubre" → label in bold
@@ -5499,7 +5520,7 @@ Object.assign(ES, {"我的申请": "Mis solicitudes", "办公室回复：{0}": "
 Object.assign(ES, {"停课原因": "Motivo de la cancelación", "例：老师生病、节日、学校活动": "Ej.: profesor enfermo, feriado, actividad escolar", "这一节不会再显示在课表里，也不算上课节数，可以在班级里恢复。": "Esta clase deja de aparecer en el horario y no cuenta como dada; se puede restaurar desde el grupo.", "不取消": "No cancelar", "确认停课": "Confirmar cancelación"});
 Object.assign(ES, {"停课记录": "Clases canceladas", "停课": "Cancelada", "没写原因": "Sin motivo"});
 Object.assign(ES, {"＋ 给自己排课": "＋ Programar mi clase", "修改排课": "Editar horario", "由 {0} 在 {1} 排的课": "Programada por {0} el {1}", "换头像": "Cambiar foto", "上传头像": "Subir foto", "头像已更新": "Foto actualizada", "哪个班的课": "¿De qué grupo es la clase?", "选择班级": "Elige el grupo", "不属于系统里的班（自己填）": "No es un grupo del sistema (escribir)", "以前填的是：{0}。请在上面选对应的班级。": "Antes decía: {0}. Elige arriba el grupo correspondiente.", "课程名称": "Nombre de la clase", "例：合作学校 HSK4": "Ej.: HSK4 colegio aliado", "请选择这节 Zoom 课是哪个班的": "Elige a qué grupo pertenece esta clase de Zoom", "请填写课程名称": "Escribe el nombre de la clase", "未绑定班级": "Sin grupo", "{0} 个时段还没绑定班级": "{0} horarios sin grupo", "点开时段，在“哪个班的课”里选一个班：{0}": "Abre el horario y elige un grupo en «¿De qué grupo es la clase?»: {0}"});
-Object.assign(ES, {"调课": "Cambiar de fecha", "选项（字，或者只放图片）": "Opción (texto, o solo una imagen)", "看图判断：可以放一张图，学生看图听录音判断对错": "Puedes poner una imagen: el estudiante mira, escucha y marca V o X", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改，学生会看到一个大的答题框，可以写作文，还显示字数。可以放一张图，比如看图用词造句。": "Con respuesta de referencia se corrige solo (vale en caracteres o pinyin sin tonos); sin ella la corrige el profesor y el estudiante ve un cuadro grande para redactar, con contador de caracteres. Puedes poner una imagen, p. ej. para formar una oración a partir de ella.", "图": "imagen", "合作学校的班不编号": "Los grupos de colegios aliados no llevan código", "思源老师": "Profesores de Siyuan", "外聘老师": "Profesores externos", "一起": "Todo", "全部外聘老师": "Todos los externos", "全部思源老师": "Todos los de Siyuan", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
+Object.assign(ES, {"调课": "Cambiar de fecha", "招生中": "Inscripciones abiertas", "招生中 · {0} 开班": "Inscripciones · empieza en {0}", "{0}，日期待定": "{0}, fecha por definir", "具体哪天还没定，只填月份（招生用）": "Aún sin día exacto: solo el mes (para inscripciones)", "几月开班": "Mes de inicio", "这个班先叫“招生中”：可以加学生（状态会设成“待排课”）、放进开课信息，但还不排课、不进课表。定了日期以后，取消上面的勾，填开始日期就行。": "El grupo queda «en inscripciones»: puedes añadir estudiantes (pasan a «Por programar») y ponerlo en la hoja informativa, pero aún no genera clases ni aparece en el horario. Cuando haya fecha, quita la marca y pon el día de inicio.", "请选几月开班": "Elige el mes de inicio", "还没定开班日期的班": "Grupos sin fecha de inicio", "已经到了招生时说的月份，请填开始日期": "Ya llegó el mes anunciado: pon el día de inicio", "填开始日期": "Poner fecha", "选项（字，或者只放图片）": "Opción (texto, o solo una imagen)", "看图判断：可以放一张图，学生看图听录音判断对错": "Puedes poner una imagen: el estudiante mira, escucha y marca V o X", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改，学生会看到一个大的答题框，可以写作文，还显示字数。可以放一张图，比如看图用词造句。": "Con respuesta de referencia se corrige solo (vale en caracteres o pinyin sin tonos); sin ella la corrige el profesor y el estudiante ve un cuadro grande para redactar, con contador de caracteres. Puedes poner una imagen, p. ej. para formar una oración a partir de ella.", "图": "imagen", "合作学校的班不编号": "Los grupos de colegios aliados no llevan código", "思源老师": "Profesores de Siyuan", "外聘老师": "Profesores externos", "一起": "Todo", "全部外聘老师": "Todos los externos", "全部思源老师": "Todos los de Siyuan", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
 /* ---------- CSV ---------- */
 async function exportCsv() {
   const head = ["中文名", "西语名 / Nombre", "学号", "C.I. / 护照号", "所属教学点", "状态", "级别", "性别", "出生日期", "登记日期", "电话", "邮箱", "地址", "家长1", "家长1电话", "家长1地址", "家长2", "家长2电话", "最近上课", "下次上课", "欠费", "HSK"].map(k => L(k));
