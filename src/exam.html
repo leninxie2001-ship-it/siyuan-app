@@ -65,6 +65,10 @@ ruby { ruby-position: over } rt { font-family: var(--f-ui); font-size: 11px; col
 select { font: 600 15px var(--f-ui); padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100% }
 .pass { display: grid; gap: 10px; padding: 14px 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font: 500 18px/2.1 var(--f-zh) }
 .pass img { max-width: 100%; max-height: 420px; object-fit: contain; border-radius: 8px }
+.qimg { max-width: min(100%, 360px); max-height: 260px; object-fit: contain; border-radius: 8px; border: 1px solid var(--line); background: #fff }
+.opt img { width: 120px; height: 100px; object-fit: contain; border-radius: 6px; background: #fff }
+textarea.txt { min-height: 180px; resize: vertical; line-height: 1.6 }
+.wc { font: 500 12.5px var(--f-ui); color: var(--muted); text-align: right }
 .fillq { font: 500 18px/2.2 var(--f-zh) }
 .fb { display: inline-block; width: 7em; font: 500 17px var(--f-zh); padding: 4px 8px; margin: 0 4px; border: 0; border-bottom: 2px solid var(--accent); border-radius: 6px 6px 0 0; background: var(--accent-soft); color: var(--ink); text-align: center; vertical-align: baseline }
 .bank { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; font: 500 17px var(--f-zh) }
@@ -207,9 +211,12 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     return `<span class="fillq">${parts.map((t, j) => seg(t) + (j < parts.length - 1 ? `<input class="fb" data-fb="${si}|${ii}|${j}|${n}" value="${esc(v[j] || "")}" autocomplete="off" spellcheck="false" aria-label="Espacio ${j + 1}">` : "")).join("")}</span>`;
   }
   const passHtml = s => s.pass ? `<div class="pass">${s.pimg ? `<img src="${esc(blobUrl(s.pimg))}" alt="" draggable="false">` : ""}${s.pass.t ? `<div>${rz(s.pass).replace(/\n/g, "<br>")}</div>` : ""}</div>` : "";
-  const optsHtml = (it, si, ii, a) => `<div class="opts">${it.opts.map((o, j) => `<button class="opt" aria-pressed="${a[ii] === o.t}" data-a="${si}|${ii}" data-v="${esc(o.t)}"><span class="k">${EC.LETTERS[j]}</span>${rz(o)}</button>`).join("")}</div>`;
+  const optsHtml = (it, si, ii, a) => `<div class="opts">${it.opts.map((o, j) => { const v = EC.optVal(o); return `<button class="opt" aria-pressed="${a[ii] === v}" data-a="${si}|${ii}" data-v="${esc(v)}"><span class="k">${EC.LETTERS[j]}</span>${o.img ? `<img src="${esc(blobUrl(o.img))}" alt="" draggable="false">` : ""}${o.t ? rz(o) : ""}</button>`; }).join("")}</div>`;
+  const qImg = it => it.img ? `<img class="qimg" src="${esc(blobUrl(it.img))}" alt="" draggable="false">` : "";
   const tfHtml = (si, ii, a) => `<div class="opts">${[["V", "Verdadero · 对"], ["X", "Falso · 错"]].map(([k, l]) => `<button class="opt" aria-pressed="${a[ii] === k}" data-a="${si}|${ii}" data-v="${k}"><span class="k">${k}</span>${l}</button>`).join("")}</div>`;
-  const txtHtml = (si, ii, a) => `<input type="text" class="txt" data-txt="${si}|${ii}" value="${esc(a[ii] || "")}" autocomplete="off" spellcheck="false" placeholder="Escribe en chino o en pinyin · 写汉字或拼音">`;
+  // a question with no reference answer is free writing (作文): a big box with a character count
+  const wcOf = v => [...String(v || "")].filter(ch => /\S/.test(ch)).length;
+  const txtHtml = (si, ii, a, it) => it?.long ? `<textarea class="txt" data-txt="${si}|${ii}" spellcheck="false" placeholder="Escribe aquí · 在这里写">${esc(a[ii] || "")}</textarea><div class="wc" data-wc="${si}|${ii}">${wcOf(a[ii])} caracteres · 字</div>` : `<input type="text" class="txt" data-txt="${si}|${ii}" value="${esc(a[ii] || "")}" autocomplete="off" spellcheck="false" placeholder="Escribe en chino o en pinyin · 写汉字或拼音">`;
   function secBody(s, si) {
     return passHtml(s) + secItems(s, si);
   }
@@ -217,19 +224,19 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     const a = st.ans[si] || {};
     if (s.t === "fill") return (s.bank ? `<div class="bank"><b class="small muted" style="font-family:var(--f-ui)">Palabras · 词库</b>${s.bank.map(w => `<span>${esc(w)}</span>`).join("")}</div>` : "") + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1})</span>${fillHtml(it.s, si, ii, it.n, a[ii])}</div>`).join("");
     if (s.t === "read") return s.items.map((it, ii) => `<div class="item">${it.k === "mc" ? `<span class="lab">(${ii + 1}) ${rz(it.q)}</span>${optsHtml(it, si, ii, a)}`
-      : it.k === "tf" ? `<span class="lab">(${ii + 1}) ${rz(it.s)}</span>${tfHtml(si, ii, a)}`
+      : it.k === "tf" ? `<span class="lab">(${ii + 1}) ${rz(it.s)}</span>${qImg(it)}${tfHtml(si, ii, a)}`
       : it.k === "fill" ? `<span class="lab">(${ii + 1})</span>${fillHtml(it.s, si, ii, it.n, a[ii])}`
-      : `<span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>${txtHtml(si, ii, a)}`}</div>`).join("");
-    if (s.t === "listen" || s.t === "mc") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}</span>${s.t === "listen" || it.audio ? playBtn(`${si}.${ii}`, blobOk(it.audio)) : ""}
-      <div class="opts">${it.opts.map((o, j) => `<button class="opt" aria-pressed="${a[ii] === o.t}" data-a="${si}|${ii}" data-v="${esc(o.t)}"><span class="k">${EC.LETTERS[j]}</span>${rz(o)}</button>`).join("")}</div></div>`).join("");
-    if (s.t === "tf") return `<div class="item">${playBtn(`${si}`, blobOk(s.audio))}</div>` + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.s)}</span>
+      : `<span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>${qImg(it)}${txtHtml(si, ii, a, it)}`}</div>`).join("");
+    if (s.t === "listen" || s.t === "mc") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}</span>${qImg(it)}${s.t === "listen" || it.audio ? playBtn(`${si}.${ii}`, blobOk(it.audio)) : ""}
+      ${optsHtml(it, si, ii, a)}</div>`).join("");
+    if (s.t === "tf") return `<div class="item">${playBtn(`${si}`, blobOk(s.audio))}</div>` + s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.s)}</span>${qImg(it)}
       <div class="opts">${[["V", "Verdadero · 对"], ["X", "Falso · 错"]].map(([k, l]) => `<button class="opt" aria-pressed="${a[ii] === k}" data-a="${si}|${ii}" data-v="${k}"><span class="k">${k}</span>${l}</button>`).join("")}</div></div>`).join("");
     if (s.t === "order") return s.items.map((it, ii) => { const got = a[ii] || [], used = new Set(); const pos = got.map(t => { const j = it.tiles.findIndex((x, n) => x.t === t && !used.has(n)); used.add(j); return j; });
       return `<div class="item"><span class="lab">(${ii + 1})</span>
       <div class="ans" data-ph="Toca las palabras en orden · 按顺序点词卡">${pos.map((j, n) => `<button class="tile" data-un="${si}|${ii}|${n}">${rz(it.tiles[j])}</button>`).join("")}</div>
       <div class="pool">${it.tiles.map((t, j) => used.has(j) ? "" : `<button class="tile" data-tile="${si}|${ii}|${j}">${rz(t)}</button>`).join("")}</div></div>`; }).join("");
-    if (s.t === "text") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>
-      <input type="text" class="txt" data-txt="${si}|${ii}" value="${esc(a[ii] || "")}" autocomplete="off" spellcheck="false" placeholder="Escribe en chino o en pinyin · 写汉字或拼音"></div>`).join("");
+    if (s.t === "text") return s.items.map((it, ii) => `<div class="item"><span class="lab">(${ii + 1}) ${rz(it.q)}${it.hint ? ` <span class="muted small" style="font-family:var(--f-ui)">(${esc(it.hint)})</span>` : ""}</span>${qImg(it)}
+      ${txtHtml(si, ii, a, it)}</div>`).join("");
     if (s.t === "line") { const lk = ["#17795a", "#1f6fd1", "#c0392b", "#8e44ad", "#e08a00", "#16a085", "#d35400", "#2c3e50"];
       const of = j => Object.keys(a).find(i => a[i] !== "" && +a[i] === j);
       const cell = (x, attr, on, col) => `<button class="lnb ${on ? "on" : ""}" ${attr} style="${col ? `border-color:${col}` : ""}">${x.img ? `<img src="${esc(blobUrl(x.img))}" alt="" draggable="false">` : ""}${x.w.t ? `<span>${rz(x.w)}</span>` : ""}</button>`;
@@ -432,7 +439,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     if (e.target.id === "phonephoto" || e.target.id === "phonepick") { await sendPhotos([...e.target.files], st.tok); phoneLoad(); }
   });
   document.addEventListener("input", e => { const f = e.target.closest("[data-fb]"); if (f) { const [si, ii, j, n] = f.dataset.fb.split("|"), cur = A(si)[ii]; const v = Array.isArray(cur) ? cur.slice() : Array(+n).fill(""); while (v.length < +n) v.push(""); v[+j] = f.value; A(si)[ii] = v; dirty(); const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); return; }
-    const x = e.target.closest("[data-txt]"); if (x) { const [si, ii] = x.dataset.txt.split("|"); A(si)[ii] = x.value; dirty(); const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); } });
+    const x = e.target.closest("[data-txt]"); if (x) { const [si, ii] = x.dataset.txt.split("|"); A(si)[ii] = x.value; dirty(); const wc = document.querySelector(`[data-wc="${si}|${ii}"]`); if (wc) wc.textContent = `${wcOf(x.value)} caracteres · 字`; const d = document.querySelector(`.dot.cur`); if (d) d.classList.toggle("done", answered(+si)); } });
   ["copy", "cut", "paste", "contextmenu", "drop"].forEach(ev => document.addEventListener(ev, e => { if (document.body.classList.contains("exam")) e.preventDefault(); }));
   // leaving the page (another tab, another program, minimising) is counted; picking a photo file is not
   document.addEventListener("visibilitychange", () => {
