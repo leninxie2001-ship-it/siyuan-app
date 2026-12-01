@@ -683,7 +683,8 @@ const owe = id => oweMap()[id];
 const oweLabel = p => p.balance != null ? L("欠费 {0}", money(p.balance)) : L("欠费");
 const owePill = p => !p || !p.pending ? "" : owe(p.studentId)?.id === p.id ? ` <span class="pill owe">${esc(oweLabel(p))}</span>` : ` <span class="pill st-暂停" title="${esc(L("之后已有新的付款"))}">${esc(p.balance != null ? L("当时欠 {0}", money(p.balance)) : L("当时欠费"))}</span>`;
 // "Sonia / 张盼" for teacher pickers
-const tboth = t => t ? [t.nameEs, t.name].filter(Boolean).join(" / ") : "";
+// pickers list a teacher by the Chinese name first, then the Spanish one
+const tboth = t => t ? [t.name, t.nameEs].filter((x, i, a) => x && a.indexOf(x) === i).join(" / ") : "";
 const tdisp = t => t ? (S.lang === "es" ? (t.nameEs || t.name) : t.name) : "";
 const tname = c => tdisp(tch(c.teacherId)) || c.teacher || "";
 const WDAYS = ["1", "2", "3", "4", "5", "6", "0"], WDN = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"];
@@ -1410,19 +1411,21 @@ function viewLocalStudents() {
   </section>`;
 }
 
-// 课程安排 shows 思源老师 (our own classes) by default; 思源线上网课 are the online 华裔 classes (VHYB); 一起 shows both
-const isNetCls = c => kFam(kOf(c) || c) === "hyon";
-const SCH_MODES = [["own", "思源老师"], ["net", "思源线上网课"], ["all", "一起"]];
+// 课程安排 shows the classes of 思源老师 (our own teachers) by default; 外聘老师 are the outside teachers; 一起 shows both
+const SCH_MODES = [["own", "思源老师"], ["ext", "外聘老师"], ["all", "一起"]];
+const schOk = t => { const m = S.schM || "own"; return m === "all" || (m === "ext") === isExt(t); };
 function viewSchedule() {
   const t = today(); if (!S.weekStart) S.weekStart = mondayOf(t);
-  const sm = S.schM || "own", inM = c => sm === "all" || (sm === "net") === isNetCls(c);
+  // a teacher picked elsewhere (their page, an old choice) opens on their own side
+  if (S.tchF && tch(S.tchF) && !schOk(tch(S.tchF))) S.schM = isExt(tch(S.tchF)) ? "ext" : "own";
+  const sm = S.schM || "own", inM = c => schOk(tch(c.teacherId));
   const days = [...Array(7)].map((_, i) => addDays(S.weekStart, i));
   return `<section class="panel">
     <div class="row"><h2>${L("课程安排")}</h2><span class="muted">${L("{0} 至 {1}", days[0], days[6])}</span><span class="spacer"></span>
       <button class="btn" data-week="-7">${L("‹ 上周")}</button><button class="btn" data-week="0">${L("本周")}</button><button class="btn" data-week="7">${L("下周 ›")}</button>
       <button class="btn primary" data-newcls="">${L("＋ 排课")}</button></div>
     <div class="row"><div class="payseg" role="group">${SCH_MODES.map(([v, l]) => `<button type="button" data-schm="${v}" aria-pressed="${sm === v}">${L(l)}</button>`).join("")}</div></div>
-    ${S.teachers.length ? `<div class="row"><select id="tchf" style="width:auto"><option value="">${L("全部老师")}</option>${S.teachers.slice().sort(byName).map(t => `<option value="${t.id}" ${S.tchF === t.id ? "selected" : ""}>${esc(tboth(t))}</option>`).join("")}</select></div>` : ""}
+    ${S.teachers.length ? `<div class="row"><select id="tchf" style="width:auto"><option value="">${L(sm === "ext" ? "全部外聘老师" : sm === "own" ? "全部思源老师" : "全部老师")}</option>${S.teachers.filter(schOk).sort(byName).map(t => `<option value="${t.id}" ${S.tchF === t.id ? "selected" : ""}>${esc(tboth(t))}</option>`).join("")}</select></div>` : ""}
     <div>${days.map(d => { const cs = CL().filter(c => c.date === d && clsIn(c) && inM(c)).sort((a, b) => (a.start || "").localeCompare(b.start || "")); return `
       <div class="day ${d === t ? "today" : ""}"><div class="d">${wd(d)}<small>${d.slice(5)}</small>${holidayOn(d) ? `<small class="holname${holidayOn(d).off ? "" : " open"}">${esc(holidayOn(d).name)}</small>` : ""}</div>
       <div class="clslist">${cs.map(clsCard).join("") || `<span class="muted">—</span>`}</div></div>`; }).join("")}</div>
@@ -5495,7 +5498,7 @@ Object.assign(ES, {"我的申请": "Mis solicitudes", "办公室回复：{0}": "
 Object.assign(ES, {"停课原因": "Motivo de la cancelación", "例：老师生病、节日、学校活动": "Ej.: profesor enfermo, feriado, actividad escolar", "这一节不会再显示在课表里，也不算上课节数，可以在班级里恢复。": "Esta clase deja de aparecer en el horario y no cuenta como dada; se puede restaurar desde el grupo.", "不取消": "No cancelar", "确认停课": "Confirmar cancelación"});
 Object.assign(ES, {"停课记录": "Clases canceladas", "停课": "Cancelada", "没写原因": "Sin motivo"});
 Object.assign(ES, {"＋ 给自己排课": "＋ Programar mi clase", "修改排课": "Editar horario", "由 {0} 在 {1} 排的课": "Programada por {0} el {1}", "换头像": "Cambiar foto", "上传头像": "Subir foto", "头像已更新": "Foto actualizada", "哪个班的课": "¿De qué grupo es la clase?", "选择班级": "Elige el grupo", "不属于系统里的班（自己填）": "No es un grupo del sistema (escribir)", "以前填的是：{0}。请在上面选对应的班级。": "Antes decía: {0}. Elige arriba el grupo correspondiente.", "课程名称": "Nombre de la clase", "例：合作学校 HSK4": "Ej.: HSK4 colegio aliado", "请选择这节 Zoom 课是哪个班的": "Elige a qué grupo pertenece esta clase de Zoom", "请填写课程名称": "Escribe el nombre de la clase", "未绑定班级": "Sin grupo", "{0} 个时段还没绑定班级": "{0} horarios sin grupo", "点开时段，在“哪个班的课”里选一个班：{0}": "Abre el horario y elige un grupo en «¿De qué grupo es la clase?»: {0}"});
-Object.assign(ES, {"调课": "Cambiar de fecha", "思源老师": "Profesores de Siyuan", "思源线上网课": "Clases en línea de Siyuan", "一起": "Todo", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
+Object.assign(ES, {"调课": "Cambiar de fecha", "思源老师": "Profesores de Siyuan", "外聘老师": "Profesores externos", "一起": "Todo", "全部外聘老师": "Todos los externos", "全部思源老师": "Todos los de Siyuan", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
 /* ---------- CSV ---------- */
 async function exportCsv() {
   const head = ["中文名", "西语名 / Nombre", "学号", "C.I. / 护照号", "所属教学点", "状态", "级别", "性别", "出生日期", "登记日期", "电话", "邮箱", "地址", "家长1", "家长1电话", "家长1地址", "家长2", "家长2电话", "最近上课", "下次上课", "欠费", "HSK"].map(k => L(k));
@@ -5966,7 +5969,7 @@ document.addEventListener("click", e => {
   if (t.closest("[data-famwin]")) { famWindow(); return; }
   const sk = t.closest("[data-stkind]"); if (sk) { S.stKind = sk.dataset.stkind; try { localStorage.setItem("sy-stkind", S.stKind); } catch { } render(); return; }
   const hm = t.closest("[data-hym]"); if (hm) { S.hyM = hm.dataset.hym; render(); return; }
-  const scm = t.closest("[data-schm]"); if (scm) { S.schM = scm.dataset.schm; render(); return; }
+  const scm = t.closest("[data-schm]"); if (scm) { S.schM = scm.dataset.schm; if (S.tchF && !schOk(tch(S.tchF))) S.tchF = ""; render(); return; }
   const hg = t.closest("[data-hyg]"); if (hg) { S.hyG = hg.dataset.hyg === "?" ? "" : hg.dataset.hyg; if (hg.dataset.hyg === "?") S.hyG = "?"; render(); return; }
   if (t.closest("[data-hycfg]")) { hyCfgForm(); return; }
   const me = t.closest("[data-migexp]"); if (me) { migExport(me); return; }
