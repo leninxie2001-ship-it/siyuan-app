@@ -36,7 +36,7 @@ service cloud.firestore {
     // teachers may correct a student's contact details and photo, and register a new student with the basics
     match /students/{id} {
       allow update: if isTeacher() && onlyChanges(['nameZh', 'nameEs', 'gender', 'birth', 'idNo', 'phone', 'email', 'address', 'parents', 'photo', 'tnote', 'updatedAt', 'updatedBy']);
-      allow create: if isTeacher() && request.resource.data.createdBy == request.auth.token.uname && request.resource.data.keys().hasOnly(['nameZh', 'nameEs', 'phone', 'email', 'gender', 'birth', 'parents', 'status', 'level', 'locationId', 'code', 'regDate', 'note', 'createdAt', 'createdBy']);
+      allow create: if isTeacher() && request.resource.data.createdBy == request.auth.token.uname && request.resource.data.keys().hasOnly(['nameZh', 'nameEs', 'phone', 'email', 'gender', 'birth', 'parents', 'status', 'level', 'locationId', 'code', 'regDate', 'note', 'createdAt', 'createdBy', 'huayi', 'hyOnline', 'grade']);
     }
     // a teacher keeps their own profile (contact details, photo, introduction) up to date; name, status and pay stay with the office
     match /teachers/{id} {
@@ -71,6 +71,10 @@ service cloud.firestore {
     function makingMine() { return staysMine() && request.resource.data.get('createdBy', '') == request.auth.token.uname; }
     match /courses/{id} {
       allow update: if mine() && onlyChanges(['studentIds', 'tmp', 'updatedAt', 'updatedBy']);
+      // a substitute teacher may add one student at a time, marked 临时 (tmp) for the office; never remove
+      allow update: if isTeacher() && onlyChanges(['studentIds', 'tmp', 'updatedAt', 'updatedBy'])
+        && request.resource.data.studentIds.hasAll(resource.data.get('studentIds', [])) && request.resource.data.studentIds.size() == resource.data.get('studentIds', []).size() + 1
+        && request.resource.data.get('tmp', {}).size() == resource.data.get('tmp', {}).size() + 1;
       allow create: if makingMine();
       allow update, delete: if mine() && madeByMe() && (request.method == 'delete' || makingMine());
     }

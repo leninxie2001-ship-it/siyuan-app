@@ -1604,6 +1604,7 @@ function courseForm(k, preset) {
       <label class="f" id="ktfrom" hidden style="grid-column:1/-1">${L("从哪天起换老师")}<input name="tfrom" data-dp readonly autocomplete="off" value="${today()}"><span class="muted" style="font-size:12.5px">${L("这天之前的课还算原来的老师，之后的课换给新老师。只是临时代几节课的话，请到老师主页点“安排代课”。")}</span></label>
       <label class="f">${L("教学点")}<select name="locationId"><option value="">${L("选择教学点")}</option>${S.locations.slice().sort(byLoc).map(l => `<option value="${l.id}" ${k.locationId === l.id ? "selected" : ""}>${esc(lname(l))}</option>`).join("")}</select></label>
       <label class="f">${L("教室")}${roomPicker(k)}</label>
+      ${noPay() ? "" : `<label class="f kfee">${L("这个班半年学费 (USD)")}<input name="feeHalf" type="number" step="0.01" min="0" value="${esc(k.feeHalf ?? "")}" placeholder="${L("不填用学费设置的价格")}"></label><label class="f kfee">${L("这个班一年学费 (USD)")}<input name="feeYear" type="number" step="0.01" min="0" value="${esc(k.feeYear ?? "")}" placeholder="${L("不填用学费设置的价格")}"></label>`}
       <label class="f" style="grid-column:1/-1"><span style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--fg)"><input type="checkbox" name="onlyMonth" style="width:auto" ${kWait(k) ? "checked" : ""}> ${L("具体哪天还没定，只填月份（招生用）")}</span></label>
       <label class="f kday">${L("开始日期")}<input name="start" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(k.start)}"></label>
       <label class="f kday">${L("结束日期")}<input name="end" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(k.end)}"></label>
@@ -1622,6 +1623,9 @@ function courseForm(k, preset) {
   const pick = stuPick(el, k.studentIds);
   const monSync = () => { const on = $("#kform [name=onlyMonth]", el).checked; el.querySelectorAll("#kform .kday").forEach(x => x.hidden = on); el.querySelectorAll("#kform .kmon").forEach(x => x.hidden = !on); const c = $("#kcal", el); if (c) c.hidden = on; };
   monSync(); el.addEventListener("change", e => { if (e.target.name === "onlyMonth") monSync(); });
+  // 华裔 classes each have their own fee; the fields only show for them
+  const feeSync = () => { const f = $("#kform", el), on = /^华裔/.test(levelVal(new FormData(f), "level")); el.querySelectorAll("#kform .kfee").forEach(x => x.hidden = !on); };
+  feeSync(); el.addEventListener("change", e => { if (/^level/.test(e.target.name || "")) feeSync(); }); el.addEventListener("input", e => { if (/^level/.test(e.target.name || "")) feeSync(); });
   // 代课: the lessons it would cover are listed as the dates are picked
   const kSubList = () => { const f = $("#kform", el); if (!f?.ksubT) return []; const a = f.ksubFrom.value, b = f.ksubTo.value || a; return kSubCands(k, a, b); };
   const kSubShow = () => { const f = $("#kform", el); if (!f?.ksubT) return; const on = !!f.ksubT.value; $("#ksubwhen", el).hidden = !on; if (!on) return; if (f.ksubTo.value && f.ksubTo.value < f.ksubFrom.value) f.ksubTo.value = f.ksubFrom.value; const ls = kSubList(); $("#ksubn", el).innerHTML = ls.length ? esc(L("会代 {0} 节课：{1}", ls.length, ls.map(c => `${c.date.slice(5)} ${wd(c.date)}`).join("、"))) : `<span style="color:var(--seal)">${esc(L(CL().some(c => c.courseId === k.id && !c.cancelled && c.date >= f.ksubFrom.value && c.date <= (f.ksubTo.value || f.ksubFrom.value)) ? "这段时间的课已经有人代了" : "这段时间这个班没有要上的课"))}</span>`; };
@@ -1688,6 +1692,7 @@ function courseForm(k, preset) {
     }
     const id = k.id || newId("courses"); delete d.id;
     if (onlyMon) d.month = fd.get("month"); else delete d.month;
+    if (!noPay()) { const hy = /^华裔/.test(d.level || ""), fee = n => hy && Number(fd.get(n)) > 0 ? Number(fd.get(n)) : null; d.feeHalf = fee("feeHalf"); d.feeYear = fee("feeYear"); }
     if (!onlyMon && kFam(d) === "local" && fd.get("code") && fd.get("code") !== "-") {
       d.code = fd.get("code"); if (!isNew) Object.assign(d, kCodeChange(k, d.code, today()));
       // a number belongs to one running class at a time; the class it was opened from hands it on
@@ -3190,7 +3195,7 @@ const isHyOn = s => isHy(s) && !!s?.hyOnline;
 const hyOnGroups = () => S.groups.filter(g => g.program === "华裔网课").sort(byGroup);
 // people who only sit an HSK exam with us and do not study at the school
 const isExam = s => !!s?.examOnly && !s?.huayi;
-const hyCfg = () => ({ half: null, year: null, remind: 14, ...(S.flyer.find(x => x.id === "huayi") || {}) });
+const hyCfg = () => ({ half: null, year: null, onHalf: null, onYear: null, remind: 14, ...(S.flyer.find(x => x.id === "huayi") || {}) });
 // last day a student's fees cover: their own payments and their family's
 const hyPaidTo = sid => { const f = famOf(sid); let to = ""; for (const p of S.payments) if (p.coverTo && (p.studentId === sid || (f && p.familyId === f.id)) && p.coverTo > to) to = p.coverTo; return to; };
 const hyActive = s => isHy(s) && s.status !== "不上课了" && s.status !== "已退学";
@@ -3225,6 +3230,12 @@ function hyNow(s) {
   for (const g of S.groups) if (g.program === "华裔网课" && !g.courseId && (s.groupIds || []).includes(g.id)) on.push(g.name || "");
   return { off, on };
 }
+// online fees differ from the Saturday classes: a student counts as online when all their current 华裔 classes are online (or they were registered as 网课 and have none)
+const hyOnFee = s => { const n = hyNow(s); return n.off.length ? false : n.on.length ? true : !!s?.hyOnline; };
+// the fee of the student's own 华裔 class comes first; without one, the 学费设置 price for 线上 or 线下
+const hyFeeK = s => { const t = today(); return S.courses.filter(k => /^华裔/.test(k.level || "") && (!k.end || k.end >= t) && (k.studentIds || []).includes(s.id) && (k.feeHalf || k.feeYear)).sort((a, b) => (b.start || "").localeCompare(a.start || ""))[0] || null; };
+const hyPrice = (s, n) => { const k = hyFeeK(s), c = hyCfg(), on = hyOnFee(s); if (k) return n === 6 ? k.feeHalf : n === 12 ? k.feeYear : null; return n === 6 ? (on ? c.onHalf : c.half) : n === 12 ? (on ? c.onYear : c.year) : null; };
+const hyPriceSrc = s => { const k = hyFeeK(s); return k ? L("按 {0} 的价格", S.groups.find(g => g.courseId === k.id)?.name || cname(k)) : L(hyOnFee(s) ? "按线上课价格" : "按线下课价格"); };
 const HY_MODES = [["", "全部"], ["off", "线下课"], ["on", "线上课"], ["none", "没上课的"], ["grad", "毕业（回国读大学）"]];
 // 线上课 is the old 华裔网课 list: it adds the 网课班 picker and registers online students
 function viewHuayi() {
@@ -3259,7 +3270,7 @@ function viewHuayi() {
     <div class="lfilt">${HY_MODES.map(([v, l]) => `<button class="${M === v ? "on" : ""}" data-hym="${v}">${L(l)} <span>${mCount(v)}</span></button>`).join("")}</div>
     ${M === "grad" && !list.length ? `<p class="muted" style="margin:0;font-size:12.5px">${L("在学生资料里点“编辑”，勾上“已毕业（回国读大学等）”。")}</p>` : ""}
     <div class="lfilt">${[["", L("全部年级"), base.length], ...gs.map(([g, c]) => [g, hyGradeL(g), c]), ...(noG ? [["?", L("未填年级"), noG]] : [])].map(([v, l, c]) => `<button class="${(S.hyG || "") === v ? "on" : ""}" data-hyg="${esc(v)}">${esc(l)} <span>${c}</span></button>`).join("")}</div>
-    ${!noPay() && !(cfg.half || cfg.year) ? `<p class="muted" style="margin:0;font-size:12.5px">${L("还没设学费价格。点“学费设置”填上半年和一年的价格，记录付款时会自动带出来。")}</p>` : ""}
+    ${!noPay() && !(cfg.half || cfg.year || cfg.onHalf || cfg.onYear) ? `<p class="muted" style="margin:0;font-size:12.5px">${L("还没设学费价格。点“学费设置”填上线下和线上课半年、一年的价格，记录付款时会自动带出来。")}</p>` : ""}
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("姓名")}</th><th>${L("年级")}</th><th>${L(online ? "网课班" : "现在上的班")}</th><th>${L("状态")}</th>${S.loc || online ? "" : `<th>${L("教学点")}</th>`}<th>${L("家长")}</th>${noPay() ? "" : `<th>${L("学费")}</th>`}</tr></thead><tbody>
       ${list.map(s => { const p0 = (s.parents || [])[0] || {}; return `<tr class="click" data-open="${s.id}"><td class="nm" style="white-space:normal;min-width:170px"><span class="whocell">${avatar(s)}<span><b>${esc(s.nameZh || "")}</b> ${esc(s.nameEs || "")}${famChip(s)}</span></span></td><td style="white-space:nowrap">${esc(hyGradeL(s.grade)) || `<span class="muted">—</span>`}</td>${online ? `<td style="min-width:120px">${gOf(s).map(g => `<div style="white-space:nowrap">${esc(g.name || "")} <span class="muted" style="font-size:12px">${esc(tch(g.teacherId)?.name || "")}</span></div>`).join("") || `<span class="muted">—</span>`}</td>` : `<td style="min-width:120px">${[...now[s.id].off.map(n => [n, "线下"]), ...now[s.id].on.map(n => [n, "线上"])].map(([n, w]) => `<div style="white-space:nowrap">${esc(n)} <span class="muted" style="font-size:12px">${L(w)}</span></div>`).join("") || `<span class="muted">—</span>`}</td>`}<td>${pill(s.status || "上课中")}${s.grad ? ` <span class="pill">${L("已毕业")}</span>` : ""}</td>${S.loc || online ? "" : `<td>${esc(lname(locOf(s.locationId)) || (s.hyOnline ? L("线上") : ""))}</td>`}<td>${esc([p0.name, p0.phone].filter(Boolean).join(" · ")) || `<span class="muted">—</span>`}</td>${noPay() ? "" : `<td style="white-space:nowrap">${hyPill(st[s.id] || hyState(s))}</td>`}</tr>`; }).join("")}
     </tbody></table></div>` : `<div class="empty">${L(all.length ? "没有符合条件的学生。" : "还没有华裔学生。点“＋ 登记华裔学生”添加，或者把名单发给管理员导入。")}</div>`}
@@ -3271,17 +3282,19 @@ function hyCfgForm() {
   const el = openSheet(`<form id="hycfg" style="display:grid;gap:12px">
     <div class="row"><h2>${L("华裔学费设置")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
     <div class="grid2">
-      <label class="f">${L("半年学费 (USD)")}<input name="half" type="number" step="0.01" min="0" value="${esc(c.half ?? "")}"></label>
-      <label class="f">${L("一年学费 (USD)")}<input name="year" type="number" step="0.01" min="0" value="${esc(c.year ?? "")}"></label>
+      <label class="f">${L("线下课 半年学费 (USD)")}<input name="half" type="number" step="0.01" min="0" value="${esc(c.half ?? "")}"></label>
+      <label class="f">${L("线下课 一年学费 (USD)")}<input name="year" type="number" step="0.01" min="0" value="${esc(c.year ?? "")}"></label>
+      <label class="f">${L("线上课 半年学费 (USD)")}<input name="onHalf" type="number" step="0.01" min="0" value="${esc(c.onHalf ?? "")}"></label>
+      <label class="f">${L("线上课 一年学费 (USD)")}<input name="onYear" type="number" step="0.01" min="0" value="${esc(c.onYear ?? "")}"></label>
       <label class="f">${L("到期前几天开始提醒")}<input name="remind" type="number" min="1" max="90" value="${esc(c.remind ?? 14)}"></label>
     </div>
-    <p class="muted" style="margin:0;font-size:12.5px">${L("给华裔学生记录付款时，选“半年”或“一年”，金额和到期日会自动填好，也可以自己改。")}</p>
+    <p class="muted" style="margin:0;font-size:12.5px">${L("给华裔学生记录付款时，选“半年”或“一年”，金额和到期日会自动填好，也可以自己改。班级里填了学费的，按那个班的价格；没填的，线上课的学生（现在只上线上的华裔班）用线上的价格，其他用线下的价格。")}</p>
   </form>`, true);
   el.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
   $("#hycfg", el).addEventListener("submit", async e => {
     e.preventDefault(); const fd = new FormData(e.target), num = k => fd.get(k) !== "" && Number(fd.get(k)) > 0 ? Number(fd.get(k)) : null;
     const { id, ...rest } = S.flyer.find(x => x.id === "huayi") || {};
-    try { await save("flyer", "huayi", { ...rest, half: num("half"), year: num("year"), remind: Math.min(90, Math.max(1, Number(fd.get("remind")) || 14)), updatedAt: new Date().toISOString() }); closeSheet(); toast(L("已保存")); } catch { }
+    try { await save("flyer", "huayi", { ...rest, half: num("half"), year: num("year"), onHalf: num("onHalf"), onYear: num("onYear"), remind: Math.min(90, Math.max(1, Number(fd.get("remind")) || 14)), updatedAt: new Date().toISOString() }); closeSheet(); toast(L("已保存")); } catch { }
   });
 }
 /* ---------- 搬家：claude.ai 版导出一个 zip（所有资料 + 照片收据），Firebase 版导入它。账号密码（vault）和登录密码不在里面 ---------- */
@@ -3658,7 +3671,7 @@ function studentForm(s, fill, onSaved) {
   const isNew = !s?.id; s = s || { status: "待排课", regDate: today(), parents: [{ relation: "母亲" }] };
   let formFile = fill?.file || null;
   const el = openSheet(`<form id="stuform" style="display:grid;gap:14px">
-    <div class="row"><h2>${L(isNew ? "登记新学生" : "编辑学生资料")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
+    <div class="row"><h2>${L(isNew ? "登记新学生" : "编辑学生资料")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button>${isNew && !noPay() ? `<button class="btn" data-andpay>${L("保存并记录付款")}</button>` : ""}</div>
     ${fill ? `<div class="scanbox"><b>${L("已按登记表补充资料")}</b><span class="muted" id="scanmsg"></span></div>` : isNew && S.sampleImg ? `<div class="scanbox" id="scanbox"><div class="row"><b>${L("有纸质登记表？")}</b><span class="muted">${L("拍照或选一张照片，自动填写下面的资料。")}</span><span class="spacer"></span><label class="btn small primary">${L("读取登记表照片")}<input type="file" accept="image/*" id="formscan" hidden></label></div><div id="scanmsg" class="muted" aria-live="polite"></div></div>` : ""}
     <div class="panel"><h3>${L("学生信息")}</h3><div class="grid2">
       <label class="f">${L("中文名")}<input name="nameZh" value="${esc(s.nameZh)}"></label>
@@ -3714,7 +3727,7 @@ function studentForm(s, fill, onSaved) {
     finally { inp.disabled = false; }
   });
   $("#stuform", el).addEventListener("submit", async e => {
-    e.preventDefault(); const f = e.target, fd = new FormData(f);
+    e.preventDefault(); const f = e.target, fd = new FormData(f), andPay = !!e.submitter?.hasAttribute("data-andpay");
     const btn = f.querySelector(".btn.primary"); btn.disabled = true; btn.textContent = L("保存中…");
     const d = { ...s };
     for (const k of ["nameZh", "nameEs", "code", "idNo", "gender", "birth", "locationId", "status", "regDate", "phone", "email", "address", "note", "parentNote"]) d[k] = (fd.get(k) || "").trim();
@@ -3732,7 +3745,7 @@ function studentForm(s, fill, onSaved) {
     if (isNew) d.createdAt = new Date().toISOString();
     if (!isNew && s.status !== d.status) d.checkedAt = today();
     const id = s.id || newId("students"); delete d.id;
-    try { await save("students", id, d); if (d.hyOnline) await gRosterSync(id, d.groupIds); if (onSaved) await onSaved(id); closeSheet(); toast(L("已保存")); if (!(d.status === "不上课了" && s.status !== "不上课了" && offerDrop(id, true))) openStudent(id); } catch { btn.disabled = false; btn.textContent = L("保存"); }
+    try { await save("students", id, d); if (d.hyOnline) await gRosterSync(id, d.groupIds); if (onSaved) await onSaved(id); closeSheet(); toast(L("已保存")); if (andPay) { S.openId = null; paymentForm(null, id); } else if (!(d.status === "不上课了" && s.status !== "不上课了" && offerDrop(id, true))) openStudent(id); } catch { btn.disabled = false; btn.textContent = L("保存"); }
   });
 }
 
@@ -3962,7 +3975,7 @@ function paymentForm(p, presetStudent, presetFam, presetLoc, presetMonth) {
       <label class="f loconly">${L("收哪个月的")}<input name="month" type="month" value="${esc(p.month || (p.date || today()).slice(0, 7))}"></label>
       <div class="hypay" style="grid-column:1/-1" hidden><div class="grid2" style="align-items:end">
         <label class="f">${L("交多久")}<select name="hyper"><option value="6">${L("半年")}</option><option value="12">${L("一年")}</option><option value="0">${L("自己填日期")}</option></select></label>
-        <span class="muted hylast" style="font-size:12.5px"></span>
+        <span class="muted" style="font-size:12.5px"><span class="hylast"></span> <span class="hyfee"></span></span>
         <label class="f">${L("学费从")}<input name="coverFrom" type="date" value="${esc(p.coverFrom || "")}"></label>
         <label class="f">${L("交到（到期日）")}<input name="coverTo" type="date" value="${esc(p.coverTo || "")}"></label>
       </div></div>
@@ -3990,7 +4003,7 @@ function paymentForm(p, presetStudent, presetFam, presetLoc, presetMonth) {
   // student payment or a location's monthly fee: the other side's fields are hidden and not required
   // 华裔 students pay for a period: half a year or a year, which sets the due date and the price
   const hyBox = $(".hypay", el);
-  const hyFill = (amt) => { const n = +F("hyper").value; if (n && F("coverFrom").value) F("coverTo").value = hyEnd(F("coverFrom").value, n); const pr = n === 6 ? hyCfg().half : n === 12 ? hyCfg().year : null; if (amt && pr) F("amount").value = pr; };
+  const hyFill = (amt) => { const n = +F("hyper").value; if (n && F("coverFrom").value) F("coverTo").value = hyEnd(F("coverFrom").value, n); const s0 = stu(F("studentId").value), pr = s0 ? hyPrice(s0, n) : null; $(".hyfee", el).textContent = s0 && isHy(s0) ? hyPriceSrc(s0) : ""; if (amt && pr) F("amount").value = pr; };
   const hySync = (init) => { const s0 = !byLoc0 && stu(F("studentId").value), on = isHy(s0); hyBox.hidden = !on; if (!on) return;
     const last = hyPaidTo(s0.id); $(".hylast", el).textContent = last ? L("之前交到 {0}", last) : L("之前没有缴费记录");
     if (init && p.coverTo) { F("hyper").value = "0"; return; }
@@ -4781,7 +4794,11 @@ async function setInClass(sess, sid, add, tmp) {
     const o = { studentIds: [...x], updatedAt: now, updatedBy: S.acct?.id || "" };
     if (add && tmp && owner) o["tmp." + sid] = tmp; else if (!add && doc?.tmp?.[sid]) o["tmp." + sid] = firebase.firestore.FieldValue.delete();
     return o; };
-  for (const kid of new Set(sess.map(c => c.courseId).filter(Boolean))) { const k = S.courses.find(x => x.id === kid); if (k) await S.db.collection("courses").doc(kid).update(up(k.studentIds, k, true)); }
+  // a substitute teacher does not own the class: what they add is marked 临时 for the office to make regular (the rules only let them add, one student at a time, with that mark)
+  for (const kid of new Set(sess.map(c => c.courseId).filter(Boolean))) { const k = S.courses.find(x => x.id === kid); if (!k) continue;
+    const sub = add && !tmp && isTch() && k.teacherId !== myTid() && !(k.studentIds || []).includes(sid);
+    if (sub) { const o = up(k.studentIds, k, false); o["tmp." + sid] = { by: S.acct?.name || S.acct?.id || "", date: sess.map(c => c.date).filter(Boolean).sort()[0] || today(), sub: myTid() }; await S.db.collection("courses").doc(kid).update(o); }
+    else if (!(isTch() && k.teacherId !== myTid())) await S.db.collection("courses").doc(kid).update(up(k.studentIds, k, true)); }
   for (const c of sess) { const d = S.classes.find(x => x.id === c.id); if (d && (!c.courseId || d.studentIds)) await S.db.collection("classes").doc(c.id).update(up(d.studentIds, d, !c.courseId)); }
 }
 // where a session's 临时 marks live: its course, or the one-off class itself
@@ -4903,6 +4920,7 @@ const stuAdderHtml = () => `<div class="tstuadd" hidden>
   <div class="sares"></div>
   <details class="sanew"><summary>${L("没找到？登记新学生")}</summary>
     <div class="grid2" style="margin-top:8px">
+      <label class="f" style="grid-column:1/-1">${L("学生类别")}<select class="sa" data-sf="kind"><option value="">${L("本地学生")}</option><option value="hy">${L("华裔学生")}</option></select></label>
       <label class="f">${L("中文名")}<input class="sa" data-sf="nameZh"></label>
       <label class="f">${L("西语名 / Nombre")}<input class="sa" data-sf="nameEs"></label>
       <label class="f">${L("学生电话")}<input class="sa" data-sf="phone" inputmode="tel"></label>
@@ -4915,8 +4933,11 @@ const stuAdderHtml = () => `<div class="tstuadd" hidden>
     <div class="row" style="margin-top:8px"><span class="muted" style="font-size:12.5px">${L("办公室之后会补全其他资料。")}</span><span class="spacer"></span><button type="button" class="btn small primary" data-sanew>${L("登记并加进这个班")}</button></div>
   </details></div>`;
 // the search-or-register box inside a class or attendance sheet; `has` gives the students already in, `cls` the class (for level and 教学点)
+// a student registered from a 华裔 class is a 华裔 student: online if the class is, with the grade the class teaches
+const hyFromCls = (cls, on) => { if (!on) return {}; const g = (cls.level || "").replace(/^华裔\s*/, ""); return { huayi: true, ...(locOf(cls.locationId)?.type === "线上" ? { hyOnline: true } : {}), ...(HY_GRADES.includes(g) ? { grade: g } : {}) }; };
 function wireAdder(el, has, cls, onAdd) {
   const box = $(".tstuadd", el), q = $(".sasearch", box), res = $(".sares", box);
+  const kSel = $("[data-sf=kind]", box); if (kSel) kSel.value = /^华裔/.test(cls.level || "") ? "hy" : "";
   const show = () => { const k = q.value.trim().toLowerCase(); if (!k) { res.innerHTML = ""; return; }
     const m = S.students.filter(x => !has().includes(x.id) && x.status !== "不上课了" && [x.nameZh, x.nameEs, x.code, x.phone].some(v => (v || "").toLowerCase().includes(k))).slice(0, 8);
     res.innerHTML = m.map(x => `<div class="row sarow">${avatar(x)}<b>${esc(sname(x))}</b><span class="muted" style="font-size:12px">${esc([x.code, x.level].filter(Boolean).join(" · "))}</span><span class="spacer"></span><button type="button" class="btn small" data-saadd="${x.id}">${L("加进来")}</button></div>`).join("") || (box.dataset.m === "trial" ? "" : `<span class="muted" style="font-size:13px">${L("没有找到，可以在下面登记新学生")}</span>`);
@@ -4928,7 +4949,7 @@ function wireAdder(el, has, cls, onAdd) {
     const o = e.target.closest("[data-saopen]"); if (o) { const m = o.dataset.samode || ""; box.hidden = !box.hidden && box.dataset.m === m; box.dataset.m = m; show(); if (!box.hidden) q.focus(); return; }
     const qb = e.target.closest("[data-saquick]"); if (qb) { const nm = q.value.trim(); if (!nm) return; qb.disabled = true;
       const now = new Date().toISOString(), id = newId("students"), zh = /[\u3400-\u9fff]/.test(nm);
-      const d = { nameZh: zh ? nm : "", nameEs: zh ? "" : nm, phone: "", parents: [], status: "试听", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("试课时登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
+      const d = { nameZh: zh ? nm : "", nameEs: zh ? "" : nm, phone: "", parents: [], status: "试听", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("试课时登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "", ...hyFromCls(cls, /^华裔/.test(cls.level || "")) };
       try { await S.db.collection("students").doc(id).set(d); if (!stu(id)) S.students = [...S.students, { id, ...d }]; await onAdd(id); q.value = ""; show(); }
       catch (err) { qb.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
     const a = e.target.closest("[data-saadd]"); if (a) { a.disabled = true; try { await onAdd(a.dataset.saadd); show(); } catch (err) { a.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
@@ -4936,7 +4957,8 @@ function wireAdder(el, has, cls, onAdd) {
     const f = Object.fromEntries([...box.querySelectorAll("[data-sf]")].map(i => [i.dataset.sf, i.value.trim()]));
     if (!f.nameZh && !f.nameEs) return toast(L("请至少填写一个名字"));
     const now = new Date().toISOString(), id = newId("students");
-    const d = { nameZh: f.nameZh, nameEs: f.nameEs, phone: f.phone, email: f.email, gender: f.gender, birth: f.birth, parents: f.pname || f.pphone ? [{ name: f.pname, phone: f.pphone, relation: "其他" }] : [], status: box.dataset.m === "trial" ? "试听" : "上课中", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("老师登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
+    const d = { nameZh: f.nameZh, nameEs: f.nameEs, phone: f.phone, email: f.email, gender: f.gender, birth: f.birth, parents: f.pname || f.pphone ? [{ name: f.pname, phone: f.pphone, relation: "其他" }] : [], status: box.dataset.m === "trial" ? "试听" : "上课中", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("老师登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "", ...hyFromCls(cls, f.kind === "hy") };
+    delete d.kind;
     nb.disabled = true;
     try { await S.db.collection("students").doc(id).set(d); if (!stu(id)) S.students = [...S.students, { id, ...d }]; await onAdd(id); box.querySelectorAll("[data-sf]").forEach(i => { i.value = ""; }); $(".sanew", box).open = false; }
     catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); }
@@ -5536,7 +5558,8 @@ Object.assign(ES, {"我的申请": "Mis solicitudes", "办公室回复：{0}": "
 Object.assign(ES, {"停课原因": "Motivo de la cancelación", "例：老师生病、节日、学校活动": "Ej.: profesor enfermo, feriado, actividad escolar", "这一节不会再显示在课表里，也不算上课节数，可以在班级里恢复。": "Esta clase deja de aparecer en el horario y no cuenta como dada; se puede restaurar desde el grupo.", "不取消": "No cancelar", "确认停课": "Confirmar cancelación"});
 Object.assign(ES, {"停课记录": "Clases canceladas", "停课": "Cancelada", "没写原因": "Sin motivo"});
 Object.assign(ES, {"＋ 给自己排课": "＋ Programar mi clase", "修改排课": "Editar horario", "由 {0} 在 {1} 排的课": "Programada por {0} el {1}", "换头像": "Cambiar foto", "上传头像": "Subir foto", "头像已更新": "Foto actualizada", "哪个班的课": "¿De qué grupo es la clase?", "选择班级": "Elige el grupo", "不属于系统里的班（自己填）": "No es un grupo del sistema (escribir)", "以前填的是：{0}。请在上面选对应的班级。": "Antes decía: {0}. Elige arriba el grupo correspondiente.", "课程名称": "Nombre de la clase", "例：合作学校 HSK4": "Ej.: HSK4 colegio aliado", "请选择这节 Zoom 课是哪个班的": "Elige a qué grupo pertenece esta clase de Zoom", "请填写课程名称": "Escribe el nombre de la clase", "未绑定班级": "Sin grupo", "{0} 个时段还没绑定班级": "{0} horarios sin grupo", "点开时段，在“哪个班的课”里选一个班：{0}": "Abre el horario y elige un grupo en «¿De qué grupo es la clase?»: {0}"});
-Object.assign(ES, {"调课": "Cambiar de fecha", "已建好招生中的班：{0} 开班": "Grupo en inscripciones creado: empieza en {0}", "招生中": "Inscripciones abiertas", "招生中 · {0} 开班": "Inscripciones · empieza en {0}", "{0}，日期待定": "{0}, fecha por definir", "具体哪天还没定，只填月份（招生用）": "Aún sin día exacto: solo el mes (para inscripciones)", "几月开班": "Mes de inicio", "这个班先叫“招生中”：可以加学生（状态会设成“待排课”）、放进开课信息，但还不排课、不进课表。定了日期以后，取消上面的勾，填开始日期就行。": "El grupo queda «en inscripciones»: puedes añadir estudiantes (pasan a «Por programar») y ponerlo en la hoja informativa, pero aún no genera clases ni aparece en el horario. Cuando haya fecha, quita la marca y pon el día de inicio.", "请选几月开班": "Elige el mes de inicio", "还没定开班日期的班": "Grupos sin fecha de inicio", "已经到了招生时说的月份，请填开始日期": "Ya llegó el mes anunciado: pon el día de inicio", "填开始日期": "Poner fecha", "选项（字，或者只放图片）": "Opción (texto, o solo una imagen)", "看图判断：可以放一张图，学生看图听录音判断对错": "Puedes poner una imagen: el estudiante mira, escucha y marca V o X", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改，学生会看到一个大的答题框，可以写作文，还显示字数。可以放一张图，比如看图用词造句。": "Con respuesta de referencia se corrige solo (vale en caracteres o pinyin sin tonos); sin ella la corrige el profesor y el estudiante ve un cuadro grande para redactar, con contador de caracteres. Puedes poner una imagen, p. ej. para formar una oración a partir de ella.", "图": "imagen", "合作学校的班不编号": "Los grupos de colegios aliados no llevan código", "思源老师": "Profesores de Siyuan", "外聘老师": "Profesores externos", "一起": "Todo", "全部外聘老师": "Todos los externos", "全部思源老师": "Todos los de Siyuan", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
+Object.assign(ES, {"保存并记录付款": "Guardar y registrar pago", "线下课 半年学费 (USD)": "Presencial: pensión semestral (USD)", "线下课 一年学费 (USD)": "Presencial: pensión anual (USD)", "线上课 半年学费 (USD)": "En línea: pensión semestral (USD)", "线上课 一年学费 (USD)": "En línea: pensión anual (USD)", "按线上课价格": "Precio en línea", "按线下课价格": "Precio presencial", "还没设学费价格。点“学费设置”填上线下和线上课半年、一年的价格，记录付款时会自动带出来。": "Aún no hay precios. Pulsa «Pensiones» y pon los precios semestral y anual, presencial y en línea; se llenarán solos al registrar pagos.", "给华裔学生记录付款时，选“半年”或“一年”，金额和到期日会自动填好，也可以自己改。班级里填了学费的，按那个班的价格；没填的，线上课的学生（现在只上线上的华裔班）用线上的价格，其他用线下的价格。": "Al registrar un pago de herencia china, elige «Medio año» o «Un año» y el monto y vencimiento se llenan solos; puedes cambiarlos. Si el grupo tiene su propia pensión, se usa esa; si no, quien solo está en grupos en línea paga el precio en línea y los demás el presencial.", "这个班半年学费 (USD)": "Pensión semestral de este grupo (USD)", "这个班一年学费 (USD)": "Pensión anual de este grupo (USD)", "不填用学费设置的价格": "Vacío: precio general", "按 {0} 的价格": "Precio de {0}",
+  "调课": "Cambiar de fecha", "已建好招生中的班：{0} 开班": "Grupo en inscripciones creado: empieza en {0}", "招生中": "Inscripciones abiertas", "招生中 · {0} 开班": "Inscripciones · empieza en {0}", "{0}，日期待定": "{0}, fecha por definir", "具体哪天还没定，只填月份（招生用）": "Aún sin día exacto: solo el mes (para inscripciones)", "几月开班": "Mes de inicio", "这个班先叫“招生中”：可以加学生（状态会设成“待排课”）、放进开课信息，但还不排课、不进课表。定了日期以后，取消上面的勾，填开始日期就行。": "El grupo queda «en inscripciones»: puedes añadir estudiantes (pasan a «Por programar») y ponerlo en la hoja informativa, pero aún no genera clases ni aparece en el horario. Cuando haya fecha, quita la marca y pon el día de inicio.", "请选几月开班": "Elige el mes de inicio", "还没定开班日期的班": "Grupos sin fecha de inicio", "已经到了招生时说的月份，请填开始日期": "Ya llegó el mes anunciado: pon el día de inicio", "填开始日期": "Poner fecha", "选项（字，或者只放图片）": "Opción (texto, o solo una imagen)", "看图判断：可以放一张图，学生看图听录音判断对错": "Puedes poner una imagen: el estudiante mira, escucha y marca V o X", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改，学生会看到一个大的答题框，可以写作文，还显示字数。可以放一张图，比如看图用词造句。": "Con respuesta de referencia se corrige solo (vale en caracteres o pinyin sin tonos); sin ella la corrige el profesor y el estudiante ve un cuadro grande para redactar, con contador de caracteres. Puedes poner una imagen, p. ej. para formar una oración a partir de ella.", "图": "imagen", "合作学校的班不编号": "Los grupos de colegios aliados no llevan código", "思源老师": "Profesores de Siyuan", "外聘老师": "Profesores externos", "一起": "Todo", "全部外聘老师": "Todos los externos", "全部思源老师": "Todos los de Siyuan", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
 /* ---------- CSV ---------- */
 async function exportCsv() {
   const head = ["中文名", "西语名 / Nombre", "学号", "C.I. / 护照号", "所属教学点", "状态", "级别", "性别", "出生日期", "登记日期", "电话", "邮箱", "地址", "家长1", "家长1电话", "家长1地址", "家长2", "家长2电话", "最近上课", "下次上课", "欠费", "HSK"].map(k => L(k));
