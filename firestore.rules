@@ -70,9 +70,9 @@ service cloud.firestore {
     function madeByMe() { return resource.data.get('createdBy', '') == request.auth.token.uname; }
     function makingMine() { return staysMine() && request.resource.data.get('createdBy', '') == request.auth.token.uname; }
     match /courses/{id} {
-      allow update: if mine() && onlyChanges(['studentIds', 'tmp', 'updatedAt', 'updatedBy']);
+      allow update: if mine() && onlyChanges(['studentIds', 'tmp', 'joined', 'updatedAt', 'updatedBy']);
       // a substitute teacher may add one student at a time, marked 临时 (tmp) for the office; never remove
-      allow update: if isTeacher() && onlyChanges(['studentIds', 'tmp', 'updatedAt', 'updatedBy'])
+      allow update: if isTeacher() && onlyChanges(['studentIds', 'tmp', 'joined', 'updatedAt', 'updatedBy'])
         && request.resource.data.studentIds.hasAll(resource.data.get('studentIds', [])) && request.resource.data.studentIds.size() == resource.data.get('studentIds', []).size() + 1
         && request.resource.data.get('tmp', {}).size() == resource.data.get('tmp', {}).size() + 1;
       allow create: if makingMine();
