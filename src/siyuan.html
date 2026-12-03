@@ -4794,7 +4794,11 @@ async function setInClass(sess, sid, add, tmp) {
     const o = { studentIds: [...x], updatedAt: now, updatedBy: S.acct?.id || "" };
     if (add && tmp && owner) o["tmp." + sid] = tmp; else if (!add && doc?.tmp?.[sid]) o["tmp." + sid] = firebase.firestore.FieldValue.delete();
     return o; };
-  for (const kid of new Set(sess.map(c => c.courseId).filter(Boolean))) { const k = S.courses.find(x => x.id === kid); if (k) await S.db.collection("courses").doc(kid).update(up(k.studentIds, k, true)); }
+  // a substitute teacher does not own the class: what they add is marked 临时 for the office to make regular (the rules only let them add, one student at a time, with that mark)
+  for (const kid of new Set(sess.map(c => c.courseId).filter(Boolean))) { const k = S.courses.find(x => x.id === kid); if (!k) continue;
+    const sub = add && !tmp && isTch() && k.teacherId !== myTid() && !(k.studentIds || []).includes(sid);
+    if (sub) { const o = up(k.studentIds, k, false); o["tmp." + sid] = { by: S.acct?.name || S.acct?.id || "", date: sess.map(c => c.date).filter(Boolean).sort()[0] || today(), sub: myTid() }; await S.db.collection("courses").doc(kid).update(o); }
+    else if (!(isTch() && k.teacherId !== myTid())) await S.db.collection("courses").doc(kid).update(up(k.studentIds, k, true)); }
   for (const c of sess) { const d = S.classes.find(x => x.id === c.id); if (d && (!c.courseId || d.studentIds)) await S.db.collection("classes").doc(c.id).update(up(d.studentIds, d, !c.courseId)); }
 }
 // where a session's 临时 marks live: its course, or the one-off class itself
@@ -4916,6 +4920,7 @@ const stuAdderHtml = () => `<div class="tstuadd" hidden>
   <div class="sares"></div>
   <details class="sanew"><summary>${L("没找到？登记新学生")}</summary>
     <div class="grid2" style="margin-top:8px">
+      <label class="f" style="grid-column:1/-1">${L("学生类别")}<select class="sa" data-sf="kind"><option value="">${L("本地学生")}</option><option value="hy">${L("华裔学生")}</option></select></label>
       <label class="f">${L("中文名")}<input class="sa" data-sf="nameZh"></label>
       <label class="f">${L("西语名 / Nombre")}<input class="sa" data-sf="nameEs"></label>
       <label class="f">${L("学生电话")}<input class="sa" data-sf="phone" inputmode="tel"></label>
@@ -4928,8 +4933,11 @@ const stuAdderHtml = () => `<div class="tstuadd" hidden>
     <div class="row" style="margin-top:8px"><span class="muted" style="font-size:12.5px">${L("办公室之后会补全其他资料。")}</span><span class="spacer"></span><button type="button" class="btn small primary" data-sanew>${L("登记并加进这个班")}</button></div>
   </details></div>`;
 // the search-or-register box inside a class or attendance sheet; `has` gives the students already in, `cls` the class (for level and 教学点)
+// a student registered from a 华裔 class is a 华裔 student: online if the class is, with the grade the class teaches
+const hyFromCls = (cls, on) => { if (!on) return {}; const g = (cls.level || "").replace(/^华裔\s*/, ""); return { huayi: true, ...(locOf(cls.locationId)?.type === "线上" ? { hyOnline: true } : {}), ...(HY_GRADES.includes(g) ? { grade: g } : {}) }; };
 function wireAdder(el, has, cls, onAdd) {
   const box = $(".tstuadd", el), q = $(".sasearch", box), res = $(".sares", box);
+  const kSel = $("[data-sf=kind]", box); if (kSel) kSel.value = /^华裔/.test(cls.level || "") ? "hy" : "";
   const show = () => { const k = q.value.trim().toLowerCase(); if (!k) { res.innerHTML = ""; return; }
     const m = S.students.filter(x => !has().includes(x.id) && x.status !== "不上课了" && [x.nameZh, x.nameEs, x.code, x.phone].some(v => (v || "").toLowerCase().includes(k))).slice(0, 8);
     res.innerHTML = m.map(x => `<div class="row sarow">${avatar(x)}<b>${esc(sname(x))}</b><span class="muted" style="font-size:12px">${esc([x.code, x.level].filter(Boolean).join(" · "))}</span><span class="spacer"></span><button type="button" class="btn small" data-saadd="${x.id}">${L("加进来")}</button></div>`).join("") || (box.dataset.m === "trial" ? "" : `<span class="muted" style="font-size:13px">${L("没有找到，可以在下面登记新学生")}</span>`);
@@ -4941,7 +4949,7 @@ function wireAdder(el, has, cls, onAdd) {
     const o = e.target.closest("[data-saopen]"); if (o) { const m = o.dataset.samode || ""; box.hidden = !box.hidden && box.dataset.m === m; box.dataset.m = m; show(); if (!box.hidden) q.focus(); return; }
     const qb = e.target.closest("[data-saquick]"); if (qb) { const nm = q.value.trim(); if (!nm) return; qb.disabled = true;
       const now = new Date().toISOString(), id = newId("students"), zh = /[\u3400-\u9fff]/.test(nm);
-      const d = { nameZh: zh ? nm : "", nameEs: zh ? "" : nm, phone: "", parents: [], status: "试听", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("试课时登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
+      const d = { nameZh: zh ? nm : "", nameEs: zh ? "" : nm, phone: "", parents: [], status: "试听", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("试课时登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "", ...hyFromCls(cls, /^华裔/.test(cls.level || "")) };
       try { await S.db.collection("students").doc(id).set(d); if (!stu(id)) S.students = [...S.students, { id, ...d }]; await onAdd(id); q.value = ""; show(); }
       catch (err) { qb.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
     const a = e.target.closest("[data-saadd]"); if (a) { a.disabled = true; try { await onAdd(a.dataset.saadd); show(); } catch (err) { a.disabled = false; toast(L("保存失败：{0}", err?.message || err?.code || err)); } return; }
@@ -4949,7 +4957,8 @@ function wireAdder(el, has, cls, onAdd) {
     const f = Object.fromEntries([...box.querySelectorAll("[data-sf]")].map(i => [i.dataset.sf, i.value.trim()]));
     if (!f.nameZh && !f.nameEs) return toast(L("请至少填写一个名字"));
     const now = new Date().toISOString(), id = newId("students");
-    const d = { nameZh: f.nameZh, nameEs: f.nameEs, phone: f.phone, email: f.email, gender: f.gender, birth: f.birth, parents: f.pname || f.pphone ? [{ name: f.pname, phone: f.pphone, relation: "其他" }] : [], status: box.dataset.m === "trial" ? "试听" : "上课中", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("老师登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "" };
+    const d = { nameZh: f.nameZh, nameEs: f.nameEs, phone: f.phone, email: f.email, gender: f.gender, birth: f.birth, parents: f.pname || f.pphone ? [{ name: f.pname, phone: f.pphone, relation: "其他" }] : [], status: box.dataset.m === "trial" ? "试听" : "上课中", level: cls.level || "", locationId: cls.locationId || "", code: nextCode(), regDate: today(), note: L("老师登记：{0}", S.acct?.name || S.acct?.id || ""), createdAt: now, createdBy: S.acct?.id || "", ...hyFromCls(cls, f.kind === "hy") };
+    delete d.kind;
     nb.disabled = true;
     try { await S.db.collection("students").doc(id).set(d); if (!stu(id)) S.students = [...S.students, { id, ...d }]; await onAdd(id); box.querySelectorAll("[data-sf]").forEach(i => { i.value = ""; }); $(".sanew", box).open = false; }
     catch (err) { toast(L("保存失败：{0}", err?.message || err?.code || err)); }
