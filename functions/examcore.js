@@ -42,13 +42,17 @@
   // the exam as the student sees it: no answers, options in this student's order
   function forStudent(exam, seed) {
     return {
-      title: exam.title || "", label: exam.label || "", minutes: exam.minutes || 0, plays: exam.plays ?? 2, maxLeave: exam.maxLeave ?? 3,
+      title: exam.title || "", label: exam.label || "", minutes: exam.minutes || 0, plays: exam.plays ?? 2, maxLeave: exam.maxLeave ?? 3, rate: Number(exam.rate) || 0,
       secs: (exam.secs || []).map((s, si) => {
         const o = { t: s.t, es: s.es || "", zh: s.zh || "", pts: ptsOf(s), audio: s.audio || "" }, items = s.items || [];
         if (Z(s.pass).t || s.pimg) { o.pass = Z(s.pass); o.pimg = s.pimg || ""; }
-        const mcOf = (it, ii) => { const op = optsOf(it).filter(x => x.t || x.img), p = perm(op.length, `${seed}|${si}|${ii}`); return { q: Z(it.q), audio: it.audio || "", img: it.img || "", opts: p.map(j => op[j]) }; };
+        // say: text read aloud by the device instead of a recording; emo: an emoji used as the picture (mock papers)
+        const media = it => ({ ...(it.say ? { say: String(it.say) } : {}), ...(it.emo ? { emo: String(it.emo) } : {}) });
+        const mcOf = (it, ii) => { const op = optsOf(it).filter(x => x.t || x.img), p = perm(op.length, `${seed}|${si}|${ii}`); return { q: Z(it.q), audio: it.audio || "", img: it.img || "", ...media(it), opts: p.map(j => op[j]) }; };
         // 看图判断 / 看图回答: a question may carry a picture; a question with no reference answer gets a big box (作文)
-        const tfOf = it => ({ s: Z(it.s), img: it.img || "" }), txtOf = it => ({ q: Z(it.q), hint: it.hint || "", img: it.img || "", long: !String(it.ans || "").trim() });
+        const tfOf = it => ({ s: Z(it.s), img: it.img || "", ...media(it) }), txtOf = it => ({ q: Z(it.q), hint: it.hint || "", img: it.img || "", ...media(it), long: !String(it.ans || "").trim() });
+        if (s.say) o.say = String(s.say);
+        if (s.part) o.part = String(s.part);
         if (s.t === "listen" || s.t === "mc") o.items = items.map(mcOf);
         else if (s.t === "tf") o.items = items.map(tfOf);
         else if (s.t === "order") o.items = items.map((it, ii) => { const ts = tilesPy(it.s), p = perm(ts.length, `${seed}|${si}|${ii}`); return { tiles: p.map(j => ts[j]) }; });
@@ -71,7 +75,8 @@
     const k = kindOf(s, it);
     if (k === "listen" || k === "mc") { const o = optsOf(it)[+it.key]; return !!o && optVal(o) === a; }
     if (k === "tf") return it.key === a;
-    if (k === "order") return Array.isArray(a) && a.join("") === tiles(it.s).join("");
+    // alts: other word orders that are also right
+    if (k === "order") return Array.isArray(a) && [it.s, ...(it.alts || [])].some(x => tiles(x).join("") === a.join(""));
     if (k === "text") return alts(it.ans, it.ansPy).includes(norm(a));
     // every blank has to be right (ansPy holds one "a;b" string per blank, as Firestore keeps no nested arrays)
     if (k === "fill") { const want = fillAns(it); if (!Array.isArray(a)) a = [a]; return want.length >= blanks(it.s) && want.every((w, n) => alts(w, String((it.ansPy || [])[n] || "").split(";")).includes(norm(a[n]))); }
