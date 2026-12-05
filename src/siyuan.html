@@ -3106,7 +3106,7 @@ function famWindow(focus) {
   $("#famq", el)?.addEventListener("input", e => { S.famQ = e.target.value; const v = fold(e.target.value); $("#famlist", el).querySelectorAll(".famcard").forEach(c => { c.hidden = v && !fold(c.textContent).includes(v); }); });
   el.addEventListener("click", e => {
     if (e.target.closest("[data-close]")) closeSheet();
-    const ox = e.target.closest("[data-open]"); if (ox) openStudent(ox.dataset.open);
+    const ox = e.target.closest("[data-open]"); if (ox) { e.preventDefault(); openStudent(ox.dataset.open); }
     if (e.target.closest("[data-famnew]")) famForm();
     const ed = e.target.closest("[data-famedit]"); if (ed) famForm(famById(ed.dataset.famedit));
     const fp = e.target.closest("[data-fampay]"); if (fp) { const f = famById(fp.dataset.fampay); paymentForm(null, (f.studentIds || []).find(stu) || "", f.id); }
@@ -6348,7 +6348,8 @@ document.addEventListener("click", e => {
   if (t.closest("[data-newitem]")) { itemForm(); return; }
   const xo = t.closest("[data-examonly]"); if (xo) { xo.disabled = true; setExamOnly(xo.dataset.examonly).catch(() => { xo.disabled = false; }); return; }
   const chk = t.closest("[data-check]"); if (chk) { setStatus(chk.dataset.check, chk.dataset.st).catch(() => { }); return; }
-  const op = t.closest("[data-open]"); if (op && !t.closest(".sheet")) { openStudent(op.dataset.open); return; }
+  // a name inside an open sheet (a class, a family…) opens that student too, unless the sheet already did
+  const op = t.closest("[data-open]"); if (op && !e.defaultPrevented) { openStudent(op.dataset.open); return; }
   const nc = t.closest("[data-newcls]"); if (nc) { S.openId = null; classForm(null, nc.dataset.newcls || ""); return; }
   const np = t.closest("[data-newpay]"); if (np) { S.openId = null; paymentForm(null, np.dataset.newpay || ""); return; }
   const cl = t.closest("[data-cls]"); if (cl) { const c = CL().find(x => x.id === cl.dataset.cls) || S._hcls?.find(x => x.id === cl.dataset.cls); S.openId = null; if (c) classForm(c); else toast(L("这节课比较早，不在当前列表里")); return; }
