@@ -175,3 +175,65 @@ exports.examPhoto = onCall({ ...examOpts, memory: "512MiB" }, async req => {
   await ref.update({ photos: FieldValue.arrayUnion({ id, at: new Date().toISOString() }) });
   return { ok: true, id };
 });
+
+/* ---------- 分级考试 online: the office sends a link (nivel.html?c=code) to one lead or student; the page gets the
+   questions with the options shuffled here, sends back one level's answers at a time, and only this side knows which
+   option is right. The result goes to the person (and to their lead or student, so both stay the same) as "pending"
+   until the office confirms the level. ---------- */
+const PC = require("./placecore");
+const shufDigits = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.join(""); };
+const ecDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+async function placeCode(code) {
+  if (!okCode(code)) fail("not-found", "Código incorrecto / 链接不对");
+  const ref = db.doc(`placecodes/${code}`), s = await ref.get(); if (!s.exists) fail("not-found", "Este enlace no existe / 这个链接不存在");
+  return { ref, c: s.data() };
+}
+exports.placeOpen = onCall(examOpts, async req => {
+  const { code } = req.data || {};
+  let { ref, c } = await placeCode(code);
+  if (c.doneAt) return { done: true, name: c.name || "" };
+  if (!c.perm) {
+    if ((c.exp || "") < new Date().toISOString()) fail("failed-precondition", "Este enlace ya venció. Pide uno nuevo a la academia. / 链接已过期，请向学校要一个新的。");
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref); c = s.data(); if (c.perm) return;
+      c = { ...c, perm: PC.PLACE.flatMap(st => st.qs.map(q => shufDigits(q.o.length))), startedAt: new Date().toISOString(), stages: [], answers: [] };
+      tx.update(ref, { perm: c.perm, startedAt: c.startedAt, stages: [], answers: [] });
+    });
+  }
+  let k = 0;
+  const qs = PC.PLACE.map(st => ({ n: st.n, qs: st.qs.map(q => { const p = c.perm[k++]; return { k: q.k, q: q.q, ...(q.t ? { t: q.t } : {}), o: [...p].map(d => q.o[+d]) }; }) }));
+  return { name: c.name || "", stage: (c.stages || []).length, qs, khint: PC.KHINT };
+});
+// one level's answers (picks are the shown positions, -1 = "no sé"); stop ends the test early with what was answered
+exports.placeAnswer = onCall(examOpts, async req => {
+  const { code, stage, picks, stop } = req.data || {};
+  const { ref } = await placeCode(code);
+  if (!Array.isArray(picks) || picks.length > 6 || !picks.every(p => Number.isInteger(p) && p >= -1 && p <= 3) || (!stop && picks.length !== 6)) fail("invalid-argument", "picks");
+  return db.runTransaction(async tx => {
+    const c = (await tx.get(ref)).data();
+    if (c.doneAt) return { done: true };
+    if (!c.perm) fail("failed-precondition", "open");
+    const stages = c.stages || [], answers = c.answers || [];
+    if (stage !== stages.length) return { stage: stages.length };
+    const st = PC.PLACE[stage]; if (!st) fail("invalid-argument", "stage");
+    let ok = 0;
+    picks.forEach((p, i) => { const per = c.perm[stage * 6 + i], orig = p >= 0 ? +per[p] : -1, good = orig === 0; ok += good; answers.push({ n: st.n, q: i, pick: orig, ok: good }); });
+    if (picks.length) stages.push({ n: st.n, ok });
+    const pass = picks.length === 6 && ok >= PC.PASS, done = !!stop || !pass || stage + 1 >= PC.PLACE.length, now = new Date().toISOString();
+    if (!done) { tx.update(ref, { stages, answers }); return { pass, next: stage + 1 }; }
+    const rec = { date: ecDay(), at: c.startedAt, doneAt: now, by: "online", online: true, code, stages, answers, suggested: PC.suggest(stages), level: "", oral: "", note: "", pending: true };
+    // the person and the same person on the other side (the lead's student, or the student's leads)
+    const refs = [];
+    if (["leads", "students"].includes(c.col) && c.id) {
+      const me = db.doc(`${c.col}/${c.id}`), ms = await tx.get(me);
+      if (ms.exists) {
+        refs.push(me);
+        if (c.col === "leads" && ms.data().studentId) { const sr = db.doc(`students/${ms.data().studentId}`); if ((await tx.get(sr)).exists) refs.push(sr); }
+        if (c.col === "students") (await tx.get(db.collection("leads").where("studentId", "==", c.id))).docs.forEach(d => refs.push(d.ref));
+      }
+    }
+    for (const r of refs) tx.update(r, { placements: FieldValue.arrayUnion(rec), updatedAt: now });
+    tx.update(ref, { stages, answers, doneAt: now, suggested: rec.suggested });
+    return { pass, done: true };
+  });
+});

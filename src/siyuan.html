@@ -2568,7 +2568,7 @@ function leadForm(x) {
       <label class="f">${L("下次跟进")}<input name="nextDate" type="date" value="${esc(x.nextDate || "")}"></label>
     </div>
     <label class="f">${L("备注")}<textarea name="note" rows="3" placeholder="${L("聊了什么、下一步要做什么")}">${esc(x.note || "")}</textarea></label>
-    ${isNew ? "" : `<div class="row" style="gap:8px">${lastPlace(x) ? `<span class="pill st-上课中">📝 ${esc(placeLine(lastPlace(x)))}</span>` : `<span class="muted" style="font-size:12.5px">${L("还没做过分级考试")}</span>`}<span class="spacer"></span><button type="button" class="btn small" data-placelead>📝 ${L(lastPlace(x) ? "再做一次分级考试" : "做分级考试")}</button></div>`}
+    ${isNew ? "" : `<div class="row" style="gap:8px;flex-wrap:wrap">${placeChip("leads", x)}<span class="spacer"></span><button type="button" class="btn small" data-placelead>📝 ${L(lastPlace(x) ? "再做一次分级考试" : "在学校做分级考试")}</button><button type="button" class="btn small" data-placelink="leads" data-pid="${x.id}">🔗 ${L("发线上考试链接")}</button></div>`}
     ${isNew ? "" : `<p class="muted" style="margin:0;font-size:12.5px">${esc(L("登记于 {0}", (x.createdAt || "").slice(0, 10)))}${x.sentAt ? ` · ${esc(L("最近发开课信息 {0}", x.sentAt))}` : ""}</p><div class="row"><span class="spacer"></span><button type="button" class="btn small danger" data-del>${L("删除")}</button></div>`}
   </form>`, true);
   const form = $("#leadform", el), F = n => form.querySelector(`[name=${n}]`), sync = () => el.querySelectorAll(".lpar").forEach(l => { l.hidden = F("who").value !== "家长"; });
@@ -2589,108 +2589,91 @@ function leadForm(x) {
   });
 }
 /* ---------- 分级考试：新学生在学校用平板或电脑做，从 Nivel 1 考到 Nivel 12，一级六道题，答对四道进下一级，没过的那一级就是建议的级别 ---------- */
-// every question's first option is the right one; the options are shuffled when shown
-const PLACE = [
-  { n: 1, qs: [
-    { k: "m", q: "你好", o: ["Hola", "Gracias", "Adiós", "Perdón"] },
-    { k: "m", q: "谢谢", o: ["Gracias", "Hola", "De nada", "Por favor"] },
-    { k: "m", q: "三", o: ["tres", "cinco", "ocho", "diez"] },
-    { k: "m", q: "妈妈", o: ["mamá", "papá", "hermana", "abuela"] },
-    { k: "m", q: "我是学生。", o: ["Soy estudiante.", "Soy profesor.", "Él es estudiante.", "Somos amigos."] },
-    { k: "m", q: "他叫什么名字？", o: ["¿Cómo se llama él?", "¿Dónde vive él?", "¿Cuántos años tiene él?", "¿Qué hace él?"] } ] },
-  { n: 2, qs: [
-    { k: "m", q: "今天星期几？", o: ["¿Qué día de la semana es hoy?", "¿Qué hora es?", "¿Cuántos años tienes?", "¿Dónde estás hoy?"] },
-    { k: "m", q: "我想喝茶。", o: ["Quiero tomar té.", "Quiero comer arroz.", "Me gusta el café.", "Voy a comprar té."] },
-    { k: "b", q: "我住___北京。", o: ["在", "是", "有", "和"] },
-    { k: "b", q: "你___几个孩子？", o: ["有", "是", "在", "叫"] },
-    { k: "b", q: "现在___点？", o: ["几", "多", "什么", "哪"] },
-    { k: "b", q: "这个苹果___钱？", o: ["多少", "几", "什么", "怎么"] } ] },
-  { n: 3, qs: [
-    { k: "b", q: "我是___北京来的。", o: ["从", "在", "往", "对"] },
-    { k: "b", q: "他比我___。", o: ["高", "很高", "非常高", "最高"] },
-    { k: "b", q: "你去过中国___？", o: ["吗", "呢", "吧", "啊"] },
-    { k: "b", q: "他___看书呢。", o: ["正在", "已经", "刚才", "马上"] },
-    { k: "b", q: "我昨天买___一本书。", o: ["了", "着", "的", "得"] },
-    { k: "m", q: "我觉得汉语不太难。", o: ["Creo que el chino no es muy difícil.", "El chino es muy difícil.", "No me gusta el chino.", "El chino es fácil para todos."] } ] },
-  { n: 4, qs: [
-    { k: "b", q: "我去过中国两___。", o: ["次", "个", "本", "张"] },
-    { k: "b", q: "因为下雨，___我没去公园。", o: ["所以", "但是", "还是", "虽然"] },
-    { k: "b", q: "他汉语说___很好。", o: ["得", "的", "地", "了"] },
-    { k: "b", q: "请你___我介绍一下。", o: ["给", "在", "从", "离"] },
-    { k: "b", q: "学校___我家很近。", o: ["离", "从", "在", "往"] },
-    { k: "b", q: "火车___要开了，快上车吧。", o: ["快", "很", "太", "最"] } ] },
-  { n: 5, qs: [
-    { k: "b", q: "请___门关上。", o: ["把", "被", "让", "向"] },
-    { k: "b", q: "我的自行车___人骑走了。", o: ["被", "把", "对", "向"] },
-    { k: "b", q: "天气越___越冷了。", o: ["来", "去", "过", "起"] },
-    { k: "b", q: "他一下课___去图书馆。", o: ["就", "才", "都", "也"] },
-    { k: "b", q: "这件衣服又便宜___好看。", o: ["又", "也", "还", "和"] },
-    { k: "b", q: "我___学了两年汉语了。", o: ["已经", "曾经", "正在", "马上"] } ] },
-  { n: 6, qs: [
-    { k: "b", q: "除了英语___，他还会说法语。", o: ["以外", "以后", "以前", "以上"] },
-    { k: "b", q: "只要努力，___能学好汉语。", o: ["就", "才", "却", "再"] },
-    { k: "b", q: "你说得太快了，我听___。", o: ["不懂", "不完", "不起", "不住"] },
-    { k: "b", q: "我把钥匙忘___家里了。", o: ["在", "到", "给", "从"] },
-    { k: "b", q: "这个问题太难了，我回答___。", o: ["不了", "不懂", "不到", "不见"] },
-    { k: "r", t: "小王本来打算周末去爬山，可是下雨了，他只好在家看电视。", q: "小王周末做什么了？", o: ["在家看电视", "去爬山了", "去看电影了", "在家做作业"] } ] },
-  { n: 7, qs: [
-    { k: "b", q: "虽然很累，___他还是坚持工作。", o: ["但是", "所以", "因为", "而且"] },
-    { k: "b", q: "不管天气怎么样，他___去跑步。", o: ["都", "就", "才", "再"] },
-    { k: "b", q: "你应该___自己的健康。", o: ["注意", "认为", "同意", "满意"] },
-    { k: "b", q: "我们正在___明天的会议做准备。", o: ["为", "对", "跟", "向"] },
-    { k: "b", q: "他汉语说得___中国人一样好。", o: ["跟", "比", "对", "向"] },
-    { k: "r", t: "这家饭馆的菜虽然不贵，但是味道很好，所以每天中午都有很多人排队。", q: "这家饭馆怎么样？", o: ["便宜又好吃", "又贵又好吃", "吃饭的人很少", "只有晚上开门"] } ] },
-  { n: 8, qs: [
-    { k: "b", q: "既然你已经决定了，___就去做吧。", o: ["那", "但", "而", "却"] },
-    { k: "b", q: "他不但会说汉语，___会写汉字。", o: ["而且", "所以", "但是", "或者"] },
-    { k: "b", q: "这件事情我___不知道。", o: ["根本", "到底", "究竟", "难道"] },
-    { k: "b", q: "经过大家的努力，问题___解决了。", o: ["终于", "竟然", "尤其", "难道"] },
-    { k: "b", q: "我们应该___别人的意见。", o: ["尊重", "尊敬", "严重", "主要"] },
-    { k: "r", t: "很多人认为，学习语言最重要的是多听多说，不要害怕犯错误。", q: "这段话的意思是：", o: ["学语言要敢说", "学语言不能犯错", "听比说重要", "语言很难学"] } ] },
-  { n: 9, qs: [
-    { k: "b", q: "___明天下雨，比赛也会照常进行。", o: ["即使", "虽然", "因为", "只要"] },
-    { k: "b", q: "他连早饭___没吃就去上班了。", o: ["都", "就", "才", "还"] },
-    { k: "b", q: "这次考试的成绩___我想象的好多了。", o: ["比", "跟", "和", "对"] },
-    { k: "b", q: "他说的话让我很___。", o: ["感动", "感谢", "感觉", "感冒"] },
-    { k: "b", q: "请你___一下这个词的意思。", o: ["解释", "解决", "解放", "了解"] },
-    { k: "r", t: "随着手机的普及，越来越多的人习惯在网上买东西，去商店的人却越来越少。", q: "根据这段话，可以知道：", o: ["网上购物的人越来越多", "商店的东西更便宜", "人们不用手机了", "去商店的人越来越多"] } ] },
-  { n: 10, qs: [
-    { k: "b", q: "与其在家里等，___自己去找。", o: ["不如", "还是", "或者", "而且"] },
-    { k: "b", q: "这个消息让大家感到非常___。", o: ["吃惊", "吃力", "吃亏", "好吃"] },
-    { k: "b", q: "我们要___机会，好好学习。", o: ["抓住", "接住", "记住", "站住"] },
-    { k: "b", q: "无论遇到什么困难，我们___不能放弃。", o: ["都", "就", "才", "却"] },
-    { k: "b", q: "他的病已经___好了，下个星期可以出院。", o: ["基本上", "本来", "原来", "基础"] },
-    { k: "r", t: "小李工作很认真，从来不迟到，同事们有什么问题都愿意找他帮忙。", q: "同事们觉得小李怎么样？", o: ["值得信任", "很少帮助别人", "经常迟到", "工作不认真"] } ] },
-  { n: 11, qs: [
-    { k: "b", q: "这个方案还有不少问题，需要进一步___。", o: ["完善", "完成", "完全", "完美"] },
-    { k: "b", q: "他做事一向很___，从来不马虎。", o: ["谨慎", "紧张", "仅仅", "尽快"] },
-    { k: "b", q: "面对困难，我们要___冷静。", o: ["保持", "保护", "保证", "保存"] },
-    { k: "b", q: "这场比赛的结果___大家的意料。", o: ["出乎", "出现", "出发", "出席"] },
-    { k: "b", q: "他做什么事都只做到一半就不做了，总是___。", o: ["半途而废", "名副其实", "一举两得", "津津有味"] },
-    { k: "r", t: "适当的压力可以让人提高效率，但压力过大，反而会影响身体健康和工作表现。", q: "这段话主要说什么？", o: ["压力要适度", "压力越大越好", "没有压力最好", "健康比工作重要"] } ] },
-  { n: 12, qs: [
-    { k: "b", q: "公司的发展___全体员工的共同努力。", o: ["离不开", "离开了", "不离开", "离得开"] },
-    { k: "b", q: "这部电影的情节非常___，吸引了很多观众。", o: ["精彩", "精神", "精力", "经验"] },
-    { k: "b", q: "他的建议得到了领导的___。", o: ["认可", "认识", "认为", "认得"] },
-    { k: "b", q: "看问题不能只看___，还要看本质。", o: ["表面", "表示", "表达", "表现"] },
-    { k: "b", q: "他宁可自己吃亏，___不愿意让朋友为难。", o: ["也", "就", "才", "又"] },
-    { k: "r", t: "近年来，越来越多的年轻人选择离开大城市，到小城市生活。他们认为，小城市虽然机会少一些，但生活压力小，节奏慢，幸福感更高。", q: "年轻人为什么选择去小城市？", o: ["生活压力小", "工作机会多", "收入更高", "交通更方便"] } ] },
-];
-const PLACE_PASS = 4;
-const PLACE_KHINT = { m: "¿Qué significa? · 是什么意思？", b: "Elige la palabra correcta · 选择正确的词语", r: "Lee y responde · 阅读后回答" };
-// a stage passed means the student knows that level, so they start at the next one
-const placeSuggest = stages => { let n = 0; for (const s of stages) { if (s.ok >= PLACE_PASS) n = s.n; else break; } return Math.min(12, n + 1); };
-const placeLine = p => p ? L("分级考试 {0}：建议 Nivel {1}，定为 {2}", p.date, p.suggested, p.level || `Nivel ${p.suggested}`) + (p.oral ? ` · ${L("口语 {0}", L(p.oral))}` : "") : "";
+const { PLACE, PASS: PLACE_PASS, KHINT: PLACE_KHINT, suggest: placeSuggest } = PlaceCore;
+// an online result waits for the office to confirm the level ("pending"); until then it shows only the suggestion
+const placeLine = p => p ? (p.pending ? L("分级考试 {0}（线上）：建议 Nivel {1}，待确认", p.date, p.suggested) : L("分级考试 {0}：建议 Nivel {1}，定为 {2}", p.date, p.suggested, p.level || `Nivel ${p.suggested}`) + (p.oral ? ` · ${L("口语 {0}", L(p.oral))}` : "")) : "";
 const lastPlace = x => (x?.placements || []).slice(-1)[0] || null;
+// the latest result, with a button to confirm it (online, not confirmed yet) or look at it again
+const placeChip = (col, x) => { const p = lastPlace(x); return p ? `<span class="pill ${p.pending ? "attmiss" : "st-上课中"}">📝 ${esc(placeLine(p))}</span><button type="button" class="btn small ${p.pending ? "primary" : ""}" data-placerev="${col}" data-pid="${x.id}" data-pat="${esc(p.at)}">${L(p.pending ? "确认级别" : "查看结果")}</button>` : `<span class="muted" style="font-size:12.5px">${L("还没做过分级考试")}</span>`; };
 const PLACE_ORAL = ["", "比笔试低", "和笔试差不多", "比笔试高"];
-// a lead and the student it became hold the same placement results: missing ones are copied across (by start time), and the student takes the latest level
+// a lead and the student it became hold the same placement results: each result (by start time) is copied across in its
+// newest version (a confirmed one wins over the pending one), and the latest confirmed level goes to the student's level and the lead's wish
+const placeVer = p => p.confirmedAt || p.doneAt || "";
 async function placeSync(leadId, sid) {
   const ld = S.leads.find(x => x.id === leadId), st = stu(sid); if (!ld || !st) return;
-  const all = [...(ld.placements || []), ...(st.placements || [])], seen = new Set(), list = all.filter(p => !seen.has(p.at) && seen.add(p.at)).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  const by = {};
+  for (const p of [...(ld.placements || []), ...(st.placements || [])]) if (!by[p.at] || placeVer(p) > placeVer(by[p.at])) by[p.at] = p;
+  const list = Object.values(by).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
   if (!list.length) return;
-  const last = list[list.length - 1], now = new Date().toISOString();
-  if ((st.placements || []).length !== list.length) { const { id, ...rest } = st; await save("students", sid, { ...rest, placements: list, level: last.level || rest.level, updatedAt: now }); }
-  if ((ld.placements || []).length !== list.length) { const { id, ...rest } = ld; await save("leads", leadId, { ...rest, placements: list, updatedAt: now }); }
+  const lv = [...list].reverse().find(p => !p.pending && p.level)?.level, now = new Date().toISOString(), js = JSON.stringify(list);
+  if (JSON.stringify(st.placements || []) !== js || (lv && st.level !== lv)) { const { id, ...rest } = st; await save("students", sid, { ...rest, placements: list, level: lv || rest.level, updatedAt: now }); }
+  if (JSON.stringify(ld.placements || []) !== js || (lv && ld.want !== lv)) { const { id, ...rest } = ld; await save("leads", leadId, { ...rest, placements: list, want: lv || rest.want, updatedAt: now }); }
+}
+// after any change to a person's placement results, the same person on the other side (their lead, or the student the lead became) gets it too
+async function placeSyncAll(col, id) {
+  if (col === "leads") { const d = S.leads.find(x => x.id === id); if (d?.studentId) await placeSync(id, d.studentId); }
+  else for (const ld of S.leads.filter(x => x.studentId === id)) await placeSync(ld.id, id);
+}
+const placeTable = (stages, answers) => `<div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>${L("部分")}</th><th>${L("答对")}</th><th></th></tr></thead><tbody>${stages.map(s => `<tr><td>Nivel ${s.n}</td><td>${s.ok} / 6</td><td>${s.ok >= PLACE_PASS ? `<span class="pill st-上课中">${L("通过")}</span>` : `<span class="pill attmiss">${L("没通过")}</span>`}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">${L("没有作答（完全没学过）")}</td></tr>`}</tbody></table></div>
+        <p class="muted" style="margin:8px 0 0;font-size:12.5px">${L("一部分答对 {0} 道或以上算通过；第一个没通过的级别就是建议的级别。", PLACE_PASS)}</p>`;
+const placeFields = (lv, r = {}) => `<div class="grid2">
+        <label class="f">${L("口语（老师聊几句后选）")}<select name="poral">${PLACE_ORAL.map(o => `<option value="${o}" ${r.oral === o ? "selected" : ""}>${o ? L(o) : L("没测")}</option>`).join("")}</select></label>
+        <label class="f">${L("定为")}<select name="plevel">${Array.from({ length: 12 }, (_, i) => `Nivel ${i + 1}`).map(v => `<option ${v === lv ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      </div>
+      <label class="f">${L("备注")}<input name="pnote" value="${esc(r.note || "")}" placeholder="${L("例：会说不会写，发音很好")}"></label>`;
+const placeDoc = (col, id) => col === "students" ? stu(id) : S.leads.find(x => x.id === id);
+const placeReopen = (col, id) => col === "students" ? openStudent(id) : leadForm(S.leads.find(x => x.id === id));
+// the office looks at an online result (or changes a saved one) and sets the level
+function placeReview(col, id, at) {
+  const d = placeDoc(col, id), r = (d?.placements || []).find(p => p.at === at); if (!r) return toast(L("找不到这个人"));
+  const nOk = (r.answers || []).filter(a => a.ok).length, lv = r.level || `Nivel ${r.suggested}`;
+  const el = openSheet(`<div style="display:grid;gap:14px">
+    <div class="row"><h2 style="margin:0">${L("分级考试结果")}</h2><span class="spacer"></span><button type="button" class="btn" data-pclose>${L("关闭")}</button></div>
+    <p style="margin:0"><b>${esc(col === "students" ? sname(d) : leadWho(d))}</b> · ${esc(r.date)}${r.online ? ` · ${L("学生自己在线上做的")}` : ""}</p>
+    <div class="panel"><div class="row" style="gap:10px;align-items:baseline"><span style="font-size:24px;font-weight:700">${L("建议：{0}", `Nivel ${r.suggested}`)}</span><span class="muted">${esc(L("答对 {0} / {1} 题", nOk, (r.answers || []).length))}</span></div>${placeTable(r.stages || [], r.answers || [])}</div>
+    ${placeFields(lv, r)}
+    <div class="row"><span class="spacer"></span><button type="button" class="btn primary" data-psave>${L(r.pending ? "确认级别" : "保存结果")}</button></div></div>`);
+  el.addEventListener("click", async e => {
+    if (e.target.closest("[data-pclose]")) return closeSheet();
+    const b = e.target.closest("[data-psave]"); if (!b) return;
+    const cur = placeDoc(col, id); if (!cur) return toast(L("找不到这个人"));
+    b.disabled = true;
+    const now = new Date().toISOString(), lvl = $("[name=plevel]", el).value;
+    const list = (cur.placements || []).map(p => p.at !== at ? p : { ...p, pending: false, level: lvl, oral: $("[name=poral]", el).value, note: $("[name=pnote]", el).value.trim(), confirmedAt: now, confirmedBy: S.acct?.id || "" });
+    const { id: _, ...rest } = cur, upd = { ...rest, placements: list, updatedAt: now };
+    if (col === "leads") upd.want = lvl; else upd.level = lvl;
+    try { await save(col, id, upd); await placeSyncAll(col, id); closeSheet(); toast(L("已保存：{0}", lvl)); placeReopen(col, id); } catch { b.disabled = false; }
+  });
+}
+// a link the student opens on their own phone or computer (nivel.html?c=code); one link per person, used once
+const nivelUrl = c => (FB ? location.origin : "https://siyuan-academia.web.app") + "/nivel.html?c=" + c;
+async function placeLink(col, id) {
+  const d = placeDoc(col, id); if (!d) return toast(L("找不到这个人"));
+  if (!FB) return toast(L("线上分级考试只能在正式系统里用"));
+  const db = S.db, nm = col === "students" ? sname(d) : niceName(d.who === "家长" && d.childName ? d.childName : d.name), now = new Date(), exp = new Date(now.getTime() + 30 * 864e5).toISOString();
+  let code = "";
+  try {
+    // a link already sent and not used yet is sent again, so the student never has two
+    const old = await db.collection("placecodes").where("col", "==", col).where("id", "==", id).get();
+    const keep = old.docs.find(x => !x.data().doneAt && (x.data().exp || "") > now.toISOString());
+    if (keep) code = keep.id;
+    for (let i = 0; i < 20 && !code; i++) { const t = String(100000 + Math.floor(Math.random() * 900000)); if (!(await db.collection("placecodes").doc(t).get()).exists) code = t; }
+    if (!keep) await db.collection("placecodes").doc(code).set({ col, id, name: nm, createdAt: now.toISOString(), by: S.acct?.id || "", exp });
+  } catch (e) { return toast(L("创建失败：{0}", e.message || e)); }
+  const url = nivelUrl(code), phone = col === "students" ? (d.phone || (d.parents || [])[0]?.phone) : d.phone;
+  const msg = `Hola ${nm} 👋\nEste es tu examen de nivel de chino de la Academia Siyuan. Puedes hacerlo en tu celular o computadora, dura unos 15-25 minutos:\n${url}\n\n思源中文学校分级考试，用手机或电脑打开上面的链接就可以做。`;
+  const el = openSheet(`<div style="display:grid;gap:14px">
+    <div class="row"><h2 style="margin:0">${L("线上分级考试链接")}</h2><span class="spacer"></span><button type="button" class="btn" data-pclose>${L("关闭")}</button></div>
+    <p class="muted" style="margin:0">${L("学生用自己的手机或电脑打开链接就能考。做完以后结果会出现在这里（待确认），你确认级别就好。一个链接只能考一次，30 天内有效。")}</p>
+    <label class="f">${L("链接")}<input readonly value="${esc(url)}"></label>
+    <label class="f">${L("消息内容（可以修改）")}<textarea id="pmsg" rows="6">${esc(msg)}</textarea></label>
+    <div class="row" style="gap:8px;flex-wrap:wrap"><span class="spacer"></span><button type="button" class="btn" data-pcopy>${L("复制文字")}</button>${waNum(phone) ? `<button type="button" class="btn primary" data-pwa>${L("打开 WhatsApp 发送")}</button>` : ""}</div></div>`);
+  el.addEventListener("click", async e => {
+    if (e.target.closest("[data-pclose]")) return closeSheet();
+    const txt = $("#pmsg", el).value;
+    if (e.target.closest("[data-pcopy]")) { try { await navigator.clipboard.writeText(txt); } catch { $("#pmsg", el).select(); document.execCommand("copy"); } toast(L("文字已复制")); }
+    if (e.target.closest("[data-pwa]")) window.open(`https://wa.me/${waNum(phone)}?text=${encodeURIComponent(txt)}`, "_blank");
+  });
 }
 
 // target: { col: "leads" | "students", id } of the person taking it; without one, the start screen asks for a name and registers them in 意向登记
@@ -2751,13 +2734,8 @@ function placeTest(target) {
     box.innerHTML = `${head(`<button type="button" class="btn" data-pclose>${L("关闭")}</button>`)}
       <p style="margin:0"><b>${esc(who())}</b> · ${esc(today())}</p>
       <div class="panel"><div class="row" style="gap:10px;align-items:baseline"><span style="font-size:24px;font-weight:700">${L("建议：{0}", lv)}</span><span class="muted">${esc(L("答对 {0} / {1} 题", nOk, answers.length))}</span></div>
-        <div class="tablewrap" style="margin-top:8px"><table><thead><tr><th>${L("部分")}</th><th>${L("答对")}</th><th></th></tr></thead><tbody>${stages.map(s => `<tr><td>Nivel ${s.n}</td><td>${s.ok} / 6</td><td>${s.ok >= PLACE_PASS ? `<span class="pill st-上课中">${L("通过")}</span>` : `<span class="pill attmiss">${L("没通过")}</span>`}</td></tr>`).join("") || `<tr><td colspan="3" class="muted">${L("没有作答（完全没学过）")}</td></tr>`}</tbody></table></div>
-        <p class="muted" style="margin:8px 0 0;font-size:12.5px">${L("一部分答对 {0} 道或以上算通过；第一个没通过的级别就是建议的级别。", PLACE_PASS)}</p></div>
-      <div class="grid2">
-        <label class="f">${L("口语（老师聊几句后选）")}<select name="poral">${PLACE_ORAL.map(o => `<option value="${o}">${o ? L(o) : L("没测")}</option>`).join("")}</select></label>
-        <label class="f">${L("定为")}<select name="plevel">${Array.from({ length: 12 }, (_, i) => `Nivel ${i + 1}`).map(v => `<option ${v === lv ? "selected" : ""}>${v}</option>`).join("")}</select></label>
-      </div>
-      <label class="f">${L("备注")}<input name="pnote" placeholder="${L("例：会说不会写，发音很好")}"></label>
+        ${placeTable(stages, answers)}</div>
+      ${placeFields(lv)}
       <div class="row"><span class="spacer"></span><button type="button" class="btn primary" data-psave>${L("保存结果")}</button></div>`;
   };
   const saveRes = async (b) => {
@@ -2768,10 +2746,8 @@ function placeTest(target) {
     // a lead wants the level they were placed in; a student not in a class yet takes it as their level
     if (target.col === "leads") upd.want = rec.level; else upd.level = rec.level;
     try { await save(target.col, target.id, upd);
-      // the same person on the other side (a lead that became a student, or the student's lead) gets the result too
-      if (target.col === "leads" && d.studentId) await placeSync(target.id, d.studentId);
-      if (target.col === "students") for (const ld of S.leads.filter(x => x.studentId === target.id)) await placeSync(ld.id, target.id);
-      closeSheet(); toast(L("已保存：{0}", rec.level)); if (target.col === "students") openStudent(target.id); else leadForm(S.leads.find(x => x.id === target.id)); }
+      await placeSyncAll(target.col, target.id);
+      closeSheet(); toast(L("已保存：{0}", rec.level)); placeReopen(target.col, target.id); }
     catch { b.disabled = false; }
   };
   el.addEventListener("click", async e => {
@@ -4000,8 +3976,8 @@ async function openStudent(id) {
   el.querySelector(".sheet").innerHTML = `
     <div class="row"><label class="avup" title="${L("上传学生照片")}">${avatar(s, 1)}<input type="file" accept="image/*" data-avup hidden></label><h2>${esc(sname(s))}</h2>${s.code ? `<span class="muted">${esc(s.code)}</span>` : ""}${pill(s.status || "上课中")}<span class="spacer"></span>
       <button class="btn" data-pdf>${L("导出 PDF")}</button><button class="btn" data-edit>${L("编辑")}</button><button class="btn" data-close>${L("关闭")}</button></div>
-    <div class="row">${STATUSES.map(x => `<button class="btn small ${s.status === x ? "primary" : ""}" data-check="${s.id}" data-st="${x}">${L(x)}</button>`).join("")}<span class="spacer"></span><button class="btn small" data-vnew="trial" data-vsid="${s.id}">${L("约试课")}</button><button class="btn small" data-vnew="recup" data-vsid="${s.id}">${L("安排补课")}</button><button class="btn small" data-placestu="${s.id}">📝 ${L("分级考试")}</button><span class="muted" style="font-size:12px">${s.checkedAt ? L("状态确认于 {0}", s.checkedAt) : ""}</span></div>
-    ${lastPlace(s) ? `<div class="row"><span class="pill st-上课中">📝 ${esc(placeLine(lastPlace(s)))}</span>${lastPlace(s).note ? `<span class="muted" style="font-size:12.5px">${esc(lastPlace(s).note)}</span>` : ""}</div>` : ""}
+    <div class="row">${STATUSES.map(x => `<button class="btn small ${s.status === x ? "primary" : ""}" data-check="${s.id}" data-st="${x}">${L(x)}</button>`).join("")}<span class="spacer"></span><button class="btn small" data-vnew="trial" data-vsid="${s.id}">${L("约试课")}</button><button class="btn small" data-vnew="recup" data-vsid="${s.id}">${L("安排补课")}</button><button class="btn small" data-placestu="${s.id}">📝 ${L("分级考试")}</button><button class="btn small" data-placelink="students" data-pid="${s.id}">🔗 ${L("发线上考试链接")}</button><span class="muted" style="font-size:12px">${s.checkedAt ? L("状态确认于 {0}", s.checkedAt) : ""}</span></div>
+    ${lastPlace(s) ? `<div class="row" style="gap:8px;flex-wrap:wrap">${placeChip("students", s)}${lastPlace(s).note ? `<span class="muted" style="font-size:12.5px">${esc(lastPlace(s).note)}</span>` : ""}</div>` : ""}
     ${(() => { const o = owe(s.id); return o ? `<div class="owebanner"><b>⚠ ${esc(o.balance != null ? L("有欠费：{0}", money(o.balance)) : L("有欠费（金额未记）"))}</b><span>${esc(L("来自 {0} 的付款", o.date))}${o.item ? ` · ${esc(o.item)}` : ""}</span><span class="spacer"></span><button class="btn small" data-pay="${o.id}">${L("查看这笔付款")}</button><button class="btn small primary" data-newpay="${s.id}">${L("记录补交")}</button></div>` : ""; })()}
     ${isHy(s) && !noPay() ? `<div class="famline">🏮 <b>${L("华裔学费")}</b><span>${hyPill(hyState(s))}</span><span class="spacer"></span><button class="btn small primary" data-newpay="${s.id}">${L("＋ 记录付款")}</button></div>` : ""}
     ${(() => { const f = famOf(s.id); return f ? `<div class="famline">👪 <b>${esc(L("家庭：{0}", f.name || ""))}</b><span>${(f.studentIds || []).filter(x => x !== s.id && stu(x)).map(x => `<button class="btn small" data-open="${x}">${esc(sname(stu(x)))}</button>`).join(" ")}</span><span class="spacer"></span><button class="btn small" data-fam="${f.id}">${L("查看家庭")}</button></div>` : ""; })()}
@@ -5776,7 +5752,7 @@ Object.assign(ES, {"我的申请": "Mis solicitudes", "办公室回复：{0}": "
 Object.assign(ES, {"停课原因": "Motivo de la cancelación", "例：老师生病、节日、学校活动": "Ej.: profesor enfermo, feriado, actividad escolar", "这一节不会再显示在课表里，也不算上课节数，可以在班级里恢复。": "Esta clase deja de aparecer en el horario y no cuenta como dada; se puede restaurar desde el grupo.", "不取消": "No cancelar", "确认停课": "Confirmar cancelación"});
 Object.assign(ES, {"停课记录": "Clases canceladas", "停课": "Cancelada", "没写原因": "Sin motivo"});
 Object.assign(ES, {"＋ 给自己排课": "＋ Programar mi clase", "修改排课": "Editar horario", "由 {0} 在 {1} 排的课": "Programada por {0} el {1}", "换头像": "Cambiar foto", "上传头像": "Subir foto", "头像已更新": "Foto actualizada", "哪个班的课": "¿De qué grupo es la clase?", "选择班级": "Elige el grupo", "不属于系统里的班（自己填）": "No es un grupo del sistema (escribir)", "以前填的是：{0}。请在上面选对应的班级。": "Antes decía: {0}. Elige arriba el grupo correspondiente.", "课程名称": "Nombre de la clase", "例：合作学校 HSK4": "Ej.: HSK4 colegio aliado", "请选择这节 Zoom 课是哪个班的": "Elige a qué grupo pertenece esta clase de Zoom", "请填写课程名称": "Escribe el nombre de la clase", "未绑定班级": "Sin grupo", "{0} 个时段还没绑定班级": "{0} horarios sin grupo", "点开时段，在“哪个班的课”里选一个班：{0}": "Abre el horario y elige un grupo en «¿De qué grupo es la clase?»: {0}"});
-Object.assign(ES, {"分级考试": "Examen de nivel", "分级考试 {0}：建议 Nivel {1}，定为 {2}": "Examen de nivel {0}: sugerido Nivel {1}, asignado {2}", "口语 {0}": "oral: {0}", "比笔试低": "más bajo que el escrito", "和笔试差不多": "igual que el escrito", "比笔试高": "más alto que el escrito", "请填写名字": "Escribe un nombre", "来学校做分级考试": "Vino a hacer el examen de nivel", "老师查看结果": "Ver resultado (profesor)", "建议：{0}": "Sugerido: {0}", "答对 {0} / {1} 题": "{0} / {1} correctas", "部分": "Parte", "答对": "Correctas", "通过": "Aprobada", "没通过": "No aprobada", "没有作答（完全没学过）": "Sin respuestas (nunca estudió chino)", "一部分答对 {0} 道或以上算通过；第一个没通过的级别就是建议的级别。": "Una parte se aprueba con {0} o más correctas; el primer nivel no aprobado es el sugerido.", "口语（老师聊几句后选）": "Oral (tras conversar un poco)", "没测": "No evaluado", "定为": "Asignar a", "例：会说不会写，发音很好": "Ej.: habla pero no escribe, buena pronunciación", "保存结果": "Guardar resultado", "找不到这个人": "No se encontró a la persona", "已保存：{0}": "Guardado: {0}", "还没做过分级考试": "Aún sin examen de nivel", "再做一次分级考试": "Repetir examen de nivel", "做分级考试": "Hacer examen de nivel", "新加的学生从哪天开始上": "Desde qué día cuentan los nuevos", "这天之前的课不算他们，也不用给他们点名。如果之前已经来上过，就选他第一次来的那天。": "Las clases anteriores no los cuentan ni piden su asistencia. Si ya venían antes, elige el día de su primera clase.", "华裔班、网课这些要登记学生名字、排课和考勤的班，请用“＋排课”建。这里只给合作学校记班级和人数。": "Los grupos de herencia china y en línea, con lista de estudiantes, horario y asistencia, se crean con «＋ Programar». Aquí solo se anotan grupos y cantidades de los colegios asociados.", "去“＋排课”建班": "Crear con «＋ Programar»", "不勾的话，老师不用给这个班拍照点到，也不会提醒没填考勤。思源老师的班要考勤，外聘老师的班不用，换老师时会自动改。": "Si no lo marcas, el profesor no toma fotos ni asistencia y no habrá avisos. Los grupos de profesores de Siyuan llevan asistencia; los de profesores externos no. Cambia solo al cambiar de profesor.", "保存并记录付款": "Guardar y registrar pago", "线下课 半年学费 (USD)": "Presencial: pensión semestral (USD)", "线下课 一年学费 (USD)": "Presencial: pensión anual (USD)", "线上课 半年学费 (USD)": "En línea: pensión semestral (USD)", "线上课 一年学费 (USD)": "En línea: pensión anual (USD)", "按线上课价格": "Precio en línea", "按线下课价格": "Precio presencial", "还没设学费价格。点“学费设置”填上线下和线上课半年、一年的价格，记录付款时会自动带出来。": "Aún no hay precios. Pulsa «Pensiones» y pon los precios semestral y anual, presencial y en línea; se llenarán solos al registrar pagos.", "给华裔学生记录付款时，选“半年”或“一年”，金额和到期日会自动填好，也可以自己改。班级里填了学费的，按那个班的价格；没填的，线上课的学生（现在只上线上的华裔班）用线上的价格，其他用线下的价格。": "Al registrar un pago de herencia china, elige «Medio año» o «Un año» y el monto y vencimiento se llenan solos; puedes cambiarlos. Si el grupo tiene su propia pensión, se usa esa; si no, quien solo está en grupos en línea paga el precio en línea y los demás el presencial.", "这个班半年学费 (USD)": "Pensión semestral de este grupo (USD)", "这个班一年学费 (USD)": "Pensión anual de este grupo (USD)", "不填用学费设置的价格": "Vacío: precio general", "按 {0} 的价格": "Precio de {0}",
+Object.assign(ES, {"分级考试": "Examen de nivel", "分级考试 {0}（线上）：建议 Nivel {1}，待确认": "Examen de nivel {0} (en línea): sugiere Nivel {1}, por confirmar", "分级考试结果": "Resultado del examen de nivel", "学生自己在线上做的": "lo hizo en línea", "确认级别": "Confirmar nivel", "查看结果": "Ver resultado", "线上分级考试只能在正式系统里用": "El examen en línea solo funciona en el sistema oficial", "线上分级考试链接": "Enlace del examen de nivel", "学生用自己的手机或电脑打开链接就能考。做完以后结果会出现在这里（待确认），你确认级别就好。一个链接只能考一次，30 天内有效。": "El estudiante abre el enlace en su celular o computadora. Al terminar, el resultado aparece aquí (por confirmar) y tú confirmas el nivel. Cada enlace sirve una vez y vale 30 días.", "链接": "Enlace", "在学校做分级考试": "Examen en la academia", "发线上考试链接": "Enviar enlace del examen", "分级考试 {0}：建议 Nivel {1}，定为 {2}": "Examen de nivel {0}: sugerido Nivel {1}, asignado {2}", "口语 {0}": "oral: {0}", "比笔试低": "más bajo que el escrito", "和笔试差不多": "igual que el escrito", "比笔试高": "más alto que el escrito", "请填写名字": "Escribe un nombre", "来学校做分级考试": "Vino a hacer el examen de nivel", "老师查看结果": "Ver resultado (profesor)", "建议：{0}": "Sugerido: {0}", "答对 {0} / {1} 题": "{0} / {1} correctas", "部分": "Parte", "答对": "Correctas", "通过": "Aprobada", "没通过": "No aprobada", "没有作答（完全没学过）": "Sin respuestas (nunca estudió chino)", "一部分答对 {0} 道或以上算通过；第一个没通过的级别就是建议的级别。": "Una parte se aprueba con {0} o más correctas; el primer nivel no aprobado es el sugerido.", "口语（老师聊几句后选）": "Oral (tras conversar un poco)", "没测": "No evaluado", "定为": "Asignar a", "例：会说不会写，发音很好": "Ej.: habla pero no escribe, buena pronunciación", "保存结果": "Guardar resultado", "找不到这个人": "No se encontró a la persona", "已保存：{0}": "Guardado: {0}", "还没做过分级考试": "Aún sin examen de nivel", "再做一次分级考试": "Repetir examen de nivel", "做分级考试": "Hacer examen de nivel", "新加的学生从哪天开始上": "Desde qué día cuentan los nuevos", "这天之前的课不算他们，也不用给他们点名。如果之前已经来上过，就选他第一次来的那天。": "Las clases anteriores no los cuentan ni piden su asistencia. Si ya venían antes, elige el día de su primera clase.", "华裔班、网课这些要登记学生名字、排课和考勤的班，请用“＋排课”建。这里只给合作学校记班级和人数。": "Los grupos de herencia china y en línea, con lista de estudiantes, horario y asistencia, se crean con «＋ Programar». Aquí solo se anotan grupos y cantidades de los colegios asociados.", "去“＋排课”建班": "Crear con «＋ Programar»", "不勾的话，老师不用给这个班拍照点到，也不会提醒没填考勤。思源老师的班要考勤，外聘老师的班不用，换老师时会自动改。": "Si no lo marcas, el profesor no toma fotos ni asistencia y no habrá avisos. Los grupos de profesores de Siyuan llevan asistencia; los de profesores externos no. Cambia solo al cambiar de profesor.", "保存并记录付款": "Guardar y registrar pago", "线下课 半年学费 (USD)": "Presencial: pensión semestral (USD)", "线下课 一年学费 (USD)": "Presencial: pensión anual (USD)", "线上课 半年学费 (USD)": "En línea: pensión semestral (USD)", "线上课 一年学费 (USD)": "En línea: pensión anual (USD)", "按线上课价格": "Precio en línea", "按线下课价格": "Precio presencial", "还没设学费价格。点“学费设置”填上线下和线上课半年、一年的价格，记录付款时会自动带出来。": "Aún no hay precios. Pulsa «Pensiones» y pon los precios semestral y anual, presencial y en línea; se llenarán solos al registrar pagos.", "给华裔学生记录付款时，选“半年”或“一年”，金额和到期日会自动填好，也可以自己改。班级里填了学费的，按那个班的价格；没填的，线上课的学生（现在只上线上的华裔班）用线上的价格，其他用线下的价格。": "Al registrar un pago de herencia china, elige «Medio año» o «Un año» y el monto y vencimiento se llenan solos; puedes cambiarlos. Si el grupo tiene su propia pensión, se usa esa; si no, quien solo está en grupos en línea paga el precio en línea y los demás el presencial.", "这个班半年学费 (USD)": "Pensión semestral de este grupo (USD)", "这个班一年学费 (USD)": "Pensión anual de este grupo (USD)", "不填用学费设置的价格": "Vacío: precio general", "按 {0} 的价格": "Precio de {0}",
   "调课": "Cambiar de fecha", "已建好招生中的班：{0} 开班": "Grupo en inscripciones creado: empieza en {0}", "招生中": "Inscripciones abiertas", "招生中 · {0} 开班": "Inscripciones · empieza en {0}", "{0}，日期待定": "{0}, fecha por definir", "具体哪天还没定，只填月份（招生用）": "Aún sin día exacto: solo el mes (para inscripciones)", "几月开班": "Mes de inicio", "这个班先叫“招生中”：可以加学生（状态会设成“待排课”）、放进开课信息，但还不排课、不进课表。定了日期以后，取消上面的勾，填开始日期就行。": "El grupo queda «en inscripciones»: puedes añadir estudiantes (pasan a «Por programar») y ponerlo en la hoja informativa, pero aún no genera clases ni aparece en el horario. Cuando haya fecha, quita la marca y pon el día de inicio.", "请选几月开班": "Elige el mes de inicio", "还没定开班日期的班": "Grupos sin fecha de inicio", "已经到了招生时说的月份，请填开始日期": "Ya llegó el mes anunciado: pon el día de inicio", "填开始日期": "Poner fecha", "选项（字，或者只放图片）": "Opción (texto, o solo una imagen)", "看图判断：可以放一张图，学生看图听录音判断对错": "Puedes poner una imagen: el estudiante mira, escucha y marca V o X", "填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改，学生会看到一个大的答题框，可以写作文，还显示字数。可以放一张图，比如看图用词造句。": "Con respuesta de referencia se corrige solo (vale en caracteres o pinyin sin tonos); sin ella la corrige el profesor y el estudiante ve un cuadro grande para redactar, con contador de caracteres. Puedes poner una imagen, p. ej. para formar una oración a partir de ella.", "图": "imagen", "合作学校的班不编号": "Los grupos de colegios aliados no llevan código", "思源老师": "Profesores de Siyuan", "外聘老师": "Profesores externos", "一起": "Todo", "全部外聘老师": "Todos los externos", "全部思源老师": "Todos los de Siyuan", "输入名字或学号；新学生直接写名字": "Nombre o código; si es nuevo, solo el nombre", "约试课时登记": "Registrado al agendar una prueba", "不是上面的人？": "¿No es ninguno de estos?", "系统里还没有这个人": "Aún no está en el sistema", "＋ 用“{0}”登记试课": "＋ Registrar «{0}» para la prueba", "试课时登记：{0}": "Registrado en una prueba: {0}", "＋ 试课": "＋ Prueba", "＋ 补课": "＋ Recuperación", "试课的学生：搜名字、学号或电话": "Estudiante de prueba: nombre, código o teléfono", "补课的学生：搜名字、学号或电话": "Estudiante que recupera: nombre, código o teléfono", "{0} 来试这节课，首页会提醒办公室跟进": "{0} prueba esta clase; la oficina hará el seguimiento desde Inicio", "{0} 在这节课补课": "{0} recupera en esta clase", "调课（原 {0}）": "Cambiada (era {0})", "调到哪天": "Nueva fecha", "请选调课的日期": "Elige la nueva fecha", "请把调课时间填完整": "Completa la nueva hora", "调课日期不能早于今天": "La nueva fecha no puede ser antes de hoy", "调课时间和原来一样": "Es la misma hora de antes", "改到 {0}": "Pasa a {0}", "那天是节假日：{0}": "Ese día es feriado: {0}", "同意调课": "Aprobar cambio", "已改到 {0}": "Movida a {0}"});
 /* ---------- CSV ---------- */
 async function exportCsv() {
@@ -6236,6 +6212,8 @@ document.addEventListener("click", e => {
   if (t.closest("[data-gsimport]")) { gsImport(); return; }
   if (t.closest("[data-newlead]")) { leadForm(); return; }
   if (t.closest("[data-placenew]")) { placeTest(null); return; }
+  const plk = t.closest("[data-placelink]"); if (plk) { placeLink(plk.dataset.placelink, plk.dataset.pid); return; }
+  const prv = t.closest("[data-placerev]"); if (prv) { placeReview(prv.dataset.placerev, prv.dataset.pid, prv.dataset.pat); return; }
   const pst = t.closest("[data-placestu]"); if (pst) { placeTest({ col: "students", id: pst.dataset.placestu }); return; }
   const zb = t.closest("[data-zoom]"); if (zb) { zoomForm(S.zoom.find(x => x.id === zb.dataset.zoom)); return; }
   const zn = t.closest("[data-zoomnew]"); if (zn) { const d = S.zoomV === "week" ? 0 : S.zoomD || ((new Date().getDay() + 6) % 7) + 1; zoomForm(null, { account: zn.dataset.zoomnew, days: d ? [d] : [] }); return; }
