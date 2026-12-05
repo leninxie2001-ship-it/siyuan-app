@@ -62,6 +62,6 @@ function build(src) {
   return { ...p, title: p.title || `${p.group} ${p.name}`, maxLeave: 99, plays: p.plays ?? 2, n: N };
 }
 // every paper, in the order the list shows them
-const FILES = ["hsk1-1", "hsk2-1", "hsk3-1", "csca-zh-1", "csca-math-1"];
+const FILES = ["hsk1-1", "hsk2-1", "hsk3-1", "csca-zh-1", "csca-zhsci-1", "csca-math-1", "csca-phys-1", "csca-chem-1"];
 function papers() { return FILES.filter(f => { try { require.resolve(`./${f}`); return true; } catch { return false; } }).map(f => build(require(`./${f}`))); }
 module.exports = { sec, mc, ls, pic, tf, rmc, rtf, od, fl, build, papers };
