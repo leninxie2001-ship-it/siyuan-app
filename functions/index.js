@@ -286,3 +286,97 @@ exports.leadSignup = onCall(examOpts, async req => {
   }
   return { ok: true };
 });
+
+/* ---------- 模拟考试 by link: the office sends one student one paper (mock.html?c=code). The first device that opens
+   it keeps it (the same phone can come back until it is handed in); any other device is refused, and once handed in the
+   link is used up. Papers and answers stay here; the page gets them only after handing in, to show the corrections.
+   The score goes to the student (and their lead, so both stay the same). ---------- */
+let _mp = null;
+const mockPaper = id => { _mp = _mp || require("./mockpapers.json"); return _mp.find(p => p.id === id); };
+const MOCK_GRACE = 60 * 1000;
+async function mockCode(code, dev) {
+  if (!okCode(code)) fail("not-found", "Enlace incorrecto / 链接不对");
+  if (!okDev(dev)) fail("invalid-argument", "dev");
+  const ref = db.doc(`mockcodes/${code}`), s = await ref.get(); if (!s.exists) fail("not-found", "Este enlace no existe / 这个链接不存在");
+  const c = s.data(), paper = mockPaper(c.paper); if (!paper) fail("not-found", "Este examen ya no existe / 这套卷子已经没有了");
+  return { ref, c, paper };
+}
+const mockMeta = (p, c) => ({ id: p.id, group: p.group, name: p.name, desc: p.desc || "", minutes: p.minutes, n: p.n, who: c.name || "" });
+const usedMsg = c => ({ done: true, who: c.name || "", score: c.score ?? null, max: c.max ?? 100, title: c.title || "" });
+async function mockHand(ref, c, paper, ans, plays, reason) {
+  const g = EC.grade(paper, c.seed, ans || c.ans || {}), now = new Date().toISOString(), score = Math.round(g.autoTot * 10) / 10;
+  const parts = []; paper.secs.forEach((s, si) => { const nm = s.part || "全卷"; let x = parts.find(q => q.name === nm); if (!x) parts.push(x = { name: nm, got: 0, max: 0 }); x.got += g.auto[si] || 0; x.max += Number(s.pts) || 0; });
+  parts.forEach(x => { x.got = Math.round(x.got * 10) / 10; x.max = Math.round(x.max * 10) / 10; });
+  const rec = { code: ref.id, paper: paper.id, title: paper.title, date: ecDay(), doneAt: now, score, max: g.max, parts, reason };
+  await db.runTransaction(async tx => {
+    const cur = (await tx.get(ref)).data(); if (cur.status === "done") return;
+    const refs = [];
+    if (["leads", "students"].includes(c.col) && c.id) {
+      const me = db.doc(`${c.col}/${c.id}`), ms = await tx.get(me);
+      if (ms.exists) {
+        refs.push(me);
+        if (c.col === "leads" && ms.data().studentId) { const sr = db.doc(`students/${ms.data().studentId}`); if ((await tx.get(sr)).exists) refs.push(sr); }
+        if (c.col === "students") (await tx.get(db.collection("leads").where("studentId", "==", c.id))).docs.forEach(d => refs.push(d.ref));
+      }
+    }
+    for (const r of refs) tx.update(r, { mocks: FieldValue.arrayUnion(rec), updatedAt: now });
+    tx.update(ref, { status: "done", ans: ans || cur.ans || {}, plays: plays || cur.plays || {}, doneAt: now, reason, score, max: g.max, parts, title: paper.title });
+  });
+  return { score, max: g.max };
+}
+exports.mockOpen = onCall(examOpts, async req => {
+  const { code, dev } = req.data || {};
+  const { ref, c, paper } = await mockCode(code, dev), now = Date.now();
+  if (c.status === "done") return usedMsg(c);
+  if (c.dev && c.dev !== dev) fail("permission-denied", "Este enlace ya se abrió en otro dispositivo y no se puede volver a usar. Pide uno nuevo a la academia. / 这个链接已经在另一台设备上打开过，不能再用了，请向学校要新的链接。");
+  if (!c.dev) {
+    if ((c.exp || "") < new Date(now).toISOString()) fail("failed-precondition", "Este enlace ya venció. Pide uno nuevo a la academia. / 链接已过期，请向学校要一个新的。");
+    let took = true;
+    await db.runTransaction(async tx => { const s = (await tx.get(ref)).data(); if (s.dev && s.dev !== dev) { took = false; return; } if (!s.dev) tx.update(ref, { dev, seed: crypto.randomBytes(8).toString("hex"), openedAt: new Date(now).toISOString(), status: "opened", ans: {}, plays: {}, cur: 0 }); });
+    if (!took) fail("permission-denied", "Este enlace ya se abrió en otro dispositivo. / 这个链接已经在另一台设备上打开过。");
+    Object.assign(c, (await ref.get()).data());
+  }
+  // time is up while away: hand in what was saved
+  if (c.deadline && now > Date.parse(c.deadline) + MOCK_GRACE) { const r = await mockHand(ref, c, paper, c.ans, c.plays, "time"); return { ...usedMsg({ ...c, ...r }), timeUp: true }; }
+  return { meta: mockMeta(paper, c), exam: EC.forStudent(paper, c.seed), started: !!c.deadline, deadline: c.deadline ? Date.parse(c.deadline) : 0, ans: c.ans || {}, plays: c.plays || {}, cur: c.cur || 0, now };
+});
+// the clock starts when the student presses 开始
+exports.mockStart = onCall(examOpts, async req => {
+  const { code, dev } = req.data || {};
+  const { ref, c, paper } = await mockCode(code, dev);
+  if (c.status === "done") return usedMsg(c);
+  if (c.dev !== dev) fail("permission-denied", "Otro dispositivo / 另一台设备");
+  let dl = c.deadline;
+  if (!dl) { dl = new Date(Date.now() + paper.minutes * 60000).toISOString(); await ref.update({ deadline: dl, status: "doing" }); }
+  return { deadline: Date.parse(dl), now: Date.now() };
+});
+exports.mockSave = onCall(examOpts, async req => {
+  const { code, dev, ans, plays, cur } = req.data || {};
+  const { ref, c } = await mockCode(code, dev);
+  if (c.status === "done") return { done: true };
+  if (c.dev !== dev) fail("permission-denied", "Otro dispositivo / 另一台设备");
+  const up = {};
+  if (ans && typeof ans === "object" && JSON.stringify(ans).length < 200000 && (!c.deadline || Date.now() <= Date.parse(c.deadline) + MOCK_GRACE)) up.ans = ans;
+  if (plays && typeof plays === "object" && JSON.stringify(plays).length < 4000) up.plays = plays;
+  if (Number.isInteger(cur)) up.cur = cur;
+  if (Object.keys(up).length) await ref.update(up);
+  return { ok: true };
+});
+// handing in: marked here; the page then gets the paper with the answers and explanations to show the corrections
+exports.mockSubmit = onCall(examOpts, async req => {
+  const { code, dev, ans, plays, reason } = req.data || {};
+  const { ref, c, paper } = await mockCode(code, dev);
+  if (c.dev !== dev) fail("permission-denied", "Otro dispositivo / 另一台设备");
+  if (c.status !== "done") {
+    const late = c.deadline && Date.now() > Date.parse(c.deadline) + MOCK_GRACE;
+    const use = !late && ans && typeof ans === "object" && JSON.stringify(ans).length < 200000 ? ans : c.ans;
+    await mockHand(ref, c, paper, use, plays, reason === "time" || late ? "time" : "student");
+  }
+  const d = (await ref.get()).data();
+  return { paper, seed: d.seed, ans: d.ans || {}, score: d.score, max: d.max, reason: d.reason };
+});
+// the papers with their answers, for the office: the list to send and the exam editor
+exports.mockPapers = onCall(opts, async req => {
+  const t = req.auth?.token; if (!t || !ROLES.includes(t.role) || t.active !== true) fail("permission-denied", "login");
+  _mp = _mp || require("./mockpapers.json"); return _mp;
+});
