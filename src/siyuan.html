@@ -5800,6 +5800,7 @@ async function exportCsv() {
   try { await S.downloads.save({ filename: fname, data: csv }); toast(L("已保存")); } catch (e) { if (e?.code !== "declined") toast(L("导出失败：{0}", e?.message || e?.code)); }
 }
 
+Object.assign(ES, { "模拟卷（CSCA、HSK 3.0）": "Simulacros (CSCA, HSK 3.0)", "{0} 题": "{0} preguntas", "模拟卷是思源按官方题型自编的题，听力由电脑朗读，也可以换成录音。": "Los simulacros son preguntas propias de Siyuan con el formato oficial; los audios los lee la computadora y se pueden cambiar por grabaciones.", "模拟考试（CSCA、HSK 3.0）：学生不用考试码，打开就能自己练，交卷马上出分、看答案。": "Simulacros (CSCA, HSK 3.0): los estudiantes practican solos sin código, con nota y respuestas al entregar.", "没有录音时由电脑朗读的文字（可不填；对话每行用「男：」「女：」开头）": "Texto que lee la computadora si no hay audio (opcional; en diálogos empieza cada línea con «男：» o «女：»)", "例：男：你好！你叫什么名字？": "Ej.: 男：你好！你叫什么名字？", "图（表情符号）": "Imagen (emoji)" });
 /* ---------- 线上考试：老师出卷，办公室审核发布（生成考试码），学生在 exam.html 用考试码考，老师监考和批改 ---------- */
 const EX_TYPES = [
   ["listen", "听音选词", "Escucha y elige la palabra que escuchas.", "听录音，选出你听到的词。"],
@@ -5824,6 +5825,17 @@ const canExam = x => !isTch() || x.teacherId === myTid();
 // pinyin comes from pinyin-pro, loaded the first time the editor opens; without it the pinyin boxes stay for the teacher to fill in
 let _py = null;
 const pyLoad = () => _py || (_py = new Promise(res => { if (window.pinyinPro) return res(window.pinyinPro); const s = document.createElement("script"); s.src = "/vendor/pinyin-pro.js"; s.onload = () => res(window.pinyinPro || null); s.onerror = () => res(null); document.head.append(s); }));
+// 模拟考试: the built-in CSCA / HSK papers, loaded from the site when a paper is started from one of them
+let _mock = null;
+const mockLoad = () => _mock || (_mock = new Promise(res => { if (window.MOCK_PAPERS) return res(window.MOCK_PAPERS); if (!FB) return res([]); const s = document.createElement("script"); s.src = "/vendor/mock-papers.js"; s.onload = () => res(window.MOCK_PAPERS || []); s.onerror = () => { _mock = null; res([]); }; document.head.append(s); }));
+const mockUrl = () => (FB ? location.origin : "") + "/mock.html";
+// a mock paper keeps its read-aloud texts (say), emoji pictures (emo) and explanations; its words become editor boxes
+function mockToExam(p) {
+  const zo = v => v && typeof v === "object" ? { t: String(v.t || ""), p: String(v.p || "") } : { t: String(v ?? ""), p: "" };
+  const secs = JSON.parse(JSON.stringify(p.secs)).map(sc => { if (sc.pass != null) sc.pass = zo(sc.pass);
+    sc.items = (sc.items || []).map(it => { for (const f of ["q", "s"]) if (it[f] != null) it[f] = zo(it[f]); if (it.opts) it.opts = it.opts.map(zo); return it; }); return sc; });
+  return { title: p.title || p.name, minutes: p.minutes, maxLeave: 3, plays: p.plays ?? 2, ...(p.rate ? { rate: p.rate } : {}), secs };
+}
 const pyOf = t => { const P = window.pinyinPro; if (!P || !/\p{Script=Han}/u.test(t || "")) return ""; return [...t].filter(ch => /\p{Script=Han}/u.test(ch)).length ? P.pinyin(t.replace(/[^\p{Script=Han}]/gu, ""), { type: "array" }).join(" ") : ""; };
 const pyPlain = t => { const P = window.pinyinPro; return P && /\p{Script=Han}/u.test(t || "") ? P.pinyin(t, { toneType: "none", type: "array", nonZh: "consecutive" }).join("") : ""; };
 const rubyZ = z => { z = ExamCore.Z(z); const py = z.p.trim().split(/\s+/).filter(Boolean); if (!py.length) return esc(z.t); let k = 0; return [...z.t].map(ch => /\p{Script=Han}/u.test(ch) && k < py.length ? `<ruby>${esc(ch)}<rt>${esc(py[k++])}</rt></ruby>` : esc(ch)).join(""); };
@@ -5836,6 +5848,7 @@ function viewExams() {
     <td><span class="pill ${EX_ST[x.status]?.[1] || ""}">${L(EX_ST[x.status]?.[0] || x.status)}</span>${x.status === "draft" && x.note ? ` <span class="pill attmiss" title="${esc(x.note)}">${L("退回修改")}</span>` : ""}</td><td style="width:1%"><button type="button" class="btn small" data-exset="${esc(x.id)}" title="${L("设置：修改或删除")}" aria-label="${L("设置：修改或删除")}">⚙</button></td></tr>`;
   return `<section class="panel"><div class="row"><h2>${L(mine ? "我的考试" : "线上考试")}</h2>${rev.length && !isTch() ? `<span class="pill st-待排课">${esc(L("{0} 份等审核", rev.length))}</span>` : ""}<span class="spacer"></span><button class="btn primary" data-newexam>${L("＋ 出一份试卷")}</button></div>
     <p class="muted" style="margin:0;font-size:13px">${L(isTch() ? "出好卷子点「提交审核」，办公室发布后会给每个学生一个考试码。学生打开下面的网址输入考试码就能考。" : "老师出好卷子提交后，在这里审核、发布。发布时每个学生会得到一个 6 位考试码。")} <b>${esc(examUrl())}</b></p>
+    <p class="muted" style="margin:0;font-size:13px">${L("模拟考试（CSCA、HSK 3.0）：学生不用考试码，打开就能自己练，交卷马上出分、看答案。")} <a href="${esc(mockUrl())}" target="_blank" rel="noopener"><b>${esc(mockUrl())}</b></a></p>
     ${list.length ? `<div class="tablewrap"><table><thead><tr><th>${L("试卷")}</th>${isTch() ? "" : `<th>${L("老师")}</th>`}<th>${L("考试时间")}</th><th>${L("时长")}</th><th>${L("状态")}</th><th></th></tr></thead><tbody>${list.map(row).join("")}</tbody></table></div>` : `<div class="empty">${L("还没有试卷。")}</div>`}
   </section>`;
 }
@@ -5879,12 +5892,15 @@ function examNew() {
   if (!gs.length) return toast(L(isTch() ? "你现在没有自己带的班" : "没有正在上课的班级"));
   const el = openSheet(`<form id="exnew" style="display:grid;gap:12px"><div class="row"><h2>${L("出一份试卷")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("下一步")}</button></div>
     <label class="f">${L("哪个班考")}<select name="g" required>${gs.map(g => `<option value="${esc(g.id)}">${esc(g.label)} · ${esc(tdisp(tch(g.teacherId)) || "")} (${g.sids.size})</option>`).join("")}</select></label>
-    <label class="f">${L("从哪里开始")}<select name="from"><option value="">${L("空白试卷")}</option>${S.exams.filter(x => canExam(x)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(x => `<option value="${esc(x.id)}">${esc(L("复制：{0}", `${x.title || ""} · ${x.label || ""} · ${x.date || ""}`))}</option>`).join("")}</select></label>
-    <p class="muted" style="margin:0;font-size:12.5px">${L("复制以前的卷子会带上全部题目、录音和图片，再改生词和句子就行。")}</p></form>`, true);
+    <label class="f">${L("从哪里开始")}<select name="from"><option value="">${L("空白试卷")}</option><optgroup label="${esc(L("模拟卷（CSCA、HSK 3.0）"))}" data-mockopts></optgroup>${S.exams.filter(x => canExam(x)).sort((a, b) => (b.date || "").localeCompare(a.date || "")).map(x => `<option value="${esc(x.id)}">${esc(L("复制：{0}", `${x.title || ""} · ${x.label || ""} · ${x.date || ""}`))}</option>`).join("")}</select></label>
+    <p class="muted" style="margin:0;font-size:12.5px">${L("复制以前的卷子会带上全部题目、录音和图片，再改生词和句子就行。")} ${L("模拟卷是思源按官方题型自编的题，听力由电脑朗读，也可以换成录音。")}</p></form>`, true);
   el.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
+  const og = $("[data-mockopts]", el);
+  mockLoad().then(ps => { if (!ps.length) return og.remove(); og.innerHTML = ps.map(p => `<option value="mock:${esc(p.id)}">${esc(`${p.title || p.name} · ${L("{0} 题", p.n || "")} · ${L("{0} 分钟", p.minutes)}`)}</option>`).join(""); });
   $("#exnew", el).addEventListener("submit", e => {
-    e.preventDefault(); const fd = new FormData(e.target), g = gs.find(y => y.id === fd.get("g")), src = exOf(fd.get("from"));
-    const base = src ? JSON.parse(JSON.stringify({ title: src.title, minutes: src.minutes, maxLeave: src.maxLeave, plays: src.plays, secs: src.secs })) : { title: "", minutes: 40, maxLeave: 3, plays: 2, secs: [] };
+    e.preventDefault(); const fd = new FormData(e.target), g = gs.find(y => y.id === fd.get("g")), from = String(fd.get("from") || ""), src = exOf(from);
+    const mp = from.startsWith("mock:") ? (window.MOCK_PAPERS || []).find(p => "mock:" + p.id === from) : null;
+    const base = mp ? mockToExam(mp) : src ? JSON.parse(JSON.stringify({ title: src.title, minutes: src.minutes, maxLeave: src.maxLeave, plays: src.plays, secs: src.secs })) : { title: "", minutes: 40, maxLeave: 3, plays: 2, secs: [] };
     examForm({ ...base, groupId: g.id, courseId: g.courseId || "", teacherId: g.teacherId, label: g.label, date: addDays(today(), 7), start: g.k?.slots?.[0]?.start || "18:00", status: "draft" });
   });
 }
@@ -5900,6 +5916,9 @@ function examForm(x0) {
   const media = (path, kind) => { const id = get(path);
     if (kind === "img") return `<div class="exmedia">${id ? `<img src="${blobUrl(id)}" alt=""><button type="button" class="btn small" data-mdel="${path}">${L("换图")}</button>` : `<label class="btn small">${L("上传图片")}<input type="file" accept="image/*" data-mimg="${path}" hidden></label><span class="muted" style="font-size:12px">${L("或点这里按 Ctrl+V 粘贴")}</span>`}</div>`;
     return `<div class="exmedia">${id ? `<audio controls src="${blobUrl(id)}" preload="none"></audio><button type="button" class="btn small" data-mdel="${path}">${L("重录")}</button>` : `<button type="button" class="btn small primary" data-rec="${path}">● ${L("录音")}</button><label class="btn small">${L("上传音频")}<input type="file" accept="audio/*" data-maud="${path}" hidden></label>`}</div>`; };
+  // without a recording the student's device reads this text aloud; "男：" and "女：" lines get two voices
+  const sayBox = path => `<label class="f" style="font-size:12.5px">${L("没有录音时由电脑朗读的文字（可不填；对话每行用「男：」「女：」开头）")}<textarea data-pl="${path}.say" rows="${String(get(path + ".say") || "").includes("\n") ? 4 : 1}" placeholder="${esc(L("例：男：你好！你叫什么名字？"))}">${esc(get(path + ".say") || "")}</textarea></label>`;
+  const emoBox = path => `<label class="row" style="gap:6px;font-size:12.5px">${L("图（表情符号）")}<input data-pl="${path}.emo" value="${esc(get(path + ".emo") || "")}" style="width:5em;font-size:20px"></label>`;
   const keyPick = (path, n) => `<select data-key="${path}" style="width:auto" aria-label="${L("正确答案")}">${Array.from({ length: n }, (_, j) => `<option value="${j}" ${+get(path) === j ? "selected" : ""}>${L("答案 {0}", ExamCore.LETTERS[j])}</option>`).join("")}</select>`;
   const RK = { mc: "选择题", tf: "判断对错", fill: "填空题", text: "回答问题" };
   const readBlank = k => ({ k, ...(k === "tf" ? { s: { t: "", p: "" }, key: "V" } : k === "fill" ? { s: { t: "", p: "" }, ans: "" } : k === "text" ? { q: { t: "", p: "" }, hint: "", ans: "" } : { q: { t: "", p: "" }, opts: [{ t: "", p: "" }, { t: "", p: "" }, { t: "", p: "" }], key: 0 }) });
@@ -5909,8 +5928,8 @@ function examForm(x0) {
     const opts = `<div class="exopts">${(it.opts || []).map((o, j) => `<div class="row" style="gap:6px;flex-wrap:nowrap"><b style="width:1.2em">${ExamCore.LETTERS[j]}</b>${zbox(`${p}.opts.${j}`, L("选项（字，或者只放图片）"))}${typeof o === "object" ? media(`${p}.opts.${j}.img`, "img") : ""}${(it.opts || []).length > 2 ? `<button type="button" class="gx" data-odel="${p}.opts.${j}" aria-label="${L("删除选项")}">×</button>` : ""}</div>`).join("")}
       <div class="row" style="gap:8px">${(it.opts || []).length < 4 ? `<button type="button" class="btn small" data-oadd="${p}.opts">${L("＋ 选项")}</button>` : ""}${keyPick(`${p}.key`, (it.opts || []).length)}</div></div>`;
     const body = {
-      listen: () => `${media(`${p}.audio`, "aud")}${opts}`,
-      tf: () => `<div class="row" style="gap:8px;flex-wrap:nowrap">${zbox(`${p}.s`, L(s.t === "read" ? "句子，例：大卫是老师。" : "句子或问题（可不填，低年级建议填），例：Leo老师高高的。"), true)}<select data-tf="${p}.key" style="width:auto;flex:none"><option value="V" ${it.key === "V" ? "selected" : ""}>${L("对 V")}</option><option value="X" ${it.key === "X" ? "selected" : ""}>${L("错 X")}</option></select></div>${media(`${p}.img`, "img")}<span class="muted" style="font-size:12px">${L("看图判断：可以放一张图，学生看图听录音判断对错")}</span>`,
+      listen: () => `${media(`${p}.audio`, "aud")}${sayBox(p)}${opts}`,
+      tf: () => `<div class="row" style="gap:8px;flex-wrap:nowrap">${zbox(`${p}.s`, L(s.t === "read" ? "句子，例：大卫是老师。" : "句子或问题（可不填，低年级建议填），例：Leo老师高高的。"), true)}<select data-tf="${p}.key" style="width:auto;flex:none"><option value="V" ${it.key === "V" ? "selected" : ""}>${L("对 V")}</option><option value="X" ${it.key === "X" ? "selected" : ""}>${L("错 X")}</option></select></div>${it.emo != null ? emoBox(p) : ""}${it.say != null ? sayBox(p) : ""}${media(`${p}.img`, "img")}<span class="muted" style="font-size:12px">${L("看图判断：可以放一张图，学生看图听录音判断对错")}</span>`,
       mc: () => `${zbox(`${p}.q`, L("题目（西语或中文）"), true)}${opts}`,
       order: () => `${zbox(`${p}.s`, L("正确的句子，词中间用 / 分开，例：我的/头发/长"), true)}${ExamCore.tiles(it.s).length > 1 ? `<div class="muted" style="font-size:12.5px">${L("学生看到的词卡（顺序会打乱）：")} ${ExamCore.tilesPy(it.s).map(t => `<span class="extile">${rubyZ(t)}</span>`).join(" ")}</div>` : ""}`,
       text: () => `${zbox(`${p}.q`, L("问题，例：你妈妈的耳朵大吗？"), true)}<div class="grid2"><label class="f">${L("提示（可不填）")}<input data-pl="${p}.hint" value="${esc(it.hint || "")}" placeholder="Respuesta afirmativa"></label><label class="f">${L("参考答案（可不填，几个用 ; 分开）")}<input data-pl="${p}.ans" value="${esc(it.ans || "")}" placeholder="${L("例：我妈妈的耳朵大")}"></label></div>${media(`${p}.img`, "img")}<span class="muted" style="font-size:12px">${L("填了参考答案就自动批改（学生写汉字或不带声调的拼音都算对）；不填就由老师批改，学生会看到一个大的答题框，可以写作文，还显示字数。可以放一张图，比如看图用词造句。")}</span>`,
@@ -5931,7 +5950,7 @@ function examForm(x0) {
     ${s.t === "read" || s.pass ? `<div class="panel" style="display:grid;gap:6px;margin:0"><div class="row" style="gap:8px"><b>${L("阅读材料")}</b><span class="muted" style="font-size:12px">${L("学生答题时一直显示在题目上面；可以是短文、对话或图片")}</span><span class="spacer"></span>${s.t === "read" ? "" : `<button type="button" class="btn small" data-passdel="${si}">${L("去掉阅读材料")}</button>`}</div>
       <div class="exz wide"><textarea data-zt="secs.${si}.pass" rows="5" placeholder="${L("例：我叫大卫，我是学生。我的眼睛很大……")}">${esc(ExamCore.Z(s.pass).t)}</textarea><input data-zp="secs.${si}.pass" class="exzp" value="${esc(ExamCore.Z(s.pass).p)}" ${/\p{Script=Han}/u.test(ExamCore.Z(s.pass).t) ? "" : "hidden"} placeholder="${L("拼音（自动）")}"></div>${media(`secs.${si}.pimg`, "img")}</div>` : ""}
     ${s.t === "fill" ? `<label class="f">${L("词库（可不填，学生会看到这些词，用空格分开）")}<input data-pl="secs.${si}.bank" value="${esc(s.bank || "")}" placeholder="${L("例：眼睛 鼻子 耳朵")}"></label>` : ""}
-    ${s.t === "tf" ? `<div class="row" style="gap:8px"><span class="muted" style="font-size:13px">${L("这一大题的录音")}</span>${media(`secs.${si}.audio`, "aud")}</div>` : ""}
+    ${s.t === "tf" && !(s.items || []).some(it => it.say) && s.part !== "阅读" ? `<div class="row" style="gap:8px"><span class="muted" style="font-size:13px">${L("这一大题的录音")}</span>${media(`secs.${si}.audio`, "aud")}</div>${sayBox(`secs.${si}`)}` : ""}
     ${s.t === "match" ? `<p class="muted" style="margin:0;font-size:12.5px">${L("学生看到全部词（A、B、C…）和打乱顺序的图片，每张图选一个字母。")}</p>` : ""}
     ${s.t === "line" ? `<p class="muted" style="margin:0;font-size:12.5px">${L("每一题是一对。学生看到左边按顺序、右边打乱，点左边再点右边连线，系统自动批改。")}</p>` : ""}
     ${ExamCore.TYPES[s.t].hand ? `<p class="muted" style="margin:0;font-size:12.5px">${L(s.online ? (s.t === "draw" ? "学生用鼠标、手指或触控笔在网页上画，平板最好用。" : "学生在网页的田字格里照着淡色的字写，平板最好用；用鼠标写比较难。") : "学生在纸上做，最后用手机扫码拍照上传。")}</p>` : ""}
@@ -6032,11 +6051,11 @@ function examForm(x0) {
       if (!(s.pts > 0)) return L("{0}：请填分数", n);
       if (!s.items.length) return L("{0}：还没有题", n);
       if (s.t === "line" && s.items.length < 2) return L("{0}：连线至少要两对", n);
-      if (s.t === "tf" && !s.audio) return L("{0}：还没有录音", n);
+      if (s.t === "tf" && !s.audio && !String(s.say || "").trim() && s.part !== "阅读" && !s.items.every(it => String(it.say || "").trim())) return L("{0}：还没有录音", n);
       if (s.t === "read" && !ExamCore.Z(s.pass).t && !s.pimg) return L("{0}：还没有阅读材料", n);
       for (const [ii, it] of s.items.entries()) {
         const w = `${n} (${ii + 1})`;
-        if (s.t === "listen" && !it.audio) return L("{0}：还没有录音", w);
+        if (s.t === "listen" && !it.audio && !String(it.say || "").trim()) return L("{0}：还没有录音", w);
         if ((s.t === "listen" || s.t === "mc") && it.opts.some(o => !ExamCore.optVal(o))) return L("{0}：有选项是空的", w);
         if (s.t === "order" && ExamCore.tiles(it.s).length < 2) return L("{0}：句子要用 / 分成几个词", w);
         if (s.t === "match" && (!it.img || !ExamCore.Z(it.w).t)) return L("{0}：要有图片和词", w);
