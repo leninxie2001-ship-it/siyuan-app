@@ -150,7 +150,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
 <div class="wrap" id="app"><div class="center muted">Cargando… 正在加载…</div></div>
 <script>
 (function () {
-  // the 模拟考试 page has no Firebase: its papers are in the page and marked here
+  // mock.html (MOCK_MODE): 模拟考试 by one-time link; the Cloud Functions hold the papers and mark them
   const EC = window.ExamCore, cfg = window.FIREBASE_CONFIG || {}, FBX = typeof firebase !== "undefined";
   if (FBX) firebase.initializeApp(cfg);
   const fn = FBX ? firebase.app().functions("us-central1") : null;
@@ -187,14 +187,14 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   /* ---------- screens ---------- */
   function render() {
     document.body.classList.toggle("exam", ["exam", "photo", "review"].includes(st.mode));
-    const v = { mocks: mockListHtml, code: codeHtml, intro: P?.mock ? mockIntroHtml : introHtml, exam: examHtml, photo: photoHtml, review: reviewHtml, done: P?.mock ? mockResultHtml : doneHtml, phone: phoneHtml, msg: () => `<div class="center"><div class="card" style="max-width:520px">${st.msg}</div></div>` }[st.mode];
+    const v = { code: codeHtml, intro: P?.mock ? mockIntroHtml : introHtml, exam: examHtml, photo: photoHtml, review: reviewHtml, done: P?.mock ? mockResultHtml : doneHtml, phone: phoneHtml, msg: () => `<div class="center"><div class="card" style="max-width:520px">${st.msg}</div></div>` }[st.mode];
     app().innerHTML = v();
     if (st.mode === "photo") drawQr(), drawStrokes();
     if (st.mode === "exam") setupBoards(), drawLines();
   }
   const codeHtml = () => `<div class="center"><form class="card" id="codef" style="max-width:460px;width:100%">
-    <div class="qh"><span class="n">Academia Siyuan · 思源</span><h2>Examen en línea <span class="zhs">线上考试</span></h2></div>
-    <label class="small muted" for="code">Escribe el código que te dio tu profesor · 输入老师给你的考试码</label>
+    <div class="qh"><span class="n">Academia Siyuan · 思源</span><h2>${MOCK ? "Simulacro" : "Examen en línea"} <span class="zhs">${MOCK ? "模拟考试" : "线上考试"}</span></h2></div>
+    <label class="small muted" for="code">${MOCK ? "Abre el enlace que te envió la academia o escribe su código de 6 números · 请打开学校发给你的链接，或输入链接里的 6 位数字" : "Escribe el código que te dio tu profesor · 输入老师给你的考试码"}</label>
     <input class="code" id="code" inputmode="numeric" maxlength="6" autocomplete="off" value="${esc(st.code || "")}" autofocus>
     ${st.err ? `<p class="err">${esc(st.err)}</p>` : ""}
     <button class="btn primary" ${st.busy ? "disabled" : ""}>Entrar · 进入</button></form></div>`;
@@ -210,7 +210,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   function barHtml() {
     const ps = photoSecs().length;
     return `<header class="bar"><div class="top"><h1>${esc(st.exam.title)}</h1><span class="muted small" style="font-family:var(--f-zh)">${esc(st.name)}</span><span class="spacer"></span>
-      ${P?.mock ? `<button class="btn sm" data-mlist title="Tus respuestas se guardan · 答案已保存">← Salir · 离开</button>` : P ? `<span class="chip warn">Vista previa · 预览</span>` : ""}
+      ${P?.mock ? "" : P ? `<span class="chip warn">Vista previa · 预览</span>` : ""}
       <span class="chip ${left() < 5 * 60000 ? "low" : ""}" id="timer">⏱ ${clock()}</span>
       ${P?.mock ? "" : `<span class="chip ${st.leaves ? "warn" : ""}" title="Salidas de la página · 离开页面的次数">Salidas ${st.leaves}/${st.exam.maxLeave}</span>`}</div>
       <div class="dots">${qSecs().map(([s, si], k) => `<button class="dot ${answered(si) ? "done" : ""} ${st.mode === "exam" && st.cur === k ? "cur" : ""}" data-sec="${k}" ${st.locked ? "disabled" : ""} aria-label="Pregunta ${k + 1}">${k + 1}</button>`).join("")}
@@ -389,32 +389,30 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     return true;
   }
 
-  /* ---------- 模拟考试: built-in practice papers, taken and marked in the browser, nothing is sent ---------- */
-  const MOCK = Array.isArray(window.MOCK_PAPERS) ? window.MOCK_PAPERS : null;
-  const mk = { get: id => { try { return JSON.parse(store.get("sy-mock-" + id) || "null") || {}; } catch { return {}; } }, set: (id, v) => store.set("sy-mock-" + id, JSON.stringify(v)) };
-  const mockOf = id => MOCK?.find(p => p.id === id);
+  /* ---------- 模拟考试: a practice paper opened with the one-time link the academy sent (mock.html?c=code). The first
+     device keeps it until handed in; the paper's answers come from the server only after handing in. ---------- */
+  const MOCK = !!window.MOCK_MODE;
   const nItems = p => p.secs.reduce((a, s) => a + (s.items || []).length, 0);
-  const runLive = r => r && r.deadline > Date.now();
-  function mockListHtml() {
-    const groups = [...new Set(MOCK.map(p => p.group))];
-    return `<header class="bar"><div class="top"><h1>思源 · 模拟考试 <span class="muted" style="font-weight:500;font-family:var(--f-ui)">Simulacros de examen</span></h1></div></header>
-      <p class="muted" style="margin:0">Elige un examen. Se califica solo al entregar y ves las respuestas correctas. Tu progreso se guarda en este dispositivo. · 选一套卷子开始。交卷后马上出分，可以看每题的正确答案和解析。进度保存在这台设备上。</p>
-      ${groups.map(g => `<section class="grp"><h2>${esc(g)}</h2><div class="papers">${MOCK.filter(p => p.group === g).map(p => { const m = mk.get(p.id), live = runLive(m.run);
-        return `<div class="paper"><h3>${esc(p.name)}</h3>${p.desc ? `<div class="small" style="font-family:var(--f-zh)">${esc(p.desc)}</div>` : ""}
-          <div class="meta">${nItems(p)} preguntas · ${nItems(p)} 题 · ${p.minutes} min</div>
-          ${m.last ? `<div class="meta">Última nota · 上次：<b style="color:var(--ink)">${m.last.score}</b> / ${m.last.max}${m.best != null && m.best !== m.last.score ? ` · 最高 ${m.best}` : ""}</div>` : ""}
-          <div class="nav">${live ? `<button class="btn primary sm" data-mgo="${esc(p.id)}|1">Continuar · 继续</button>` : `<button class="btn primary sm" data-mgo="${esc(p.id)}|0">Empezar · 开始</button>`}${m.last?.ans ? `<button class="btn sm" data-mlast="${esc(p.id)}">Ver respuestas · 看上次</button>` : ""}</div></div>`; }).join("")}</div></section>`).join("")}`;
-  }
-  function startMock(p, resume) {
-    const r = resume ? mk.get(p.id).run : null, seed = r?.seed || Math.random().toString(36).slice(2);
-    P = { doc: p, mock: true };
-    st = { mode: r ? "exam" : "intro", code: "", name: "", exam: EC.forStudent(p, seed), seed, ans: r?.ans || {}, plays: r?.plays || {}, leaves: 0, cur: r?.cur || 0, photos: [], locked: false, off: 0, deadline: r?.deadline || Date.now() + p.minutes * 60000 };
+  function mockOpened(r) {
+    if (r.done) return mockUsed(r);
+    P = { doc: { ...r.exam, ...r.meta }, mock: true };
+    st = { mode: "intro", code: st.code, name: r.meta.who, exam: r.exam, ans: r.ans || {}, plays: r.plays || {}, leaves: 0, cur: r.cur || 0, photos: [], locked: false, off: r.now - Date.now(), deadline: r.deadline || Date.now() + r.meta.minutes * 60000 };
+    // reopening on the same device after a reload goes straight back into the paper
+    if (r.started) { st.mode = "exam"; startBeat(); }
     render(); scrollTo(0, 0);
   }
-  function saveRun() { if (!P?.mock || !["exam", "review"].includes(st.mode)) return; const m = mk.get(P.doc.id); m.run = { seed: st.seed, ans: st.ans, plays: st.plays, cur: st.cur, deadline: st.deadline }; mk.set(P.doc.id, m); }
-  function mockFinish() {
-    const p = P.doc, g = EC.grade(p, st.seed, st.ans), m = mk.get(p.id), score = Math.round(g.autoTot * 10) / 10;
-    m.run = null; m.last = { score, max: g.max, at: new Date().toISOString(), seed: st.seed, ans: st.ans }; m.best = Math.max(m.best ?? 0, score); mk.set(p.id, m);
+  function mockUsed(r) {
+    P = null; st = { mode: "msg", msg: `<div class="qh"><span class="n">Academia Siyuan · 思源</span><h2>${r.timeUp ? "Se acabó el tiempo · 时间到了" : "Este enlace ya se usó · 这个链接已经用过了"}</h2></div>
+      ${r.score != null ? `<p style="margin:0">${esc(r.title)}${r.who ? ` · ${esc(r.who)}` : ""}<br><span class="big" style="color:var(--accent)">${esc(r.score)}</span><span class="muted"> / ${esc(r.max)}</span></p>` : ""}
+      <p class="muted" style="margin:0">Cada enlace sirve para una sola vez. Si quieres hacer otro simulacro, pide un enlace nuevo a la academia. · 每个链接只能用一次，想再做请向学校要新的链接。</p>` };
+    render();
+  }
+  let mockSaveT = 0;
+  function saveRun() { if (!P?.mock || !["exam", "review"].includes(st.mode)) return; clearTimeout(mockSaveT); mockSaveT = setTimeout(() => call("mockSave", { code: st.code, dev, ans: st.ans, plays: st.plays, cur: st.cur }).catch(() => { }), 1500); }
+  async function mockFinish(reason) {
+    clearTimeout(mockSaveT);
+    const r = await call("mockSubmit", { code: st.code, dev, ans: st.ans, plays: st.plays, reason });
+    P = { doc: r.paper, mock: true, done: true }; Object.assign(st, { exam: EC.forStudent(r.paper, r.seed), seed: r.seed, ans: r.ans || {}, reason: r.reason });
   }
   const tfTxt = v => v === "V" ? "对 V" : v === "X" ? "错 X" : "";
   const shown = v => { const t = String(v ?? ""); return t.startsWith("img:") ? "🖼" : t; };
@@ -449,24 +447,25 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
             ${it.say ? `<div class="say">🔊 ${esc(it.say)}</div>` : ""}
             <div class="a"><span class="${ok ? "ok-t" : "no-t"}">${ok ? "✓" : "✗"}</span><span>Tu respuesta · 你的答案：<b>${esc(ya) || `<span class="miss">—</span>`}</b></span>${ok ? "" : `<span>Correcta · 正确答案：<b class="ok-t">${esc(rightAns(s, it))}</b></span>`}</div>
             ${it.ex ? `<div class="ex">💡 ${esc(it.ex)}</div>` : ""}</div>`; }).join("")}</section>`; }).join("");
-    return `<header class="bar"><div class="top"><h1>${esc(p.name)}</h1><span class="spacer"></span><button class="btn sm" data-mlist>← Lista · 卷子列表</button></div></header>
+    return `<header class="bar"><div class="top"><h1>${esc(p.name)}</h1></div></header>
       <section class="card"><div class="qh"><span class="n">${esc(p.group)} · ${esc(why || "Resultado · 成绩")}</span><h2 style="font-family:var(--f-zh)">${esc(p.name)}</h2></div>
         <div class="row2" style="align-items:center"><div><span class="big" style="color:${pct >= 0.6 ? "var(--accent)" : "var(--bad)"}">${score}</span><span class="muted"> / ${g.max}</span></div>
           <div class="muted small">${g.marks ? Object.values(g.marks).flat().filter(Boolean).length : 0} / ${nItems(p)} correctas · 答对</div></div>
         <div class="bars">${parts.map(x => `<div class="barrow"><span style="font-family:var(--f-zh)">${esc(x.name)}</span><span class="track"><span class="fillb" style="display:block;width:${x.max ? Math.round(100 * x.got / x.max) : 0}%"></span></span><span style="text-align:right">${Math.round(x.got * 10) / 10} / ${Math.round(x.max * 10) / 10}</span></div>`).join("")}</div>
         <p class="small muted" style="margin:0">Examen de práctica escrito por la Academia Siyuan con el formato oficial; la nota real puede variar. · 思源按官方题型自编的模拟题，分数仅供参考。</p>
-        <div class="nav"><button class="btn" data-mlist>← Lista · 卷子列表</button><span class="spacer"></span><button class="btn primary" data-mgo="${esc(p.id)}|0">Hacer otra vez · 再做一次</button></div></section>
+        <p class="small muted" style="margin:0">Este enlace ya se usó y tu nota llegó a la academia. · 这个链接已经用完，成绩已经发给学校。</p></section>
       ${review}`;
   }
   const mockIntroHtml = () => { const p = P.doc, hasSay = p.secs.some(s => s.say || (s.items || []).some(it => it.say));
     return `<div class="center"><div class="card" style="max-width:600px">
-    <div class="qh"><span class="n">${esc(p.group)} · Simulacro · 模拟考试</span><h2 style="font-family:var(--f-zh)">${esc(p.name)}</h2>${p.desc ? `<span class="zhs">${esc(p.desc)}</span>` : ""}</div>
+    <div class="qh"><span class="n">${esc(p.group)} · Simulacro · 模拟考试${st.name ? ` · ${esc(st.name)}` : ""}</span><h2 style="font-family:var(--f-zh)">${esc(p.name)}</h2>${p.desc ? `<span class="zhs">${esc(p.desc)}</span>` : ""}</div>
     <div class="row2"><div><div class="muted small">Preguntas · 题数</div><b>${nItems(p)}</b></div><div><div class="muted small">Tiempo · 时间</div><b>${p.minutes} min</b></div><div><div class="muted small">Puntos · 总分</div><b>${p.secs.reduce((a, s) => a + (Number(s.pts) || 0), 0)}</b></div></div>
     <ul class="rules"><li>El reloj empieza al pulsar «Empezar». Al acabar el tiempo se entrega solo. · 点「开始」计时，时间到自动交卷。</li>
-      <li>Puedes salir y volver: tus respuestas se guardan en este dispositivo. · 可以中途离开，答案保存在这台设备上。</li>
+      <li>Este enlace es solo para ti y sirve una vez: se queda en este dispositivo y, al entregar, ya no se puede abrir otra vez. · 这个链接只能用一次，只能在这台设备上做，交卷后就不能再打开。</li>
+      <li>Si se cierra la página, ábrela otra vez con el mismo enlace en este dispositivo y sigue. · 页面关了的话，在这台设备上用同一个链接打开就能接着做。</li>
       ${hasSay ? `<li>Los audios los lee tu dispositivo en voz alta (máx. ${p.plays ?? 2} veces). Sube el volumen. · 听力由设备朗读，每段最多听 ${p.plays ?? 2} 次，请打开声音。</li>` : ""}</ul>
     ${hasSay ? `<div class="nav" style="align-items:center"><button class="btn sm" data-voicetest>🔊 Probar el sonido · 试听</button>${typeof speechSynthesis === "undefined" ? `<span class="err small">Este navegador no puede leer en voz alta. Usa Chrome. · 这个浏览器不能朗读，请用 Chrome。</span>` : zhVoices().length ? "" : `<span class="small muted">Si no oyes chino, usa Chrome o instala la voz china. · 如果听不到中文，请用 Chrome 或安装中文语音。</span>`}</div>` : ""}
-    <div class="nav"><button class="btn" data-mlist>← Lista · 卷子列表</button><span class="spacer"></span><button class="btn primary" data-begin>Empezar · 开始</button></div></div></div>`; };
+    <div class="nav"><span class="spacer"></span><button class="btn primary" data-begin>Empezar · 开始</button></div></div></div>`; };
 
   /* ---------- saving ---------- */
   const payload = () => ({ code: st.code, dev, ans: st.ans, leaves: st.leaves, plays: st.plays, cur: st.cur, lock: st.locked });
@@ -484,8 +483,9 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     const before = st.photos?.length; st.photos = a.photos || [];
     if (st.mode === "photo" && before !== st.photos.length) render();
   }
-  function finished(reason) { if (P?.mock && st.mode !== "done") mockFinish(); try { speechSynthesis.cancel(); } catch { } st.reason = reason || "student"; st.mode = "done"; clearInterval(beatT); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { } render(); }
+  function finished(reason) { try { speechSynthesis.cancel(); } catch { } st.reason = reason || "student"; st.mode = "done"; clearInterval(beatT); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { } render(); }
   async function submit(reason) {
+    if (P?.mock && !P.done) { if (st.busy) return; st.busy = true; try { await mockFinish(reason); st.busy = false; return finished(reason); } catch (e) { st.busy = false; if (reason === "time") st.deadline = Date.now() + 10000; return alertBox("No se pudo entregar · 交卷失败", e.message + " — Revisa tu internet y vuelve a intentar. 请检查网络再试一次。"); } }
     if (P) return finished(reason);
     try { await save(); if (st.mode === "done") return; await call("examSubmit", { code: st.code, dev, reason }); finished(reason); }
     catch (e) { alertBox("No se pudo entregar · 交卷失败", e.message + " — Revisa tu internet y vuelve a intentar. 请检查网络再试一次。"); }
@@ -511,6 +511,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     if (code.length !== 6) { st.err = "El código tiene 6 números · 考试码是 6 位数字"; return render(); }
     st.busy = true; render();
     try {
+      if (MOCK) { const r = await call("mockOpen", { code, dev }); st.busy = false; return mockOpened(r); }
       const r = await call("examOpen", { code, dev }); st.busy = false;
       if (r.done) { st.title = r.title; st.mode = "done"; st.reason = "student"; return render(); }
       Object.assign(st, { name: r.name, exam: r.exam, up: r.up, photos: [], leaves: 0, cur: 0, ans: {}, plays: {}, locked: false });
@@ -524,7 +525,7 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   function startBeat() { clearInterval(beatT); if (P) return; beatT = setInterval(save, 15000); }
   document.addEventListener("click", e => {
     const t = e.target;
-    if (t.closest("[data-begin]")) { if (P?.mock) st.deadline = Date.now() + P.doc.minutes * 60000; else try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { }
+    if (t.closest("[data-begin]")) { if (P?.mock) { call("mockStart", { code: st.code, dev }).then(r => { if (r.done) return mockUsed(r); st.deadline = r.deadline; st.off = r.now - Date.now(); }).catch(() => { }); st.deadline = Date.now() + P.doc.minutes * 60000; } else try { document.documentElement.requestFullscreen?.().catch(() => { }); } catch { }
       // a paper with only written parts goes straight to the photos
       if (!qSecs().length) { st.locked = true; st.mode = "photo"; dirty(); } else st.mode = "exam"; startBeat(); render(); return; }
     const sec = t.closest("[data-sec]"); if (sec && !sec.disabled) { st.mode = "exam"; st.cur = +sec.dataset.sec; dirty(); render(); scrollTo(0, 0); return; }
@@ -538,9 +539,6 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
     if (t.closest("[data-review]")) { st.mode = "review"; render(); scrollTo(0, 0); return; }
     if (t.closest("[data-submit]")) { confirmBox("¿Entregar el examen? · 确定交卷？", "Después de entregar ya no puedes cambiar nada. · 交卷后不能再改。", "Entregar · 交卷", () => submit("student")); return; }
     if (t.closest("[data-again]")) { startPreview(P.doc); return; }
-    const mg = t.closest("[data-mgo]"); if (mg) { const [id, r] = mg.dataset.mgo.split("|"); const p = mockOf(id); if (p) startMock(p, r === "1"); return; }
-    const ml = t.closest("[data-mlast]"); if (ml) { const p = mockOf(ml.dataset.mlast), m = mk.get(ml.dataset.mlast); if (!p || !m.last) return; P = { doc: p, mock: true }; st = { mode: "done", exam: EC.forStudent(p, m.last.seed), seed: m.last.seed, ans: m.last.ans || {}, plays: {}, photos: [] }; render(); scrollTo(0, 0); return; }
-    if (t.closest("[data-mlist]")) { saveRun(); try { speechSynthesis.cancel(); } catch { } P = null; st = { mode: "mocks" }; render(); scrollTo(0, 0); return; }
     if (t.closest("[data-voicetest]")) { speak("你好！欢迎参加模拟考试。", P?.doc?.rate); return; }
     const pl = t.closest("[data-play]"); if (pl && !pl.disabled) { const k = pl.dataset.play; if ((st.plays[k] || 0) >= st.exam.plays) return; st.plays[k] = (st.plays[k] || 0) + 1; if (pl.dataset.url) { try { new Audio(pl.dataset.url).play().catch(() => { }); } catch { } } else speak(sayOf(k), st.exam.rate); dirty(); render(); return; }
     const a = t.closest("[data-a]"); if (a) { const [si, ii] = a.dataset.a.split("|"); A(si)[ii] = a.dataset.v; dirty(); render(); return; }
@@ -595,7 +593,8 @@ input.code { font: 600 26px var(--f-ui); letter-spacing: .3em; padding: 8px 12px
   }
   async function boot() {
     const h = location.hash;
-    if (MOCK) { document.title = "Simulacros · 模拟考试 · 思源"; document.documentElement.lang = "zh"; st = { mode: "mocks" }; return render(); }
+    if (MOCK) { document.title = "Simulacro · 模拟考试 · 思源"; document.documentElement.lang = "zh"; const m = /[?&#]c=(\d{6})/.exec(location.href); st = { mode: "code", code: m ? m[1] : "" }; if (!m) return render();
+      st.busy = true; render(); try { const r = await call("mockOpen", { code: st.code, dev }); st.busy = false; return mockOpened(r); } catch (e) { st.busy = false; st.err = e.message; return render(); } }
     if (h.startsWith("#p=")) { st.tok = decodeURIComponent(h.slice(3)); document.title = "Fotos del examen · 拍照上传"; return phoneLoad(); }
     if (h.startsWith("#preview=")) {
       const id = decodeURIComponent(h.slice(9));
