@@ -12,7 +12,6 @@ ${libs}
 <script>${r("web/fb.js")}</script>
 <script>${r("functions/examcore.js")}</script>
 <script>${r("functions/placecore.js")}</script>
-<script>${r("web/vendor/qrcode.js")}</script>
 </head><body>
 ${page}
 </body></html>
@@ -51,4 +50,6 @@ fs.writeFileSync(path.join(__dirname, "public/registro.html"), reg);
 console.log("public/registro.html", (reg.length / 1024).toFixed(0) + " KB");
 // pinyin for the exam editor, loaded only when a teacher opens it
 fs.copyFileSync(path.join(__dirname, "web/vendor/pinyin-pro.js"), path.join(__dirname, "public/vendor/pinyin-pro.js"));
+// the QR code maker for the 登记 link, loaded only when someone opens it
+fs.copyFileSync(path.join(__dirname, "web/vendor/qrcode.js"), path.join(__dirname, "public/vendor/qrcode.js"));
 console.log("public/exam.html", (exam.length / 1024).toFixed(0) + " KB");

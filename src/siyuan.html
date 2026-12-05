@@ -2779,6 +2779,8 @@ function regPoster(url) {
   g.font = "400 24px Inter, 'Noto Sans SC', sans-serif"; g.fillText("Te contactamos por WhatsApp · 我们会用 WhatsApp 联系你", W / 2, top + n * cell + 105);
   return c;
 }
+let _qr;
+const qrLoad = () => _qr || (_qr = new Promise(res => { if (window.qrcode) return res(true); const t = document.createElement("script"); t.src = "/vendor/qrcode.js"; t.onload = () => res(!!window.qrcode); t.onerror = () => { _qr = null; res(false); }; document.head.append(t); }));
 function regLink() {
   const url = regUrl(), msg = `¡Hola! 👋 Para inscribirte o pedir información de los cursos de chino de la Academia Siyuan, llena este formulario (2 minutos):\n${url}\n\n想报名思源中文学校的课程，请填这个登记表：${url}`;
   const el = openSheet(`<div style="display:grid;gap:14px">
@@ -2788,11 +2790,12 @@ function regLink() {
     <label class="f">${L("链接")}<input readonly value="${esc(url)}"></label>
     <label class="f">${L("消息内容（可以修改）")}<textarea id="regmsg" rows="5">${esc(msg)}</textarea></label>
     <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn" href="${esc(url)}" target="_blank" rel="noopener">${L("打开看看")}</a><span class="spacer"></span><button type="button" class="btn" data-rcopy>${L("复制文字")}</button><button type="button" class="btn primary" data-rdl>${L("下载二维码图片")}</button></div></div>`);
-  const cv = regPoster(url); $("#regqr", el).src = cv.toDataURL("image/png");
+  let cv = null;
+  qrLoad().then(ok => { if (!ok || !document.body.contains(el)) return; cv = regPoster(url); $("#regqr", el).src = cv.toDataURL("image/png"); });
   el.addEventListener("click", async e => {
     if (e.target.closest("[data-close]")) return closeSheet();
     if (e.target.closest("[data-rcopy]")) { const t = $("#regmsg", el).value; try { await navigator.clipboard.writeText(t); } catch { $("#regmsg", el).select(); document.execCommand("copy"); } toast(L("文字已复制")); }
-    if (e.target.closest("[data-rdl]")) { const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "siyuan-registro-qr.png"; a.click(); }
+    if (e.target.closest("[data-rdl]")) { if (!cv) return toast(L("正在读取…")); const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "siyuan-registro-qr.png"; a.click(); }
   });
 }
 

@@ -207,10 +207,11 @@ exports.placeOpen = onCall(examOpts, async req => {
 // one level's answers (picks are the shown positions, -1 = "no sé"); stop ends the test early with what was answered
 exports.placeAnswer = onCall(examOpts, async req => {
   const { code, stage, picks, stop } = req.data || {};
-  const { ref } = await placeCode(code);
+  if (!okCode(code)) fail("not-found", "Código incorrecto / 链接不对");
+  const ref = db.doc(`placecodes/${code}`);
   if (!Array.isArray(picks) || picks.length > 6 || !picks.every(p => Number.isInteger(p) && p >= -1 && p <= 3) || (!stop && picks.length !== 6)) fail("invalid-argument", "picks");
   return db.runTransaction(async tx => {
-    const c = (await tx.get(ref)).data();
+    const c = (await tx.get(ref)).data(); if (!c) fail("not-found", "Este enlace no existe / 这个链接不存在");
     if (c.doneAt) return { done: true };
     if (!c.perm) fail("failed-precondition", "open");
     const stages = c.stages || [], answers = c.answers || [];
