@@ -1,0 +1,126 @@
+<title>Registro · Academia Siyuan 思源</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* the sign-up form behind the fixed link and QR code: what the person wants to study goes straight into 意向登记 */
+:root {
+  --bg: #f3f5f2; --card: #ffffff; --ink: #1d2621; --muted: #5f6b64; --line: #d8dfda;
+  --accent: #17795a; --accent-ink: #ffffff; --accent-soft: #e2f1ea; --bad: #b42318;
+  --f-zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --f-ui: "Inter", "Noto Sans SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html, body { margin: 0 }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 48px; }
+.wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 14px }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.top h1 { font-size: 17px; margin: 0; font-family: var(--f-zh); font-weight: 700 }
+.spacer { flex: 1 }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0 }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden }
+.bar > div { height: 100%; background: var(--accent) }
+.hint { color: var(--muted); font-size: 13px }
+.pass { padding: 14px 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font: 500 19px/1.8 var(--f-zh) }
+.q { font: 600 26px/1.5 var(--f-zh); overflow-wrap: anywhere }
+.q.r { font-size: 19px }
+.blank { display: inline-block; min-width: 3em; border-bottom: 2px solid currentColor }
+.opts { display: grid; gap: 10px }
+.opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; font: 500 19px var(--f-zh); text-align: left; width: 100% }
+.opt .k { font: 700 14px var(--f-ui); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); flex: none }
+@media (hover: hover) { .opt:hover { border-color: var(--accent) } }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 9px 16px; font: 600 14.5px var(--f-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 17px; padding: 12px 22px }
+.btn.danger { color: var(--bad); border-color: var(--bad) }
+.btn:disabled { opacity: .45; cursor: not-allowed }
+.btn.sm { padding: 6px 12px; font-size: 13px }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.muted { color: var(--muted) }
+.zh { font-family: var(--f-zh) }
+input.code { font: 600 22px var(--f-ui); letter-spacing: .2em; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); width: 100%; text-align: center }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+@media (prefers-reduced-motion: no-preference) { .opt { transition: background .12s, border-color .12s } }
+.f { display: grid; gap: 5px; font-weight: 600; font-size: 14px }
+.f small { font-weight: 400; color: var(--muted) }
+.f input, .f select, .f textarea { font: 400 16px var(--f-ui); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); width: 100% }
+.grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)) }
+.seg { display: flex; flex-wrap: wrap; gap: 8px }
+.seg label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-weight: 500; cursor: pointer; background: var(--card) }
+.seg input { accent-color: var(--accent); width: auto; padding: 0; margin: 0; flex: none }
+.seg label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft) }
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden }
+.err { color: var(--bad) }
+</style>
+<div class="wrap" id="app"></div>
+<script>
+(function () {
+  firebase.initializeApp(window.FIREBASE_CONFIG);
+  const fn = firebase.app().functions("us-central1");
+  if (window.FIREBASE_EMULATOR) fn.useEmulator("127.0.0.1", 5001);
+  const call = async (name, data) => { try { return (await fn.httpsCallable(name)(data)).data; } catch (e) { throw new Error(e.message || e.code || String(e)); } };
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const store = { get: k => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { } }, del: k => { try { localStorage.removeItem(k); } catch { } } };
+  const head = `<div class="top"><h1>Academia Siyuan · 思源中文学校</h1></div>`;
+  // what they want to study: the office reads the Chinese, the person sees Spanish
+  const WANT = [["成人班", "Chino para adultos", "成人班"], ["儿童班", "Chino para niños", "儿童班"], ["华裔班", "Niños de familia china", "华裔班"], ["HSK", "Preparación HSK", "HSK 考试"], ["一对一", "Clases particulares", "一对一"], ["不确定", "Todavía no sé", "还不确定"]];
+  const MODE = [["线下", "Presencial", "线下"], ["线上", "En línea", "线上"], ["都可以", "Cualquiera", "都可以"]];
+  const SRC = ["Facebook", "Instagram", "TikTok", "Google", "Amigo o familiar · 朋友介绍", "Pasé por la academia · 路过", "Otro · 其他"];
+  const radios = (name, list) => `<div class="seg">${list.map(([v, es, zh]) => `<label><input type="radio" name="${name}" value="${v}"><span>${es} <span class="muted zh">${zh}</span></span></label>`).join("")}</div>`;
+  const form = () => {
+    $("#app").innerHTML = `${head}<form class="card" id="rf" novalidate>
+      <div><b style="font-size:18px">Registro de interés</b> <span class="muted zh">意向登记</span><div class="muted">Déjanos tus datos y te contactamos por WhatsApp con los horarios y precios. · 留下资料，我们会用 WhatsApp 发课程时间和价格给你。</div></div>
+      <div class="f">¿Quién se registra? <small>谁来登记</small>${radios("who", [["学生", "Yo voy a estudiar", "我自己学"], ["家长", "Soy padre / madre", "我是家长"]])}</div>
+      <div class="grid">
+        <label class="f"><span id="nmlab">Nombre y apellido <small>名字</small></span><input name="name" autocomplete="name" required></label>
+        <label class="f">WhatsApp / teléfono <small>电话</small><input name="phone" inputmode="tel" autocomplete="tel" placeholder="0991234567" required></label>
+        <label class="f par" hidden>Nombre del niño/a <small>孩子的名字</small><input name="childName"></label>
+        <label class="f par" hidden>Edad del niño/a <small>孩子年龄</small><input name="childAge" inputmode="numeric"></label>
+        <label class="f">Correo <small>邮箱（可不填）</small><input name="email" type="email" autocomplete="email"></label>
+      </div>
+      <div class="f">¿Qué te interesa? <small>想学什么（可多选）</small><div class="seg">${WANT.map(([v, es, zh]) => `<label><input type="checkbox" name="want" value="${v}"><span>${es} <span class="muted zh">${zh}</span></span></label>`).join("")}</div></div>
+      <div class="f">Modalidad <small>上课方式</small>${radios("mode", MODE)}</div>
+      <div class="f">¿Has estudiado chino antes? <small>以前学过中文吗</small>${radios("before", [["no", "No, nunca", "没学过"], ["yes", "Sí, un poco o más", "学过"]])}</div>
+      <div class="grid">
+        <label class="f">Horario preferido <small>方便的时间</small><input name="when" placeholder="Ej.: sábado mañana, entre semana noche"></label>
+        <label class="f">¿Cómo nos conociste? <small>怎么知道我们的</small><select name="source"><option value=""></option>${SRC.map(s => `<option>${esc(s)}</option>`).join("")}</select></label>
+      </div>
+      <label class="f">Comentarios <small>其他想说的（可不填）</small><textarea name="note" rows="3"></textarea></label>
+      <label class="hp" aria-hidden="true">No llenar<input name="hp" tabindex="-1" autocomplete="off"></label>
+      <div class="err" id="err"></div>
+      <div class="row"><span class="muted" style="font-size:12.5px">Lo que escribes se guarda en este teléfono hasta que lo envíes. · 填的内容会先存在这台手机上。</span><span class="spacer"></span><button class="btn primary" id="send">Enviar · 提交</button></div>
+    </form>`;
+    const f = $("#rf"), draft = store.get("sy-reg") || {};
+    // a half-filled form comes back after closing the page
+    for (const [k, v] of Object.entries(draft)) f.querySelectorAll(`[name="${k}"]`).forEach(el => { if (el.type === "radio" || el.type === "checkbox") el.checked = [].concat(v).includes(el.value); else el.value = v; });
+    if (!draft.who) f.querySelector('[name=who][value="学生"]').checked = true;
+    const sync = () => { const par = val("who") === "家长"; f.querySelectorAll(".par").forEach(x => x.hidden = !par); $("#nmlab").innerHTML = par ? "Tu nombre (padre / madre) <small>家长名字</small>" : "Nombre y apellido <small>名字</small>"; };
+    const val = k => { const els = [...f.querySelectorAll(`[name="${k}"]`)]; if (els[0]?.type === "checkbox") return els.filter(x => x.checked).map(x => x.value); if (els[0]?.type === "radio") return els.find(x => x.checked)?.value || ""; return (els[0]?.value || "").trim(); };
+    const keys = ["who", "name", "phone", "childName", "childAge", "email", "want", "mode", "before", "when", "source", "note"];
+    const data = () => Object.fromEntries(keys.map(k => [k, val(k)]));
+    f.addEventListener("input", () => { sync(); store.set("sy-reg", data()); });
+    sync();
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      const d = data(), err = $("#err");
+      if (d.name.length < 2) return err.textContent = "Escribe tu nombre · 请写名字";
+      if (d.phone.replace(/\D/g, "").length < 7) return err.textContent = "Escribe tu WhatsApp · 请写电话";
+      err.textContent = ""; $("#send").disabled = true;
+      try {
+        const r = await call("leadSignup", { ...d, want: d.want.join("、"), hp: val("hp") });
+        store.del("sy-reg"); done(d, r.place);
+      } catch (x) { err.textContent = x.message; $("#send").disabled = false; }
+    });
+  };
+  const done = (d, place) => {
+    $("#app").innerHTML = `${head}<div class="card" style="text-align:center;font-size:18px;line-height:1.7"><b>¡Gracias, ${esc(d.name)}! · 谢谢！</b>
+      <div>Recibimos tus datos. Te escribiremos por WhatsApp pronto.<br><span class="muted zh">我们收到了，会尽快用 WhatsApp 联系你。</span></div>
+      ${place ? `<div class="muted" style="font-size:15.5px">Como ya estudiaste chino, puedes hacer ahora el examen de nivel (15-25 min) para ponerte en el grupo correcto. · 你学过中文，可以现在做分级考试，帮你分到合适的班。</div>
+      <div class="row" style="justify-content:center"><a class="btn primary" href="nivel.html?c=${esc(place)}" style="text-decoration:none">Hacer el examen de nivel · 做分级考试</a></div>
+      <div class="muted" style="font-size:13px">Si prefieres hacerlo después, guarda este enlace · 想以后再做的话保存这个链接：<br>${esc(location.origin)}/nivel.html?c=${esc(place)}</div>` : ""}
+      <div><button type="button" class="btn sm" id="again">Registrar a otra persona · 再登记一个人</button></div></div>`;
+    $("#again").addEventListener("click", form);
+  };
+  form();
+})();
+</script>

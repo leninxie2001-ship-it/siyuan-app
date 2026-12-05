@@ -12,6 +12,7 @@ ${libs}
 <script>${r("web/fb.js")}</script>
 <script>${r("functions/examcore.js")}</script>
 <script>${r("functions/placecore.js")}</script>
+<script>${r("web/vendor/qrcode.js")}</script>
 </head><body>
 ${page}
 </body></html>
@@ -44,6 +45,10 @@ ${r("src/nivel.html")}
 `;
 fs.writeFileSync(path.join(__dirname, "public/nivel.html"), nivel);
 console.log("public/nivel.html", (nivel.length / 1024).toFixed(0) + " KB");
+// the fixed sign-up link behind the QR code: what a new person fills in goes straight into 意向登记
+const reg = nivel.replace(r("src/nivel.html"), () => r("src/registro.html"));
+fs.writeFileSync(path.join(__dirname, "public/registro.html"), reg);
+console.log("public/registro.html", (reg.length / 1024).toFixed(0) + " KB");
 // pinyin for the exam editor, loaded only when a teacher opens it
 fs.copyFileSync(path.join(__dirname, "web/vendor/pinyin-pro.js"), path.join(__dirname, "public/vendor/pinyin-pro.js"));
 console.log("public/exam.html", (exam.length / 1024).toFixed(0) + " KB");

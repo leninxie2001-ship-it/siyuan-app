@@ -237,3 +237,51 @@ exports.placeAnswer = onCall(examOpts, async req => {
     return { pass, done: true };
   });
 });
+
+/* ---------- 网上登记: a fixed link (and QR code) where a new person fills in what they are interested in. It goes straight
+   into 意向登记; someone already there with the same phone gets their entry updated instead of a second one. If they say
+   they studied Chinese before, they get a placement-test link for that entry right away. ---------- */
+const phoneKey = p => String(p || "").replace(/\D/g, "").slice(-9);
+const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
+exports.leadSignup = onCall(examOpts, async req => {
+  const d = req.data || {};
+  if (d.hp) return { ok: true }; // filled by bots only (the field is hidden)
+  const f = {
+    who: d.who === "家长" ? "家长" : "学生", name: clip(d.name, 80), childName: clip(d.childName, 80), childAge: clip(d.childAge, 10),
+    phone: clip(d.phone, 30), email: clip(d.email, 120), want: clip(d.want, 160), mode: ["线下", "线上", "都可以"].includes(d.mode) ? d.mode : "",
+    when: clip(d.when, 160), source: clip(d.source, 80),
+  };
+  if (f.who !== "家长") { f.childName = ""; f.childAge = ""; }
+  const msg = clip(d.note, 800), before = d.before === "yes";
+  if (f.name.length < 2) fail("invalid-argument", "Escribe tu nombre / 请写名字");
+  if (phoneKey(f.phone).length < 7) fail("invalid-argument", "Escribe un número de teléfono válido / 请写正确的电话");
+  const now = new Date().toISOString(), day = ecDay();
+  const line = [`Registro en línea ${day}`, before ? "ya estudió chino" : "nunca estudió chino", msg].filter(Boolean).join(" · ");
+  const all = await db.collection("leads").select("phone").get(), same = all.docs.find(x => phoneKey(x.data().phone) === phoneKey(f.phone));
+  let id;
+  if (same) {
+    // the same person registering again: fill in what was empty, add the new wish to the note, and bring them back to the top
+    id = same.id;
+    await db.runTransaction(async tx => {
+      const cur = (await tx.get(same.ref)).data(), up = { updatedAt: now, selfReg: day, note: [cur.note, line].filter(Boolean).join("\n") };
+      for (const [k, v] of Object.entries(f)) if (v && !cur[k]) up[k] = v;
+      if (f.want && cur.want && cur.want !== f.want) up.note += `\nQuiere: ${f.want}`;
+      if (cur.status === "不感兴趣") up.status = "跟进中";
+      tx.update(same.ref, up);
+    });
+  } else {
+    const ref = db.collection("leads").doc();
+    id = ref.id;
+    await ref.set({ ...f, relation: "", status: "新登记", nextDate: "", note: line, createdAt: now, createdBy: "online", updatedAt: now, selfReg: day });
+  }
+  if (!before) return { ok: true };
+  // a placement test link for this entry (an unused one is given again)
+  const old = await db.collection("placecodes").where("col", "==", "leads").where("id", "==", id).get();
+  const keep = old.docs.find(x => !x.data().doneAt && (x.data().exp || "") > now);
+  if (keep) return { ok: true, place: keep.id };
+  for (let i = 0; i < 20; i++) {
+    const c = String(100000 + crypto.randomInt(900000)), ref = db.doc(`placecodes/${c}`);
+    try { await ref.create({ col: "leads", id, name: f.who === "家长" && f.childName ? f.childName : f.name, createdAt: now, by: "online", exp: new Date(Date.now() + 30 * 864e5).toISOString() }); return { ok: true, place: c }; } catch (e) { if (e.code !== 6) throw e; }
+  }
+  return { ok: true };
+});
