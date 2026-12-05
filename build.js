@@ -11,6 +11,7 @@ ${libs}
 <script>${r("web/config.js")}${emu ? "\nwindow.FIREBASE_EMULATOR = true;" : ""}</script>
 <script>${r("web/fb.js")}</script>
 <script>${r("functions/examcore.js")}</script>
+<script>${r("functions/placecore.js")}</script>
 </head><body>
 ${page}
 </body></html>
@@ -32,6 +33,23 @@ ${r("src/exam.html")}
 </body></html>
 `;
 fs.writeFileSync(path.join(__dirname, "public/exam.html"), exam);
+// the placement test a student opens from the link the office sends (nivel.html?c=code); the questions come from the Cloud Functions
+const nivel = `<!doctype html>
+<html lang="es" translate="no"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="google" content="notranslate">
+${["app", "functions"].map(n => `<script src="https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js"></script>`).join("\n")}
+<script>${r("web/config.js")}${emu ? "\nwindow.FIREBASE_EMULATOR = true;" : ""}</script>
+</head><body>
+${r("src/nivel.html")}
+</body></html>
+`;
+fs.writeFileSync(path.join(__dirname, "public/nivel.html"), nivel);
+console.log("public/nivel.html", (nivel.length / 1024).toFixed(0) + " KB");
+// the fixed sign-up link behind the QR code: what a new person fills in goes straight into 意向登记
+const reg = nivel.replace(r("src/nivel.html"), () => r("src/registro.html"));
+fs.writeFileSync(path.join(__dirname, "public/registro.html"), reg);
+console.log("public/registro.html", (reg.length / 1024).toFixed(0) + " KB");
 // pinyin for the exam editor, loaded only when a teacher opens it
 fs.copyFileSync(path.join(__dirname, "web/vendor/pinyin-pro.js"), path.join(__dirname, "public/vendor/pinyin-pro.js"));
+// the QR code maker for the 登记 link, loaded only when someone opens it
+fs.copyFileSync(path.join(__dirname, "web/vendor/qrcode.js"), path.join(__dirname, "public/vendor/qrcode.js"));
 console.log("public/exam.html", (exam.length / 1024).toFixed(0) + " KB");

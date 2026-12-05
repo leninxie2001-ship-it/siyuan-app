@@ -1,0 +1,127 @@
+<title>Examen de nivel · 思源</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* the placement test a student opens from the link the academy sent: one question per screen, one level after another */
+:root {
+  --bg: #f3f5f2; --card: #ffffff; --ink: #1d2621; --muted: #5f6b64; --line: #d8dfda;
+  --accent: #17795a; --accent-ink: #ffffff; --accent-soft: #e2f1ea; --bad: #b42318;
+  --f-zh: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --f-ui: "Inter", "Noto Sans SC", system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+html, body { margin: 0 }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-ui); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 48px; }
+.wrap { max-width: 640px; margin: 0 auto; display: grid; gap: 14px }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px }
+.top h1 { font-size: 17px; margin: 0; font-family: var(--f-zh); font-weight: 700 }
+.spacer { flex: 1 }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; min-width: 0 }
+.bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden }
+.bar > div { height: 100%; background: var(--accent) }
+.hint { color: var(--muted); font-size: 13px }
+.pass { padding: 14px 16px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); font: 500 19px/1.8 var(--f-zh) }
+.q { font: 600 26px/1.5 var(--f-zh); overflow-wrap: anywhere }
+.q.r { font-size: 19px }
+.blank { display: inline-block; min-width: 3em; border-bottom: 2px solid currentColor }
+.opts { display: grid; gap: 10px }
+.opt { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 16px; border-radius: 12px; border: 2px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; font: 500 19px var(--f-zh); text-align: left; width: 100% }
+.opt .k { font: 700 14px var(--f-ui); width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--bg); flex: none }
+@media (hover: hover) { .opt:hover { border-color: var(--accent) } }
+.btn { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 10px; padding: 9px 16px; font: 600 14.5px var(--f-ui); cursor: pointer; display: inline-flex; align-items: center; gap: 6px }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 17px; padding: 12px 22px }
+.btn.danger { color: var(--bad); border-color: var(--bad) }
+.btn:disabled { opacity: .45; cursor: not-allowed }
+.btn.sm { padding: 6px 12px; font-size: 13px }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center }
+.muted { color: var(--muted) }
+.zh { font-family: var(--f-zh) }
+input.code { font: 600 22px var(--f-ui); letter-spacing: .2em; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); width: 100%; text-align: center }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px }
+@media (prefers-reduced-motion: no-preference) { .opt { transition: background .12s, border-color .12s } }
+</style>
+<div class="wrap" id="app"><div class="card muted">Cargando… 正在加载…</div></div>
+<script>
+(function () {
+  const cfg = window.FIREBASE_CONFIG;
+  firebase.initializeApp(cfg);
+  const fn = firebase.app().functions("us-central1");
+  if (window.FIREBASE_EMULATOR) fn.useEmulator("127.0.0.1", 5001);
+  const call = async (name, data) => { try { return (await fn.httpsCallable(name)(data)).data; } catch (e) { throw new Error(e.message || e.code || String(e)); } };
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const app = () => $("#app");
+  const head = sub => `<div class="top"><h1>Examen de nivel · 分级考试</h1><span class="spacer"></span>${sub || ""}</div>`;
+  // st.qs: the 12 levels with their questions (options already shuffled by the server); picks: this level's answers so far
+  let st = { code: new URLSearchParams(location.search).get("c") || "", stage: 0, qi: 0, picks: [], busy: false };
+
+  const msg = (html) => { app().innerHTML = `${head()}<div class="card">${html}</div>`; };
+  const codeScreen = (err) => {
+    app().innerHTML = `${head()}<form class="card" id="codef"><div><b>Escribe el código de 6 números que te envió la academia.</b><div class="muted zh">请输入学校发给你的 6 位数字码。</div></div>
+      <input class="code" name="c" inputmode="numeric" maxlength="6" autocomplete="off" value="${esc(st.code)}">
+      ${err ? `<div style="color:var(--bad)">${esc(err)}</div>` : ""}
+      <div class="row"><span class="spacer"></span><button class="btn primary">Continuar · 继续</button></div></form>`;
+    $("#codef").addEventListener("submit", e => { e.preventDefault(); st.code = e.target.c.value.trim(); open(); });
+  };
+  async function open() {
+    if (!/^\d{6}$/.test(st.code)) return codeScreen(st.code ? "Código incorrecto · 码不对" : "");
+    msg(`<span class="muted">Cargando… 正在加载…</span>`);
+    try {
+      const r = await call("placeOpen", { code: st.code });
+      try { history.replaceState(null, "", "?c=" + st.code); } catch { }
+      if (r.done) return thanks(r.name);
+      Object.assign(st, { name: r.name, qs: r.qs, khint: r.khint, stage: r.stage, qi: 0, picks: [] });
+      r.stage ? question() : intro();
+    } catch (e) { codeScreen(e.message); }
+  }
+  const intro = () => {
+    app().innerHTML = `${head()}<div class="card">
+      <p style="margin:0;font-size:18px">Hola, <b>${esc(st.name)}</b> 👋</p>
+      <div style="font-size:15.5px;line-height:1.65">
+        <p style="margin:0 0 6px">El examen tiene 12 partes, de Nivel 1 a Nivel 12, con 6 preguntas cada una. Las preguntas se vuelven más difíciles. Si una parte es demasiado difícil, el examen termina solo. No pasa nada si no sabes una respuesta: pulsa «No sé».</p>
+        <p style="margin:0 0 6px">Hazlo tú solo/a, sin diccionario ni traductor, para que te pongamos en el grupo correcto. Dura unos 15 a 25 minutos.</p>
+        <p class="muted zh" style="margin:0">考试分 12 部分，从 Nivel 1 到 Nivel 12，每部分 6 道题，越来越难。一部分答不好，考试会自动结束。不会的题点“No sé”。请自己做，不要查字典或用翻译，这样才能分到合适的班。大约 15 到 25 分钟。</p></div>
+      <div class="row"><button type="button" class="btn primary" data-go>Empezar · 开始</button><button type="button" class="btn" data-zero>No sé nada de chino · 完全没学过</button></div></div>`;
+  };
+  const question = () => {
+    const lv = st.qs[st.stage], q = lv.qs[st.qi], done = st.stage * 6 + st.qi;
+    const text = esc(q.q).replace("___", '<span class="blank"></span>');
+    app().innerHTML = `${head(`<span class="muted">Parte ${st.stage + 1} / 12 · ${st.qi + 1} / 6</span>`)}
+      <div class="bar"><div style="width:${Math.round(done / 72 * 100)}%"></div></div>
+      <div class="card">
+        <div class="hint">${esc(st.khint[q.k])}</div>
+        ${q.t ? `<div class="pass">${esc(q.t)}</div>` : ""}
+        <div class="q ${q.k === "r" ? "r" : ""}">${text}</div>
+        <div class="opts">${q.o.map((o, j) => `<button type="button" class="opt" data-pick="${j}" ${st.busy ? "disabled" : ""}><span class="k">${"ABCD"[j]}</span>${esc(o)}</button>`).join("")}</div>
+        <div class="row"><span class="spacer"></span><button type="button" class="btn sm" data-pick="-1" ${st.busy ? "disabled" : ""}>No sé · 不会</button><button type="button" class="btn sm" data-stop>Terminar · 结束考试</button></div>
+      </div>`;
+  };
+  // after the sixth answer (or on 结束) the level goes to the server, which says whether to go on
+  async function send(stop) {
+    st.busy = true;
+    try {
+      const r = await call("placeAnswer", { code: st.code, stage: st.stage, picks: st.picks, stop: !!stop });
+      st.busy = false;
+      if (r.done) return thanks(st.name);
+      // the server is ahead (the page was opened twice): carry on from where it is
+      st.stage = r.next ?? r.stage; st.qi = 0; st.picks = [];
+      question();
+    } catch (e) {
+      st.busy = false;
+      msg(`<div style="color:var(--bad)">${esc(e.message)}</div><div class="muted">No se pudo enviar. Revisa tu internet e intenta de nuevo. · 没有发送成功，请检查网络后再试。</div><div class="row"><span class="spacer"></span><button type="button" class="btn primary" data-retry="${stop ? 1 : 0}">Intentar de nuevo · 再试一次</button></div>`);
+    }
+  }
+  const thanks = name => msg(`<div style="text-align:center;font-size:19px;line-height:1.7;padding:16px 0"><b>¡Gracias${name ? ", " + esc(name) : ""}! · 谢谢！</b><br>Terminaste el examen. La academia revisará tu resultado y te escribirá para decirte tu nivel y grupo.<br><span class="muted zh">考试做完了。学校看过结果后会联系你，告诉你的级别和班。</span></div>`);
+
+  app().addEventListener("click", e => {
+    const t = e.target;
+    if (t.closest("[data-go]")) return question();
+    if (t.closest("[data-zero]")) { st.picks = []; return send(true); }
+    const r = t.closest("[data-retry]"); if (r) return send(r.dataset.retry === "1");
+    const p = t.closest("[data-pick]"); if (p && !st.busy) { st.picks.push(+p.dataset.pick); if (++st.qi < 6) return question(); return send(false); }
+    const sp = t.closest("[data-stop]"); if (sp) { if (!sp.dataset.sure) { sp.dataset.sure = "1"; sp.textContent = "¿Seguro? · 确定结束？"; sp.classList.add("danger"); return; } return send(true); }
+  });
+  open();
+})();
+</script>

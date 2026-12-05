@@ -175,3 +175,114 @@ exports.examPhoto = onCall({ ...examOpts, memory: "512MiB" }, async req => {
   await ref.update({ photos: FieldValue.arrayUnion({ id, at: new Date().toISOString() }) });
   return { ok: true, id };
 });
+
+/* ---------- 分级考试 online: the office sends a link (nivel.html?c=code) to one lead or student; the page gets the
+   questions with the options shuffled here, sends back one level's answers at a time, and only this side knows which
+   option is right. The result goes to the person (and to their lead or student, so both stay the same) as "pending"
+   until the office confirms the level. ---------- */
+const PC = require("./placecore");
+const shufDigits = n => { const a = [...Array(n).keys()]; for (let i = n - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.join(""); };
+const ecDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Guayaquil" }).format(new Date());
+async function placeCode(code) {
+  if (!okCode(code)) fail("not-found", "Código incorrecto / 链接不对");
+  const ref = db.doc(`placecodes/${code}`), s = await ref.get(); if (!s.exists) fail("not-found", "Este enlace no existe / 这个链接不存在");
+  return { ref, c: s.data() };
+}
+exports.placeOpen = onCall(examOpts, async req => {
+  const { code } = req.data || {};
+  let { ref, c } = await placeCode(code);
+  if (c.doneAt) return { done: true, name: c.name || "" };
+  if (!c.perm) {
+    if ((c.exp || "") < new Date().toISOString()) fail("failed-precondition", "Este enlace ya venció. Pide uno nuevo a la academia. / 链接已过期，请向学校要一个新的。");
+    await db.runTransaction(async tx => {
+      const s = await tx.get(ref); c = s.data(); if (c.perm) return;
+      c = { ...c, perm: PC.PLACE.flatMap(st => st.qs.map(q => shufDigits(q.o.length))), startedAt: new Date().toISOString(), stages: [], answers: [] };
+      tx.update(ref, { perm: c.perm, startedAt: c.startedAt, stages: [], answers: [] });
+    });
+  }
+  let k = 0;
+  const qs = PC.PLACE.map(st => ({ n: st.n, qs: st.qs.map(q => { const p = c.perm[k++]; return { k: q.k, q: q.q, ...(q.t ? { t: q.t } : {}), o: [...p].map(d => q.o[+d]) }; }) }));
+  return { name: c.name || "", stage: (c.stages || []).length, qs, khint: PC.KHINT };
+});
+// one level's answers (picks are the shown positions, -1 = "no sé"); stop ends the test early with what was answered
+exports.placeAnswer = onCall(examOpts, async req => {
+  const { code, stage, picks, stop } = req.data || {};
+  if (!okCode(code)) fail("not-found", "Código incorrecto / 链接不对");
+  const ref = db.doc(`placecodes/${code}`);
+  if (!Array.isArray(picks) || picks.length > 6 || !picks.every(p => Number.isInteger(p) && p >= -1 && p <= 3) || (!stop && picks.length !== 6)) fail("invalid-argument", "picks");
+  return db.runTransaction(async tx => {
+    const c = (await tx.get(ref)).data(); if (!c) fail("not-found", "Este enlace no existe / 这个链接不存在");
+    if (c.doneAt) return { done: true };
+    if (!c.perm) fail("failed-precondition", "open");
+    const stages = c.stages || [], answers = c.answers || [];
+    if (stage !== stages.length) return { stage: stages.length };
+    const st = PC.PLACE[stage]; if (!st) fail("invalid-argument", "stage");
+    let ok = 0;
+    picks.forEach((p, i) => { const per = c.perm[stage * 6 + i], orig = p >= 0 ? +per[p] : -1, good = orig === 0; ok += good; answers.push({ n: st.n, q: i, pick: orig, ok: good }); });
+    if (picks.length) stages.push({ n: st.n, ok });
+    const pass = picks.length === 6 && ok >= PC.PASS, done = !!stop || !pass || stage + 1 >= PC.PLACE.length, now = new Date().toISOString();
+    if (!done) { tx.update(ref, { stages, answers }); return { pass, next: stage + 1 }; }
+    const rec = { date: ecDay(), at: c.startedAt, doneAt: now, by: "online", online: true, code, stages, answers, suggested: PC.suggest(stages), level: "", oral: "", note: "", pending: true };
+    // the person and the same person on the other side (the lead's student, or the student's leads)
+    const refs = [];
+    if (["leads", "students"].includes(c.col) && c.id) {
+      const me = db.doc(`${c.col}/${c.id}`), ms = await tx.get(me);
+      if (ms.exists) {
+        refs.push(me);
+        if (c.col === "leads" && ms.data().studentId) { const sr = db.doc(`students/${ms.data().studentId}`); if ((await tx.get(sr)).exists) refs.push(sr); }
+        if (c.col === "students") (await tx.get(db.collection("leads").where("studentId", "==", c.id))).docs.forEach(d => refs.push(d.ref));
+      }
+    }
+    for (const r of refs) tx.update(r, { placements: FieldValue.arrayUnion(rec), updatedAt: now });
+    tx.update(ref, { stages, answers, doneAt: now, suggested: rec.suggested });
+    return { pass, done: true };
+  });
+});
+
+/* ---------- 网上登记: a fixed link (and QR code) where a new person fills in what they are interested in. It goes straight
+   into 意向登记; someone already there with the same phone gets their entry updated instead of a second one. If they say
+   they studied Chinese before, they get a placement-test link for that entry right away. ---------- */
+const phoneKey = p => String(p || "").replace(/\D/g, "").slice(-9);
+const clip = (v, n) => String(v ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, n);
+exports.leadSignup = onCall(examOpts, async req => {
+  const d = req.data || {};
+  if (d.hp) return { ok: true }; // filled by bots only (the field is hidden)
+  const f = {
+    who: d.who === "家长" ? "家长" : "学生", name: clip(d.name, 80), childName: clip(d.childName, 80), childAge: clip(d.childAge, 10),
+    phone: clip(d.phone, 30), email: clip(d.email, 120), want: clip(d.want, 160), mode: ["线下", "线上", "都可以"].includes(d.mode) ? d.mode : "",
+    when: clip(d.when, 160), source: clip(d.source, 80),
+  };
+  if (f.who !== "家长") { f.childName = ""; f.childAge = ""; }
+  const msg = clip(d.note, 800), before = d.before === "yes";
+  if (f.name.length < 2) fail("invalid-argument", "Escribe tu nombre / 请写名字");
+  if (phoneKey(f.phone).length < 7) fail("invalid-argument", "Escribe un número de teléfono válido / 请写正确的电话");
+  const now = new Date().toISOString(), day = ecDay();
+  const line = [`Registro en línea ${day}`, before ? "ya estudió chino" : "nunca estudió chino", msg].filter(Boolean).join(" · ");
+  const all = await db.collection("leads").select("phone").get(), same = all.docs.find(x => phoneKey(x.data().phone) === phoneKey(f.phone));
+  let id;
+  if (same) {
+    // the same person registering again: fill in what was empty, add the new wish to the note, and bring them back to the top
+    id = same.id;
+    await db.runTransaction(async tx => {
+      const cur = (await tx.get(same.ref)).data(), up = { updatedAt: now, selfReg: day, note: [cur.note, line].filter(Boolean).join("\n") };
+      for (const [k, v] of Object.entries(f)) if (v && !cur[k]) up[k] = v;
+      if (f.want && cur.want && cur.want !== f.want) up.note += `\nQuiere: ${f.want}`;
+      if (cur.status === "不感兴趣") up.status = "跟进中";
+      tx.update(same.ref, up);
+    });
+  } else {
+    const ref = db.collection("leads").doc();
+    id = ref.id;
+    await ref.set({ ...f, relation: "", status: "新登记", nextDate: "", note: line, createdAt: now, createdBy: "online", updatedAt: now, selfReg: day });
+  }
+  if (!before) return { ok: true };
+  // a placement test link for this entry (an unused one is given again)
+  const old = await db.collection("placecodes").where("col", "==", "leads").where("id", "==", id).get();
+  const keep = old.docs.find(x => !x.data().doneAt && (x.data().exp || "") > now);
+  if (keep) return { ok: true, place: keep.id };
+  for (let i = 0; i < 20; i++) {
+    const c = String(100000 + crypto.randomInt(900000)), ref = db.doc(`placecodes/${c}`);
+    try { await ref.create({ col: "leads", id, name: f.who === "家长" && f.childName ? f.childName : f.name, createdAt: now, by: "online", exp: new Date(Date.now() + 30 * 864e5).toISOString() }); return { ok: true, place: c }; } catch (e) { if (e.code !== 6) throw e; }
+  }
+  return { ok: true };
+});
