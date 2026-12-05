@@ -2683,6 +2683,15 @@ const placeSuggest = stages => { let n = 0; for (const s of stages) { if (s.ok >
 const placeLine = p => p ? L("分级考试 {0}：建议 Nivel {1}，定为 {2}", p.date, p.suggested, p.level || `Nivel ${p.suggested}`) + (p.oral ? ` · ${L("口语 {0}", L(p.oral))}` : "") : "";
 const lastPlace = x => (x?.placements || []).slice(-1)[0] || null;
 const PLACE_ORAL = ["", "比笔试低", "和笔试差不多", "比笔试高"];
+// a lead and the student it became hold the same placement results: missing ones are copied across (by start time), and the student takes the latest level
+async function placeSync(leadId, sid) {
+  const ld = S.leads.find(x => x.id === leadId), st = stu(sid); if (!ld || !st) return;
+  const all = [...(ld.placements || []), ...(st.placements || [])], seen = new Set(), list = all.filter(p => !seen.has(p.at) && seen.add(p.at)).sort((a, b) => (a.at || "").localeCompare(b.at || ""));
+  if (!list.length) return;
+  const last = list[list.length - 1], now = new Date().toISOString();
+  if ((st.placements || []).length !== list.length) { const { id, ...rest } = st; await save("students", sid, { ...rest, placements: list, level: last.level || rest.level, updatedAt: now }); }
+  if ((ld.placements || []).length !== list.length) { const { id, ...rest } = ld; await save("leads", leadId, { ...rest, placements: list, updatedAt: now }); }
+}
 
 // target: { col: "leads" | "students", id } of the person taking it; without one, the start screen asks for a name and registers them in 意向登记
 function placeTest(target) {
@@ -2758,7 +2767,11 @@ function placeTest(target) {
     const { id, ...rest } = d, upd = { ...rest, placements: [...(d.placements || []), rec], updatedAt: now };
     // a lead wants the level they were placed in; a student not in a class yet takes it as their level
     if (target.col === "leads") upd.want = rec.level; else upd.level = rec.level;
-    try { await save(target.col, target.id, upd); closeSheet(); toast(L("已保存：{0}", rec.level)); if (target.col === "students") openStudent(target.id); else leadForm(S.leads.find(x => x.id === target.id)); }
+    try { await save(target.col, target.id, upd);
+      // the same person on the other side (a lead that became a student, or the student's lead) gets the result too
+      if (target.col === "leads" && d.studentId) await placeSync(target.id, d.studentId);
+      if (target.col === "students") for (const ld of S.leads.filter(x => x.studentId === target.id)) await placeSync(ld.id, target.id);
+      closeSheet(); toast(L("已保存：{0}", rec.level)); if (target.col === "students") openStudent(target.id); else leadForm(S.leads.find(x => x.id === target.id)); }
     catch { b.disabled = false; }
   };
   el.addEventListener("click", async e => {
@@ -2959,7 +2972,7 @@ function regImport() {
           await save("students", sid, { ...r.s, ...pulled, code, webId: r.id, createdAt: now, createdBy: by });
           // the same person in 意向登记 becomes 已报名
           const pks = [r.s.phone, ...r.s.parents.map(q => q.phone)].map(phoneKey).filter(Boolean), lead = S.leads.find(x => !x.studentId && ((phoneKey(x.phone) && pks.includes(phoneKey(x.phone))) || (x.email && x.email.toLowerCase() === r.s.email)));
-          if (lead) { const { id, ...rest } = lead; await save("leads", id, { ...rest, status: "已报名", studentId: sid, convertedAt: now }); }
+          if (lead) { const { id, ...rest } = lead; await save("leads", id, { ...rest, status: "已报名", studentId: sid, convertedAt: now }); await placeSync(id, sid).catch(() => {}); }
           n++; b.textContent = `${n} / ${list.length}`;
         }
         const { id, ...c } = cfg; await save("flyer", "regsheet", { ...c, url: $("#regurl", el).value.trim(), lastAt: now, updatedBy: by });
@@ -3016,7 +3029,7 @@ function leadConvert(x) {
   </div>`, true);
   const mode = () => el.querySelector("[name=cv]:checked").value;
   el.addEventListener("change", () => { $("#cvstu", el).hidden = mode() !== "par"; });
-  const done = async sid => { const { id, ...rest } = x; try { await save("leads", x.id, { ...rest, status: "已报名", studentId: sid, convertedAt: today(), updatedAt: new Date().toISOString() }); } catch { } };
+  const done = async sid => { const { id, ...rest } = x; try { await save("leads", x.id, { ...rest, status: "已报名", studentId: sid, convertedAt: today(), updatedAt: new Date().toISOString() }); await placeSync(x.id, sid); } catch { } };
   el.addEventListener("click", async e => {
     if (e.target.closest("[data-close]")) return closeSheet();
     if (!e.target.closest("[data-cvgo]")) return;
