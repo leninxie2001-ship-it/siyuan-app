@@ -57,6 +57,8 @@ service cloud.firestore {
       allow create: if isTeacher() && request.resource.data.tid == tid() && request.resource.data.by == request.auth.token.uname
         && request.resource.data.kind in ['trial', 'recup'] && request.resource.data.keys().hasOnly(['kind', 'sid', 'sess', 'courseId', 'date', 'start', 'end', 'tid', 'from', 'fromDate', 'fromLabel', 'note', 'by', 'at']);
     }
+    // school events the office puts on the calendar; teachers read the ones shared with them
+    match /events/{id} { allow read: if isTeacher() && resource.data.share == true; }
     match /slotsubs/{id} { allow read: if isTeacher() && (resource.data.tid == tid() || resource.data.subId == tid()); }
     match /itemreqs/{id} {
       allow read: if mine();
