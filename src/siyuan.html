@@ -1937,6 +1937,7 @@ async function ttPdf(btn) {
 }
 
 /* ---------- 班级总表（Grupos）：本部是思源自己的班，教学点下面是各学校的班，可以按分部（初中部、高中部、高一……）再分 ---------- */
+const GPREF = {}, gPref = (k, d) => { if (!(k in GPREF)) { try { GPREF[k] = localStorage.getItem("sy-g" + k) || ""; } catch { GPREF[k] = ""; } } return GPREF[k] || d; };
 let gOpen = (() => { try { return JSON.parse(localStorage.getItem("sy-gopen") || "{}"); } catch { return {}; } })();
 const gIsOpen = (k, dflt = true) => gOpen[k] ?? dflt;
 const CN_NUM = "一二三四五六七八九十";
@@ -1977,7 +1978,15 @@ function viewGroups() {
   const linked = new Set(S.groups.map(g => g.courseId).filter(Boolean));
   const own = S.courses.filter(k => kStat(k) !== "已结束" && locOf(k.locationId)?.type !== "教学点" && !linked.has(k.id)).sort(byLevel);
   const kTable = ks => `<div class="tablewrap"><table class="gt"><thead><tr><th>${L("班级")}</th><th>${L("老师")}</th><th>${L("上课时间")}</th><th>${L("上课地点")}</th><th>${L("学生")}</th><th>${L("状态")}</th></tr></thead><tbody>${ks.map(k => `<tr class="click" data-k="${k.id}"><td class="nm"><b>${esc(cname(k))}</b></td><td class="nm">${tn(k.teacherId)}</td><td>${esc(slotText(k))}</td><td>${locOf(k.locationId)?.type === "线上" ? `<span class="pill st-试听">${L("线上")}</span>` : esc(lname(locOf(k.locationId)))}</td><td>${(k.studentIds || []).length}</td><td>${kPill(k)}</td></tr>`).join("")}</tbody></table></div>`;
-  const ownBody = own.length ? kTable(own) : `<p class="muted">${L("现在没有进行中的班。")}</p>`;
+  // the office picks how Siyuan's own classes are listed: by type (level) or by class number, and which kind to show; kept on this device
+  const gsort = gPref("sort", "type"), gkind = gPref("kind", "all"), kKid = k => /^华裔/.test(k.level || "") || /^Curso de niños/i.test(k.level || ""), kOn = k => locOf(k.locationId)?.type === "线上";
+  const KINDS = { all: () => true, on: kOn, kid: kKid, local: k => !kOn(k) && !kKid(k) };
+  const shown = own.filter(KINDS[gkind] || KINDS.all);
+  if (gsort === "code") shown.sort((a, b) => !kCode(a) - !kCode(b) || (kCode(a) || cname(a)).localeCompare(kCode(b) || cname(b), "en", { numeric: true }));
+  const seg = (key, val, opts) => `<div class="payseg" role="group">${opts.map(([v, l, n]) => `<button type="button" data-gpref="${key}" data-v="${v}" aria-pressed="${val === v}">${L(l)}${n != null ? ` <span class="muted">${n}</span>` : ""}</button>`).join("")}</div>`;
+  const ownBody = `<div class="row" style="gap:8px 16px;flex-wrap:wrap"><span class="row" style="gap:6px"><span class="muted" style="font-size:12.5px">${L("排序")}</span>${seg("sort", gsort, [["type", "按级别"], ["code", "按班号"]])}</span>
+    <span class="row" style="gap:6px"><span class="muted" style="font-size:12.5px">${L("显示")}</span>${seg("kind", gkind, Object.entries({ all: "全部", on: "网课", kid: "小孩", local: "本地班" }).map(([v, l]) => [v, l, own.filter(KINDS[v]).length]))}</span></div>
+    ${shown.length ? kTable(shown) : `<p class="muted">${L(own.length ? "这一类现在没有班。" : "现在没有进行中的班。")}</p>`}`;
   // 教学点: every partner school, with the teachers' times there and its groups
   const sites = S.locations.filter(l => l.type === "教学点" && l.active !== false).sort(byLoc);
   const siteHtml = l => {
@@ -5419,6 +5428,7 @@ Object.assign(ES, {"老师请假：勾选要代的课（可以多选，思源的
 Object.assign(ES, {"不用考勤": "Sin asistencia", "这个班要考勤": "Este grupo lleva asistencia", "不勾的话，老师不用给这个班拍照点到，也不会提醒没填考勤。": "Si no se marca, el profesor no toma fotos ni pasa lista en este grupo, y no habrá avisos de asistencia pendiente."});
 Object.assign(ES, {"老师的课表跟着这个班走：改了时间、老师、名称，或者删除这个班，保存后老师课表里也会一起改。": "El horario del profesor sigue a este grupo: si cambias el horario, el profesor o el nombre, o eliminas el grupo, al guardar también cambia en su horario.", "删除班级“{0}”？老师课表里这个班的时间也会去掉。": "¿Eliminar el grupo «{0}»? También se quitará su horario del profesor.", "{0} 由 {1} 代课": "{0} la da {1}"});
 Object.assign(ES, {"外聘老师课程表": "Horario de docentes externos", "思源老师": "Docentes Siyuan", "转成系统里的班": "Convertir en grupo del sistema", "转成系统里的班（{0} 个）": "Convertir en grupos del sistema ({0})", "把“{0}”的 {1} 个班转成系统里的班：老师、学生、上课时间都带过去，以后考勤、成绩、课表、代课都和思源的班一样。": "Convertir los {1} grupos de «{0}» en grupos del sistema: pasan el profesor, los estudiantes y el horario, y desde ahí la asistencia, las notas, el horario y los reemplazos funcionan como en cualquier grupo de Siyuan.", "已转好 {0} 个班": "{0} grupos convertidos", "转了以后考勤、成绩、课表、代课都和思源的班一样": "Después, la asistencia, las notas, el horario y los reemplazos funcionan como en los grupos de Siyuan", "把“{0}”转成系统里的班？老师、学生、上课时间都带过去。没保存的修改请先保存。": "¿Convertir «{0}» en grupo del sistema? Pasan el profesor, los estudiantes y el horario. Guarda antes los cambios pendientes."});
+Object.assign(ES, {"排序": "Orden", "按级别": "Por nivel", "按班号": "Por número de grupo", "显示": "Mostrar", "网课": "En línea", "小孩": "Niños", "本地班": "Presenciales", "这一类现在没有班。": "No hay grupos de este tipo ahora."});
 Object.assign(ES, {"学校日历": "Calendario de la escuela", "这个月有 {0} 天有活动": "{0} días con actividades este mes", "＋ 登记活动": "＋ Registrar actividad", "有活动": "Con actividad", "老师在自己的日历里也能看到这些活动，改了会马上同步。点一天看那天的活动。": "Los profesores también ven estas actividades en su calendario y los cambios se sincronizan al instante. Toca un día para ver sus actividades.", "＋ 这天加活动": "＋ Actividad este día", "这天没有活动": "Sin actividades este día", "接下来的活动": "Próximas actividades", "{0} 个活动": "{0} actividades", "全天": "Todo el día", "活动": "Actividad", "学校活动": "Actividad de la escuela", "只有管理人员看得到": "Solo la oficina", "登记活动": "Registrar actividad", "修改活动": "Editar actividad", "活动名称": "Nombre de la actividad", "例：家长会、春节活动、HSK 考试": "Ej.: reunión de padres, Año Nuevo Chino, examen HSK","开始时间（全天的话不用填）": "Hora de inicio (vacío si es todo el día)", "结束时间": "Hora de fin", "地点": "Lugar", "例：本部、Zoom": "Ej.: sede principal, Zoom", "老师也能看到": "Los profesores también la ven", "删除这个活动": "Eliminar actividad", "删除“{0}”？老师那边也会一起消失。": "¿Eliminar «{0}»? También desaparece para los profesores.", "请填写活动名称": "Escribe el nombre de la actividad"});
 Object.assign(ES, {"上课日历": "Calendario de clases", "我的上课日历": "Mi calendario de clases", "这个月有 {0} 天要上课": "{0} días con clases este mes", "要上课": "Con clases", "别人代课": "Lo reemplazan", "代": "Reempl.", "没颜色的日子不用上课。点一天看那天的课。": "Los días sin color no hay clases. Toca un día para ver sus clases.", "这天不用上课": "Este día no hay clases", "这天的课都换成": "Todas las clases de este día las da", "本月": "Este mes"});
 Object.assign(ES, {"＋ 临时上课": "＋ Clase suelta", "＋ 加进这个班": "＋ Añadir al grupo", "只上这一节": "Solo esta clase", "临时": "Suelta", "临时上这一节的学生：搜名字、学号或电话": "Estudiante solo para esta clase: busca nombre, código o teléfono", "加进这个班的学生：搜名字、学号或电话": "Estudiante para todo el grupo: busca nombre, código o teléfono", "{0} 临时上这一节": "{0} toma solo esta clase"});
@@ -6437,6 +6447,7 @@ document.addEventListener("click", e => {
   const tv = t.closest("[data-tchview]"); if (tv) { S.tchF = tv.dataset.tchview; S.loc = ""; S.tab = "schedule"; render(); return; }
   const gr = t.closest("[data-group]"); if (gr) { const g = S.groups.find(x => x.id === gr.dataset.group); if (g) groupForm(g); return; }
   const ng = t.closest("[data-newgroup]"); if (ng) { groupForm(null, ng.dataset.newgroup); return; }
+  const gp = t.closest("[data-gpref]"); if (gp) { GPREF[gp.dataset.gpref] = gp.dataset.v; try { localStorage.setItem("sy-g" + gp.dataset.gpref, gp.dataset.v); } catch { } render(); return; }
   const ga = t.closest("[data-gall]"); if (ga) { const open = ga.dataset.gall === "1"; document.querySelectorAll("details.gsec").forEach(d => { d.open = open; gOpen[d.dataset.gk] = open; }); try { localStorage.setItem("sy-gopen", JSON.stringify(gOpen)); } catch { } return; }
   const tsg = t.closest("[data-tsg]"); if (tsg) { e.stopPropagation(); const [tid, d, a, b] = tsg.dataset.tsg.split("|"), s = tSlots(tch(tid)).find(y => String(y.d) === d && y.start === a && y.end === b); if (s) slotView(tid, s); return; }
   const tt = t.closest("[data-tt]"); if (tt) { e.preventDefault(); const x = S.teachers.find(y => y.id === tt.dataset.tt); if (x) tsForm(x); return; }
