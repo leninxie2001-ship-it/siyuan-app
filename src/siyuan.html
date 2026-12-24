@@ -416,6 +416,13 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .flyer header { display: flex; align-items: center; justify-content: center; gap: 18px; border-bottom: 2px solid #18a873; padding-bottom: 12px; margin-bottom: 8px } .flyer header img { width: 78px; height: 78px } .flyer header div { display: grid; text-align: center } .flyer header b { font-size: 26px; letter-spacing: .3em; font-family: "Noto Serif SC", serif } .flyer header b.sm { font-size: 20px } .flyer header span { font-size: 12.5px; color: #555; letter-spacing: .06em }
 .flyer h2, #pdfroot .flyer h2 { text-align: center; font-size: 20px; text-decoration: underline; margin: 12px 0 0; padding: 0; border: 0; color: #111; font-family: "Times New Roman", Georgia, serif } .flyer h3 { text-align: center; font-size: 17px; margin: 4px 0 4px; color: #222; letter-spacing: .02em } .flyer h4 { font-size: 16px; margin: 10px 0 2px }
 .flyer ol { margin: 4px 0 6px 26px; padding: 0 } .flyer ol li { font-weight: 700; margin: 3px 0 } .flyer ul { margin: 2px 0 6px 26px; padding: 0 } .flyer ul.big li { font-size: 17px; margin: 2px 0 } .flyer p { margin: 6px 0 }
+.intro { background: #fff; color: #1c2623; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 15px; line-height: 1.45; padding: 0 0 22px }
+.intro header { display: flex; align-items: center; gap: 20px; padding: 26px 40px; background: linear-gradient(135deg, #0f7d55, #18a873); color: #fff } .intro header img { width: 84px; height: 84px; background: #fff; border-radius: 50%; padding: 6px } .intro header div { display: grid; gap: 2px } .intro header b { font-size: 28px; letter-spacing: .25em; font-family: "Noto Serif SC", serif } .intro header .es { font-size: 17px; font-weight: 700; letter-spacing: .03em } .intro header .cf { font-size: 13px; opacity: .9; letter-spacing: .05em }
+.intro .slogan { margin: 20px 40px 0; font-size: 22px; font-weight: 700; color: #b4372b } .intro .about { margin: 8px 40px 0; color: #3b4844 }
+.intro h2, #pdfroot .intro h2 { margin: 20px 40px 8px; padding: 0 0 4px; border: 0; border-bottom: 2px solid #18a873; font-size: 19px; color: #0f7d55; text-align: left; font-family: inherit }
+.intro .isvs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 40px } .intro .isv { display: grid; gap: 3px; align-content: start; background: #f1f8f5; border-left: 4px solid #18a873; border-radius: 6px; padding: 10px 12px } .intro .isv b { font-size: 15.5px; color: #12342a } .intro .isv span { font-size: 13.5px; color: #44524e }
+.intro .iwhy { margin: 0 40px 0 60px; padding: 0 } .intro .iwhy li { margin: 3px 0 } .intro .iwhy li::marker { color: #b4372b }
+.intro .icon { margin: 20px 40px 0; padding: 12px 14px; background: #fff6e8; border-radius: 6px; font-size: 14.5px } .intro footer { margin: 14px 40px 0; color: #777; font-size: 12px; letter-spacing: .06em }
 .flyer .contacts { margin-top: 12px; font-size: 15px } .flyer footer { margin-top: 14px; color: #777; font-family: Arial, sans-serif; font-size: 12px; letter-spacing: .08em }
 a.btn { text-decoration: none } .btn.wa { background: #25d366; border-color: #25d366; color: #fff } .btn.wa:disabled { opacity: .4 } .itemgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px } .itemcard { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface) } .itemname { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer } .itemname small { display: block; color: var(--muted); font-size: 12px } .pill.late { background: #fbe3df; color: #b3261e; font-weight: 600 } tr.lnlate td { background: color-mix(in srgb, var(--danger, #c0392b) 8%, transparent) } table.gt td.wrap { white-space: normal; min-width: 160px } table.gt tr.gsub td { background: var(--sunken); font-weight: 600; font-size: 12.5px; color: var(--muted); padding: 4px 8px }
 .pngr { font-size: 12.5px }
@@ -1080,7 +1087,7 @@ function renderChrome() {
   $("#brandname").textContent = L("思源中文学校");
   $("#brandsub").textContent = L("内部管理 · Uso interno");
   const n = alerts().filter(a => !a.paused).length;
-  const tabs = S.acct && isTch() ? [["my", "我的课表"], ["att", "考勤"], ["grades", "我的班级"], ["exams", "线上考试"], ["mystu", "我的学生"], ["zoom", "Zoom 使用"], ["borrow", "借物品"], ["prof", "我的资料"]] : S.acct ? [["home", "首页提醒"], ["students", "学生"], ["schedule", "课程安排"], ["tch", "教师"], ["ks", "课时统计"], ["teachers", "教师课表"], ["groups", "班级总表"], ["tatt", "老师考勤"], ["exams", "线上考试"], ["flyer", "开课信息"], ["leads", "意向登记"], ...(noPay() ? [] : [["payments", "付款记录"], ["receipts", "收据"]]), ["loans", "物品借用"], ["docs", "文件库"], ["staff", "老师和教学点"], ["zoom", "Zoom 使用"], ...(canVault() ? [["vault", "账号密码"]] : []), ...(hasMyT() ? MYT_TABS : [])] : [];
+  const tabs = S.acct && isTch() ? [["my", "我的课表"], ["att", "考勤"], ["grades", "我的班级"], ["exams", "线上考试"], ["mystu", "我的学生"], ["zoom", "Zoom 使用"], ["borrow", "借物品"], ["prof", "我的资料"]] : S.acct ? [["home", "首页提醒"], ["students", "学生"], ["schedule", "课程安排"], ["tch", "教师"], ["ks", "课时统计"], ["teachers", "教师课表"], ["groups", "班级总表"], ["tatt", "老师考勤"], ["exams", "线上考试"], ["flyer", "招生资料"], ["leads", "意向登记"], ...(noPay() ? [] : [["payments", "付款记录"], ["receipts", "收据"]]), ["loans", "物品借用"], ["docs", "文件库"], ["staff", "老师和教学点"], ["zoom", "Zoom 使用"], ...(canVault() ? [["vault", "账号密码"]] : []), ...(hasMyT() ? MYT_TABS : [])] : [];
   const cnt = k => k === "home" ? n : k === "docs" ? docsDue().length : k === "leads" ? leadDue().length : k === "loans" ? dueLoans().length + iqOpen().length : k === "borrow" ? myDueLoans().length : k === "att" && hasMyT() ? myAttTodo() : k === "exams" && !isTch() ? S.exams.filter(x => x.status === "review").length : 0;
   const badge = x => x ? `<span class="count">${x}</span>` : "";
   const tabBtn = ([k, l]) => `<button data-tab="${k}" aria-current="${S.tab === k}">${L(l)}${badge(cnt(k))}</button>`;
@@ -1348,7 +1355,7 @@ function render() {
   vaultSync(); payGate();
   renderChrome();
   // typing in the flyer editor: redraw only its preview, so the text box keeps focus
-  const fp = $(".flyprev"); if (S.tab === "flyer" && fp && document.activeElement?.matches("[data-fly],[data-flyline]")) { fp.innerHTML = flyerHtml(); return; }
+  const fp = $(".flyprev"); if (S.tab === "flyer" && fp && document.activeElement?.matches("[data-fly],[data-flyline],[data-intro]")) { fp.innerHTML = promoHtml(); return; }
   const m = $("#main"), view = m.dataset.view; m.dataset.view = "";
   if (!S.db) { m.innerHTML = S.booted ? `<div class="banner">${L("没有连接到数据库。请在 claude.ai 登录后打开这个页面。")}</div>` : `<div class="empty">${L("正在连接数据……")}</div>`; if (S.booted) splashReady(); return; }
   if (!S.ready.a) { m.innerHTML = `<div class="empty">${L("正在加载数据……")}</div>`; return; }
@@ -2484,6 +2491,8 @@ Object.assign(ES, {"借物品": "Pedir materiales", "数量": "Cantidad", "还�
 /* ---------- 开课信息：把正在招生的班排成一张可以打印的通知（西语），费用、要求、HSK 这些文字可以自己改 ---------- */
 const FLY_DEF = {
   costs: "Materiales curso de adultos $90.00 (Para 4 niveles, libros texto y ejercicios originales) o, costo material digital adultos $10\nValor total adultos $ 432.70 (Incluye 48 horas de clases, matrícula de primer nivel y materiales físicos).\nPago por mes adulto $144.23 (3 cuotas).",
+  place: "Presencial: Hernando Sarmiento N39-30 y Portete, Quito\nVirtual: clases en vivo por Zoom",
+  incl: "48 horas de clases por nivel\nMatrícula del primer nivel\nLibros de texto y cuadernos de ejercicios",
   reqs: "Copia de cédula\nFoto tamaño carnet",
   note: "Todos los cursos se inician con mínimo 6 estudiantes, caso contrario la Academia puede modificar la fecha.",
   hskOn: true,
@@ -2531,7 +2540,9 @@ function flyerHtml() {
     <header class="pb">${logo ? `<img src="${logo}" alt="">` : ""}<div><b>思源中国语学校</b><span>Siyuan Academia de Lengua China</span><b class="sm">孔子课堂</b><span>Escuela Confucio · Quito</span></div></header>
     ${sec("CURSO NORMAL ADULTOS", ks.filter(k => !kids(k)))}${sec("CURSO DE NIÑOS", ks.filter(kids))}
     ${ks.length ? "" : `<p class="pb muted">${esc(L("还没有选开课的班。"))}</p>`}
+    ${flyLines(f.place).length ? `<h4 class="pb">Lugar de clases:</h4><ul>${flyLines(f.place).map(x => `<li class="pb">${flyBold(x)}</li>`).join("")}</ul>` : ""}
     ${flyLines(f.costs).length ? `<h4 class="pb">Costo del curso:</h4><ul>${flyLines(f.costs).map(x => `<li class="pb">${flyBold(x)}</li>`).join("")}</ul>` : ""}
+    ${flyLines(f.incl).length ? `<h4 class="pb">El curso incluye:</h4><ul>${flyLines(f.incl).map(x => `<li class="pb">${flyBold(x)}</li>`).join("")}</ul>` : ""}
     ${flyLines(f.reqs).length ? `<h4 class="pb">Requisitos:</h4><ul>${flyLines(f.reqs).map(x => `<li class="pb">${esc(x)}</li>`).join("")}</ul>` : ""}
     ${f.note ? `<p class="pb">${esc(f.note)}</p>` : ""}
     ${f.hskOn ? `<h2 class="pb">${esc(f.hskTitle)}</h2>${f.hskMode ? `<h3 class="pb">${esc(f.hskMode)}</h3>` : ""}<ul class="big">${flyLines(f.hsk).map(x => `<li class="pb">${flyBold(x)}</li>`).join("")}</ul>${flyLines(f.hskReqs).length ? `<h4 class="pb">Requisitos obligatorios:</h4><ul>${flyLines(f.hskReqs).map(x => `<li class="pb">${esc(x)}</li>`).join("")}</ul>` : ""}` : ""}
@@ -2540,17 +2551,20 @@ function flyerHtml() {
   </div>`;
 }
 function viewFlyer() {
+  if (S.flyK === "intro") return viewIntro();
   const f = fly(), picked = new Set(flyPicked().map(k => k.id)), own = flyDoc().lines || {};
   const ta = (k, lab, rows, hint) => `<label class="f">${L(lab)}<textarea data-fly="${k}" rows="${rows}">${esc(f[k] || "")}</textarea>${hint ? `<small class="muted">${L(hint)}</small>` : ""}</label>`;
   return `<section class="panel">
-    <div class="row"><h2>${L("开课信息")}</h2><span class="muted">${L("给学生看的开课通知，改完直接下载 PDF 打印")}</span><span class="spacer"></span><button class="btn primary" data-act="flypdf">${L("下载 PDF")}</button></div>
+    ${promoBar("给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。")}
     <div class="flywrap">
       <div class="flyedit">
         <h3>${L("要放上去的班")}</h3>
         <p class="muted" style="margin:0;font-size:12.5px">${L("列出还没开始和最近三周刚开的班，默认都勾上。每一行的文字可以改；清空就恢复自动生成。")}</p>
         ${flyCands().map(k => `<div class="flyk"><label class="row" style="gap:8px"><input type="checkbox" data-flypick="${k.id}" ${picked.has(k.id) ? "checked" : ""}><b>${esc(cname(k))}</b><span class="muted">${esc(slotText(k))} · ${esc(k.start || "")} · ${kPill(k)}</span></label>${picked.has(k.id) ? `<textarea data-flyline="${k.id}" rows="2" placeholder="${esc(flyLine({ ...k, id: "" }))}">${esc(own[k.id] || "")}</textarea>` : ""}</div>`).join("") || `<p class="muted">${L("现在没有可以招生的班。")}</p>`}
         <h3>${L("其他文字")}</h3>
+        ${ta("place", "上课地点（一行一条）", 2, "冒号前面的字会加粗")}
         ${ta("costs", "费用（一行一条）", 4, "冒号前面的字会加粗")}
+        ${ta("incl", "费用包含什么（一行一条）", 3)}
         ${ta("reqs", "报名要求（一行一条）", 2)}
         ${ta("note", "说明", 2)}
         <label class="row" style="gap:8px"><input type="checkbox" data-flyhsk ${f.hskOn ? "checked" : ""}>${L("显示 HSK 考试信息")}</label>
@@ -2563,6 +2577,108 @@ function viewFlyer() {
     </div>
   </section>`;
 }
+Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容。": "Todos los textos de la presentación volverán al ejemplo.", "也发图片": "Enviar también imagen", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
+/* ---------- 学校介绍：学校有哪些课和服务，和开课信息一样可以改文字、下载 PDF 或做成图片发 WhatsApp ---------- */
+const INTRO_DEF = {
+  slogan: "Aprende chino en Quito o desde tu casa",
+  about: "Somos una escuela de idioma y cultura china en Quito. Ofrecemos clases presenciales y virtuales para adultos y niños, desde el nivel inicial hasta la preparación de los exámenes oficiales HSK y HSKK.",
+  svcTitle: "Nuestros servicios",
+  services: "Chino para adultos: cursos por niveles, presenciales y virtuales, de 48 horas por nivel.\nChino para niños: clases por edades con juegos, canciones y caracteres.\nChino de herencia: para niños de familias chinas que quieren hablar, leer y escribir mejor.\nExamen HSK y HSKK: preparación y examen oficial presencial.\nPreparación CSCA: chino y materias para estudiar en universidades de China.\nChino en colegios: programas de chino para colegios aliados.\nExamen de nivel: te ubicamos en el curso que te corresponde.",
+  whyTitle: "¿Por qué Siyuan?",
+  why: "Clases presenciales en Quito y virtuales en vivo por Zoom\nGrupos por niveles para adultos y niños\nPreparación para HSK, HSKK y estudios en China\nLibros de texto y ejercicios originales",
+  contacts: FLY_DEF.contacts,
+  footer: FLY_DEF.footer,
+};
+const introDoc = () => S.flyer.find(x => x.id === "intro") || {};
+const intro = () => ({ ...INTRO_DEF, ...introDoc() });
+function introHtml() {
+  const f = intro(), logo = $(".brand .seal")?.src || "";
+  const svc = flyLines(f.services).map(x => { const i = x.indexOf(":"), t = i > 0 && i < 50 ? x.slice(0, i) : "", d = cap(t ? x.slice(i + 1).trim() : x); return `<div class="pb isv">${t ? `<b>${esc(t)}</b>` : ""}${d ? `<span>${esc(d)}</span>` : ""}</div>`; }).join("");
+  return `<div class="intro">
+    <header class="pb">${logo ? `<img src="${logo}" alt="">` : ""}<div><b>思源中国语学校</b><span class="es">Siyuan Academia de Lengua China</span><span class="cf">孔子课堂 · Escuela Confucio · Quito</span></div></header>
+    ${f.slogan ? `<p class="pb slogan">${esc(f.slogan)}</p>` : ""}
+    ${f.about ? `<p class="pb about">${esc(f.about)}</p>` : ""}
+    ${svc ? `<h2 class="pb">${esc(f.svcTitle)}</h2><div class="isvs">${svc}</div>` : ""}
+    ${flyLines(f.why).length ? `<h2 class="pb">${esc(f.whyTitle)}</h2><ul class="iwhy">${flyLines(f.why).map(x => `<li class="pb">${flyBold(x)}</li>`).join("")}</ul>` : ""}
+    ${flyLines(f.contacts).length ? `<div class="pb icon">${flyLines(f.contacts).map(x => `<div>${flyBold(x)}</div>`).join("")}</div>` : ""}
+    ${flyLines(f.footer).length ? `<footer class="pb">${flyLines(f.footer).map(esc).join("<br>")}</footer>` : ""}
+  </div>`;
+}
+function viewIntro() {
+  const f = intro();
+  const ta = (k, lab, rows, hint) => `<label class="f">${L(lab)}<textarea data-intro="${k}" rows="${rows}">${esc(f[k] || "")}</textarea>${hint ? `<small class="muted">${L(hint)}</small>` : ""}</label>`;
+  const inp = (k, lab) => `<label class="f">${L(lab)}<input data-intro="${k}" value="${esc(f[k] || "")}"></label>`;
+  return `<section class="panel">
+    ${promoBar("介绍学校有哪些课和服务，有人来问的时候发给他们。")}
+    <div class="flywrap">
+      <div class="flyedit">
+        <p class="muted" style="margin:0;font-size:12.5px">${L("下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。")}</p>
+        ${inp("slogan", "一句话介绍")}
+        ${ta("about", "学校简介", 4)}
+        ${inp("svcTitle", "业务的标题")}
+        ${ta("services", "业务（一行一项）", 8, "冒号前面是名称，后面是说明")}
+        ${inp("whyTitle", "优势的标题")}
+        ${ta("why", "我们的优势（一行一条）", 4)}
+        ${ta("contacts", "联系人", 2)}
+        ${ta("footer", "地址和电话", 3)}
+        <div class="row"><span class="muted" style="font-size:12.5px">${L("改完会自动保存。")}</span><span class="spacer"></span><button class="btn small" data-act="flyreset">${L("文字恢复成模板")}</button></div>
+      </div>
+      <div class="flyprev">${introHtml()}</div>
+    </div>
+  </section>`;
+}
+async function introSave(patch) {
+  const { id, ...cur } = introDoc();
+  try { await save("flyer", "intro", { ...cur, ...patch, updatedAt: new Date().toISOString(), updatedBy: S.acct?.id || "" }); } catch { }
+}
+// the two kinds of material share one page: a switch at the top, then PDF, picture, copy (computer) or share (phone)
+const promoK = () => S.flyK === "intro" ? "intro" : "course";
+const promoHtml = (k = promoK()) => k === "intro" ? introHtml() : flyerHtml();
+const promoFile = (ext, k = promoK()) => `${k === "intro" ? "Siyuan_Presentacion" : "Cursos_Siyuan"}_${today()}.${ext}`;
+const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !!navigator.share;
+function promoBar(hint) {
+  const seg = [["course", "开课信息"], ["intro", "学校介绍"]].map(([k, l]) => `<button class="btn small${promoK() === k ? " primary" : ""}" data-flyk="${k}" aria-pressed="${promoK() === k}">${L(l)}</button>`).join("");
+  return `<div class="row"><h2>${L("招生资料")}</h2><span class="row" style="gap:4px">${seg}</span><span class="spacer"></span>
+    ${isPhone() ? `<button class="btn wa" data-act="flyshare">${L("分享到 WhatsApp")}</button>` : `<button class="btn wa" data-act="flycopy">${L("复制图片")}</button>`}
+    <button class="btn" data-act="flypng">${L("下载图片")}</button><button class="btn primary" data-act="flypdf">${L("下载 PDF")}</button></div>
+    <p class="muted" style="margin:0;font-size:12.5px">${L(hint)}${isPhone() ? "" : ` ${L("在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。")}`}</p>`;
+}
+// draws the chosen material off screen at A4 width, hands it to fn, then clears it
+async function promoDraw(fn, k = promoK()) {
+  await loadPdfKit();
+  const root = $("#pdfroot"), W = 794;
+  root.style.width = W + "px"; root.innerHTML = promoHtml(k);
+  try {
+    await Promise.all([...root.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
+    try { await document.fonts.ready; } catch { }
+    return await fn(root, W);
+  } finally { root.innerHTML = ""; root.style.width = ""; }
+}
+// one long picture (2× for sharp text on a phone), not cut into pages
+const promoPng = k => promoDraw(async (root, W) => {
+  const cv = await html2canvas(root, { scale: 2, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: W });
+  return await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("png")), "image/png"));
+}, k);
+async function promoImg(btn, how, k = promoK()) {
+  if (btn) btn.disabled = true;
+  try {
+    if (how === "copy") {
+      // the clipboard is asked for at once, with the picture still being drawn, so the browser still counts it as the click
+      try { await navigator.clipboard.write([new ClipboardItem({ "image/png": promoPng(k) })]); toast(L("图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上")); return; }
+      catch { how = "save"; }
+    }
+    const blob = await promoPng(k);
+    if (how === "share") {
+      const file = new File([blob], promoFile("png", k), { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+      how = "save";
+    }
+    if (!S.downloads) return toast(L("这个环境不支持下载文件"));
+    await S.downloads.save({ filename: promoFile("png", k), data: blob });
+    toast(L(btn?.dataset.act === "flypng" ? "已保存" : "已经下载图片，在 WhatsApp 里点 + 选这张图片"));
+  } catch (e) { if (e?.code !== "declined") toast(L("导出失败：{0}", e?.message || e?.code || e)); }
+  finally { if (btn) btn.disabled = false; }
+}
 let flyT = null;
 async function flySave(patch) {
   const { id, ...cur } = flyDoc();
@@ -2571,10 +2687,11 @@ async function flySave(patch) {
 // text boxes save a moment after typing stops, so the preview keeps up without a write per key
 document.addEventListener("input", e => {
   if (e.target.id === "vq") { S.vq = e.target.value; const v = fold(S.vq); document.querySelectorAll(".vcard").forEach(c => { c.hidden = !!v && !fold(c.textContent).includes(v); }); return; }
-  const el = e.target; if (!el.matches?.("[data-fly],[data-flyline]")) return;
+  const el = e.target; if (!el.matches?.("[data-fly],[data-flyline],[data-intro]")) return;
   clearTimeout(flyT);
   flyT = setTimeout(() => {
-    if (el.dataset.fly) flySave({ [el.dataset.fly]: el.value });
+    if (el.dataset.intro) introSave({ [el.dataset.intro]: el.value });
+    else if (el.dataset.fly) flySave({ [el.dataset.fly]: el.value });
     else { const lines = { ...(flyDoc().lines || {}) }; if (el.value.trim()) lines[el.dataset.flyline] = el.value.trim(); else delete lines[el.dataset.flyline]; flySave({ lines }); }
   }, 600);
 });
@@ -2586,16 +2703,12 @@ document.addEventListener("change", e => {
 });
 async function flyPdf(btn) {
   if (!S.downloads) return toast(L("这个环境不支持下载文件"));
-  const root = $("#pdfroot"), W = 794, PH = 1123;
   if (btn) btn.disabled = true;
   try {
-    await loadPdfKit();
-    root.style.width = W + "px"; root.innerHTML = flyerHtml();
-    try { await document.fonts.ready; } catch { }
-    const blob = await rootPdf(root, W, PH, 40);
-    await S.downloads.save({ filename: `Cursos_Siyuan_${today()}.pdf`, data: blob }); toast(L("已保存"));
+    const blob = await promoDraw((root, W) => rootPdf(root, W, 1123, 40));
+    await S.downloads.save({ filename: promoFile("pdf"), data: blob }); toast(L("已保存"));
   } catch (e) { if (e?.code !== "declined") toast(L("导出失败：{0}", e?.message || e?.code || e)); }
-  finally { root.innerHTML = ""; root.style.width = ""; if (btn) btn.disabled = false; }
+  finally { if (btn) btn.disabled = false; }
 }
 
 /* ---------- 意向登记：感兴趣的学生或家长，跟进、用 WhatsApp 发开课信息，报名后转成学生 ---------- */
@@ -3114,10 +3227,15 @@ function leadWa(x) {
     <p class="muted" style="margin:0;font-size:12.5px">${L("开课的班和费用来自“开课信息”页。发之前可以在这里改。")}</p>
     <textarea id="wamsg" rows="14">${esc(leadMsg(x))}</textarea>
     <div class="row"><span class="muted">+${esc(n)}</span><span class="spacer"></span><a class="btn primary" id="wago" target="_blank" rel="noopener" href="#">${L("打开 WhatsApp 发送")}</a></div>
+    <div class="row" style="gap:6px"><span class="muted">${L("也发图片")}</span>${[["course", isPhone() ? "开课信息图片" : "复制开课信息图片"], ["intro", isPhone() ? "学校介绍图片" : "复制学校介绍图片"]].map(([k, l]) => `<button type="button" class="btn small wa" data-wapic="${k}">${L(l)}</button>`).join("")}</div>
+    ${isPhone() ? "" : `<p class="muted" style="margin:-6px 0 0;font-size:12px">${L("先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。")}</p>`}
   </div>`, true);
   const go = $("#wago", el), upd = () => { go.href = `https://wa.me/${n}?text=${encodeURIComponent($("#wamsg", el).value)}`; };
   upd(); $("#wamsg", el).addEventListener("input", upd);
-  el.addEventListener("click", e => { if (e.target.closest("[data-close]")) closeSheet(); });
+  el.addEventListener("click", e => {
+    if (e.target.closest("[data-close]")) closeSheet();
+    const pic = e.target.closest("[data-wapic]"); if (pic) { promoImg(pic, isPhone() ? "share" : "copy", pic.dataset.wapic); }
+  });
   // opening WhatsApp counts as sent: remember the date and move a new lead along
   go.addEventListener("click", async () => {
     const { id, ...rest } = x;
@@ -6556,9 +6674,10 @@ document.addEventListener("click", e => {
   const te = t.closest("[data-tch]"); if (te) { teacherForm(S.teachers.find(x => x.id === te.dataset.tch)); return; }
   if (t.closest("[data-me]")) { S.openId = null; myAccount(); return; }
   const ac = t.closest("[data-acct]"); if (ac) { if (isOwner()) accountForm(S.accounts.find(x => x.id === ac.dataset.acct)); return; }
+  const fk = t.closest("[data-flyk]"); if (fk) { S.flyK = fk.dataset.flyk; render(); return; }
   const kv = t.closest("[data-kview]"); if (kv) { S.kView = kv.dataset.kview; render(); return; }
   if (t.closest("[data-kautocode]")) { t.closest("[data-kautocode]").disabled = true; kAutoCode().then(n => toast(L("已给 {0} 个班编好班号", n))).catch(err => toast(L("保存失败：{0}", err?.message || err?.code || err))); return; }
-  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
+  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容。"), () => introSave({ ...INTRO_DEF })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".cls[data-cls], .cls[data-att], .rcard, .tcard")) e.target.click(); });
 document.addEventListener("input", e => {
