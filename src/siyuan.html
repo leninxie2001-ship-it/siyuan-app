@@ -2628,7 +2628,7 @@ function introHtml(pics = {}) {
   }).join("");
   const p1 = src(f.photo1), p2 = src(f.photo2);
   return `<div class="intro">
-    <div class="pb ihero${p1 ? "" : " nop"}"${p1 ? ` style="background-image:url('${p1}')"` : ""}><div class="ish"></div><div class="ish2"></div><div class="ish3"></div>
+    <div class="pb ihero${p1 ? "" : " nop"}"${p1 ? ` style="background-image:url('${p1}')"` : ""}><div class="ish"></div>${p1 ? "" : `<div class="ish2"></div><div class="ish3"></div>`}
       <div class="itop">${logo ? `<img src="${logo}" alt="">` : ""}<div><b>思源中国语学校</b><small>SIYUAN ACADEMIA DE LENGUA CHINA · 孔子课堂</small></div></div>
       <div class="ittl">${f.label ? `<span class="lab">${esc(f.label)}</span>` : ""}${f.slogan ? `<h1>${esc(f.slogan)}</h1>` : ""}${f.sub ? `<p>${esc(f.sub)}</p>` : ""}</div>
       <div class="icurve"></div></div>
