@@ -416,13 +416,18 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .flyer header { display: flex; align-items: center; justify-content: center; gap: 18px; border-bottom: 2px solid #18a873; padding-bottom: 12px; margin-bottom: 8px } .flyer header img { width: 78px; height: 78px } .flyer header div { display: grid; text-align: center } .flyer header b { font-size: 26px; letter-spacing: .3em; font-family: "Noto Serif SC", serif } .flyer header b.sm { font-size: 20px } .flyer header span { font-size: 12.5px; color: #555; letter-spacing: .06em }
 .flyer h2, #pdfroot .flyer h2 { text-align: center; font-size: 20px; text-decoration: underline; margin: 12px 0 0; padding: 0; border: 0; color: #111; font-family: "Times New Roman", Georgia, serif } .flyer h3 { text-align: center; font-size: 17px; margin: 4px 0 4px; color: #222; letter-spacing: .02em } .flyer h4 { font-size: 16px; margin: 10px 0 2px }
 .flyer ol { margin: 4px 0 6px 26px; padding: 0 } .flyer ol li { font-weight: 700; margin: 3px 0 } .flyer ul { margin: 2px 0 6px 26px; padding: 0 } .flyer ul.big li { font-size: 17px; margin: 2px 0 } .flyer p { margin: 6px 0 }
-.intro { background: #fff; color: #1c2623; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 15px; line-height: 1.45; padding: 0 0 22px }
-.intro header { display: flex; align-items: center; gap: 20px; padding: 26px 40px; background: linear-gradient(135deg, #0f7d55, #18a873); color: #fff } .intro header img { width: 84px; height: 84px; background: #fff; border-radius: 50%; padding: 6px } .intro header div { display: grid; gap: 2px } .intro header b { font-size: 28px; letter-spacing: .25em; font-family: "Noto Serif SC", serif } .intro header .es { font-size: 17px; font-weight: 700; letter-spacing: .03em } .intro header .cf { font-size: 13px; opacity: .9; letter-spacing: .05em }
-.intro .slogan { margin: 20px 40px 0; font-size: 22px; font-weight: 700; color: #b4372b } .intro .about { margin: 8px 40px 0; color: #3b4844 }
-.intro h2, #pdfroot .intro h2 { margin: 20px 40px 8px; padding: 0 0 4px; border: 0; border-bottom: 2px solid #18a873; font-size: 19px; color: #0f7d55; text-align: left; font-family: inherit }
-.intro .isvs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 40px } .intro .isv { display: grid; gap: 3px; align-content: start; background: #f1f8f5; border-left: 4px solid #18a873; border-radius: 6px; padding: 10px 12px } .intro .isv b { font-size: 15.5px; color: #12342a } .intro .isv span { font-size: 13.5px; color: #44524e }
-.intro .iwhy { margin: 0 40px 0 60px; padding: 0 } .intro .iwhy li { margin: 3px 0 } .intro .iwhy li::marker { color: #b4372b }
-.intro .icon { margin: 20px 40px 0; padding: 12px 14px; background: #fff6e8; border-radius: 6px; font-size: 14.5px } .intro footer { margin: 14px 40px 0; color: #777; font-size: 12px; letter-spacing: .06em }
+.iphotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .iphoto { display: grid; gap: 4px; font-size: 13px } .iphoto img, .iphoto em { width: 100%; height: 86px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line) } .iphoto em { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; background: var(--sunken) }
+.intro { position: relative; background: #fff; color: #1c2623; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 14.5px; line-height: 1.45; padding: 0 0 26px; overflow: hidden }
+.intro .ihero { position: relative; height: 350px; background-color: #0f6e5a; background-size: cover; background-position: center; color: #fff; overflow: hidden }
+.intro .ihero .ish { position: absolute; inset: 0; background: linear-gradient(100deg, rgba(8, 60, 48, .92) 0%, rgba(12, 90, 70, .72) 45%, rgba(12, 90, 70, .05) 80%) } .intro .ihero.nop { background-image: linear-gradient(135deg, #0b5d4a 0%, #18a873 55%, #4fc3a1 100%) } .intro .ihero.nop .ish { background: radial-gradient(circle at 85% 30%, rgba(255,255,255,.18) 0 90px, transparent 91px), radial-gradient(circle at 70% 75%, rgba(255,255,255,.10) 0 140px, transparent 141px) }
+.intro .itop { position: absolute; left: 40px; right: 40px; top: 26px; display: flex; align-items: center; gap: 12px } .intro .itop img { width: 58px; height: 58px; background: #fff; border-radius: 50%; padding: 4px } .intro .itop b { font-size: 20px; letter-spacing: .2em; font-family: "Noto Serif SC", serif } .intro .itop small { display: block; font-size: 11.5px; letter-spacing: .08em; opacity: .9 }
+.intro .ittl { position: absolute; left: 40px; top: 132px; width: 470px } .intro .ittl .lab { display: inline-block; background: #b4372b; color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .12em; padding: 3px 10px; border-radius: 3px } .intro .ittl h1, #pdfroot .intro .ittl h1 { margin: 12px 0 10px; font-size: 36px; line-height: 1.15; color: #fff; font-weight: 800; font-family: inherit; text-align: left } .intro .ittl p { margin: 0; font-size: 16px; opacity: .95 }
+.intro .icurve { position: absolute; left: -10%; right: -10%; bottom: -40px; height: 90px; background: #fff; border-radius: 50%; border-top: 6px solid #f2b134 }
+.intro .ibody { display: grid; grid-template-columns: 372px 1fr; gap: 28px; padding: 14px 40px 0 } .intro h2, #pdfroot .intro h2 { margin: 0 0 10px; padding: 0; border: 0; font-size: 20px; color: #0f6e5a; text-align: left; font-family: inherit } .intro h2 small { display: block; font-size: 11px; letter-spacing: .14em; color: #b4372b; font-weight: 700 }
+.intro .isvs { display: grid; gap: 9px } .intro .isv { display: grid; grid-template-columns: 46px 1fr; gap: 10px; align-items: start } .intro .isv i { width: 46px; height: 46px; border-radius: 9px; color: #fff; font-style: normal; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; font-family: "Noto Serif SC", serif } .intro .isv b { display: block; font-size: 14.5px; color: #13322a } .intro .isv span { font-size: 12.5px; color: #4b5955; line-height: 1.4 }
+.intro .about { margin: 0 0 16px; color: #36433f } .intro .iwhy { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px } .intro .iwhy li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start } .intro .iwhy li i { width: 20px; height: 20px; border-radius: 50%; background: #18a873; color: #fff; font-style: normal; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 1px }
+.intro .iph2 { position: relative; height: 250px; margin: 24px 0 0; background-size: cover; background-position: center; overflow: hidden } .intro .iph2 .icurve { top: -40px; bottom: auto; border-top: 0; border-bottom: 6px solid #f2b134 }
+.intro .icon { display: flex; flex-wrap: wrap; gap: 6px 26px; margin: 22px 40px 0; padding: 14px 18px; background: #0f6e5a; color: #fff; border-radius: 8px; font-size: 14px } .intro .icon b { color: #ffd77a } .intro footer { margin: 12px 40px 0; color: #6b7774; font-size: 12px; letter-spacing: .04em; display: flex; gap: 4px 18px; flex-wrap: wrap }
 .flyer .contacts { margin-top: 12px; font-size: 15px } .flyer footer { margin-top: 14px; color: #777; font-family: Arial, sans-serif; font-size: 12px; letter-spacing: .08em }
 a.btn { text-decoration: none } .btn.wa { background: #25d366; border-color: #25d366; color: #fff } .btn.wa:disabled { opacity: .4 } .itemgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px } .itemcard { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: var(--surface) } .itemname { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer } .itemname small { display: block; color: var(--muted); font-size: 12px } .pill.late { background: #fbe3df; color: #b3261e; font-weight: 600 } tr.lnlate td { background: color-mix(in srgb, var(--danger, #c0392b) 8%, transparent) } table.gt td.wrap { white-space: normal; min-width: 160px } table.gt tr.gsub td { background: var(--sunken); font-weight: 600; font-size: 12.5px; color: var(--muted); padding: 4px 8px }
 .pngr { font-size: 12.5px }
@@ -2577,13 +2582,16 @@ function viewFlyer() {
     </div>
   </section>`;
 }
-Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容。": "Todos los textos de la presentación volverán al ejemplo.", "也发图片": "Enviar también imagen", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
+Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容，照片不变。": "Todos los textos de la presentación volverán al ejemplo; las fotos se quedan.", "也发图片": "Enviar también imagen", "封面照片": "Foto de portada", "下面的照片": "Foto inferior", "还没有照片": "Sin foto", "换一张": "Cambiar", "上传照片": "Subir foto", "去掉": "Quitar", "横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。": "Mejor fotos horizontales: clases, profesores con estudiantes, actividades. Sin foto, la portada queda en verde.", "封面小标签": "Etiqueta de portada", "副标题": "Subtítulo", "简介的标题": "Título de la presentación", "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明": "Un carácter chino y un espacio al inicio es el ícono (p. ej. «考 »); antes de los dos puntos, el nombre; después, la descripción", "照片已上传": "Foto subida", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
 /* ---------- 学校介绍：学校有哪些课和服务，和开课信息一样可以改文字、下载 PDF 或做成图片发 WhatsApp ---------- */
 const INTRO_DEF = {
+  label: "PRESENTACIÓN",
   slogan: "Aprende chino en Quito o desde tu casa",
+  sub: "Clases presenciales y virtuales para adultos y niños",
+  aboutTitle: "Sobre nosotros",
   about: "Somos una escuela de idioma y cultura china en Quito. Ofrecemos clases presenciales y virtuales para adultos y niños, desde el nivel inicial hasta la preparación de los exámenes oficiales HSK y HSKK.",
   svcTitle: "Nuestros servicios",
-  services: "Chino para adultos: cursos por niveles, presenciales y virtuales, de 48 horas por nivel.\nChino para niños: clases por edades con juegos, canciones y caracteres.\nChino de herencia: para niños de familias chinas que quieren hablar, leer y escribir mejor.\nExamen HSK y HSKK: preparación y examen oficial presencial.\nPreparación CSCA: chino y materias para estudiar en universidades de China.\nChino en colegios: programas de chino para colegios aliados.\nExamen de nivel: te ubicamos en el curso que te corresponde.",
+  services: "成 Chino para adultos: cursos por niveles, presenciales y virtuales, de 48 horas por nivel.\n童 Chino para niños: clases por edades con juegos, canciones y caracteres.\n华 Chino de herencia: para niños de familias chinas que quieren hablar, leer y escribir mejor.\n考 Examen HSK y HSKK: preparación y examen oficial presencial.\n留 Preparación CSCA: chino y materias para estudiar en universidades de China.\n校 Chino en colegios: programas de chino para colegios aliados.\n测 Examen de nivel: te ubicamos en el curso que te corresponde.",
   whyTitle: "¿Por qué Siyuan?",
   why: "Clases presenciales en Quito y virtuales en vivo por Zoom\nGrupos por niveles para adultos y niños\nPreparación para HSK, HSKK y estudios en China\nLibros de texto y ejercicios originales",
   contacts: FLY_DEF.contacts,
@@ -2591,17 +2599,30 @@ const INTRO_DEF = {
 };
 const introDoc = () => S.flyer.find(x => x.id === "intro") || {};
 const intro = () => ({ ...INTRO_DEF, ...introDoc() });
-function introHtml() {
-  const f = intro(), logo = $(".brand .seal")?.src || "";
-  const svc = flyLines(f.services).map(x => { const i = x.indexOf(":"), t = i > 0 && i < 50 ? x.slice(0, i) : "", d = cap(t ? x.slice(i + 1).trim() : x); return `<div class="pb isv">${t ? `<b>${esc(t)}</b>` : ""}${d ? `<span>${esc(d)}</span>` : ""}</div>`; }).join("");
+const ICOL = ["#18a873", "#f39c32", "#e0503e", "#2f8fd8", "#8a5cd1", "#14a3a3", "#c9a227"];
+// pics: photo id → address to draw it from (a data: address when exporting, so the picture can be read back)
+function introHtml(pics = {}) {
+  const f = intro(), logo = $(".brand .seal")?.src || "", src = id => id ? pics[id] || blobUrl(id) : "";
+  // "考 Examen HSK: ..." → icon 考, name, text; without a leading character the icon is the number
+  const svc = flyLines(f.services).map((x, n) => {
+    const m = x.match(/^(\S)\s+(.*)$/u), ic = m && /\p{Script=Han}/u.test(m[1]) ? m[1] : String(n + 1), y = m && ic === m[1] ? m[2] : x;
+    const i = y.indexOf(":"), t = i > 0 && i < 50 ? y.slice(0, i) : "", d = cap(t ? y.slice(i + 1).trim() : y);
+    return `<div class="pb isv"><i style="background:${ICOL[n % ICOL.length]}">${esc(ic)}</i><div>${t ? `<b>${esc(t)}</b>` : ""}${d ? `<span>${esc(d)}</span>` : ""}</div></div>`;
+  }).join("");
+  const p1 = src(f.photo1), p2 = src(f.photo2);
   return `<div class="intro">
-    <header class="pb">${logo ? `<img src="${logo}" alt="">` : ""}<div><b>思源中国语学校</b><span class="es">Siyuan Academia de Lengua China</span><span class="cf">孔子课堂 · Escuela Confucio · Quito</span></div></header>
-    ${f.slogan ? `<p class="pb slogan">${esc(f.slogan)}</p>` : ""}
-    ${f.about ? `<p class="pb about">${esc(f.about)}</p>` : ""}
-    ${svc ? `<h2 class="pb">${esc(f.svcTitle)}</h2><div class="isvs">${svc}</div>` : ""}
-    ${flyLines(f.why).length ? `<h2 class="pb">${esc(f.whyTitle)}</h2><ul class="iwhy">${flyLines(f.why).map(x => `<li class="pb">${flyBold(x)}</li>`).join("")}</ul>` : ""}
+    <div class="pb ihero${p1 ? "" : " nop"}"${p1 ? ` style="background-image:url('${p1}')"` : ""}><div class="ish"></div>
+      <div class="itop">${logo ? `<img src="${logo}" alt="">` : ""}<div><b>思源中国语学校</b><small>SIYUAN ACADEMIA DE LENGUA CHINA · 孔子课堂</small></div></div>
+      <div class="ittl">${f.label ? `<span class="lab">${esc(f.label)}</span>` : ""}${f.slogan ? `<h1>${esc(f.slogan)}</h1>` : ""}${f.sub ? `<p>${esc(f.sub)}</p>` : ""}</div>
+      <div class="icurve"></div></div>
+    <div class="ibody">
+      <div>${svc ? `<h2 class="pb"><small>SERVICIOS · 业务</small>${esc(f.svcTitle)}</h2><div class="isvs">${svc}</div>` : ""}</div>
+      <div>${f.about ? `<h2 class="pb"><small>SIYUAN · 关于我们</small>${esc(f.aboutTitle)}</h2><p class="pb about">${esc(f.about)}</p>` : ""}
+        ${flyLines(f.why).length ? `<h2 class="pb"><small>VENTAJAS · 优势</small>${esc(f.whyTitle)}</h2><ul class="iwhy">${flyLines(f.why).map(x => `<li class="pb"><i>✓</i><span>${flyBold(x)}</span></li>`).join("")}</ul>` : ""}</div>
+    </div>
+    ${p2 ? `<div class="pb iph2" style="background-image:url('${p2}')"><div class="icurve"></div></div>` : ""}
     ${flyLines(f.contacts).length ? `<div class="pb icon">${flyLines(f.contacts).map(x => `<div>${flyBold(x)}</div>`).join("")}</div>` : ""}
-    ${flyLines(f.footer).length ? `<footer class="pb">${flyLines(f.footer).map(esc).join("<br>")}</footer>` : ""}
+    ${flyLines(f.footer).length ? `<footer class="pb">${flyLines(f.footer).map(x => `<span>${esc(x)}</span>`).join("")}</footer>` : ""}
   </div>`;
 }
 function viewIntro() {
@@ -2613,10 +2634,15 @@ function viewIntro() {
     <div class="flywrap">
       <div class="flyedit">
         <p class="muted" style="margin:0;font-size:12.5px">${L("下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。")}</p>
+        <div class="iphotos">${[["photo1", "封面照片"], ["photo2", "下面的照片"]].map(([k, l]) => `<div class="iphoto"><span>${L(l)}</span>${f[k] ? `<img src="${blobUrl(f[k])}" alt="">` : `<em>${L("还没有照片")}</em>`}<div class="row" style="gap:4px"><label class="btn small">${L(f[k] ? "换一张" : "上传照片")}<input type="file" accept="image/*" data-iphoto="${k}" hidden></label>${f[k] ? `<button type="button" class="btn small" data-iphotodel="${k}">${L("去掉")}</button>` : ""}</div></div>`).join("")}</div>
+        <small class="muted" style="margin-top:-4px">${L("横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。")}</small>
+        ${inp("label", "封面小标签")}
         ${inp("slogan", "一句话介绍")}
+        ${inp("sub", "副标题")}
+        ${inp("aboutTitle", "简介的标题")}
         ${ta("about", "学校简介", 4)}
         ${inp("svcTitle", "业务的标题")}
-        ${ta("services", "业务（一行一项）", 8, "冒号前面是名称，后面是说明")}
+        ${ta("services", "业务（一行一项）", 8, "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明")}
         ${inp("whyTitle", "优势的标题")}
         ${ta("why", "我们的优势（一行一条）", 4)}
         ${ta("contacts", "联系人", 2)}
@@ -2633,7 +2659,7 @@ async function introSave(patch) {
 }
 // the two kinds of material share one page: a switch at the top, then PDF, picture, copy (computer) or share (phone)
 const promoK = () => S.flyK === "intro" ? "intro" : "course";
-const promoHtml = (k = promoK()) => k === "intro" ? introHtml() : flyerHtml();
+const promoHtml = (k = promoK(), pics) => k === "intro" ? introHtml(pics) : flyerHtml();
 const promoFile = (ext, k = promoK()) => `${k === "intro" ? "Siyuan_Presentacion" : "Cursos_Siyuan"}_${today()}.${ext}`;
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !!navigator.share;
 function promoBar(hint) {
@@ -2646,8 +2672,9 @@ function promoBar(hint) {
 // draws the chosen material off screen at A4 width, hands it to fn, then clears it
 async function promoDraw(fn, k = promoK()) {
   await loadPdfKit();
-  const root = $("#pdfroot"), W = 794;
-  root.style.width = W + "px"; root.innerHTML = promoHtml(k);
+  const root = $("#pdfroot"), W = 794, pics = {};
+  if (k === "intro") for (const id of [intro().photo1, intro().photo2].filter(Boolean)) { try { pics[id] = await imgData(id); } catch { } }
+  root.style.width = W + "px"; root.innerHTML = promoHtml(k, pics);
   try {
     await Promise.all([...root.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
     try { await document.fonts.ready; } catch { }
@@ -2700,6 +2727,12 @@ document.addEventListener("change", e => {
   if (el.id === "lf") { S.lf = el.value; render(); }
   if (el.matches?.("[data-flypick]")) { const p = new Set(flyPicked().map(k => k.id)); el.checked ? p.add(el.dataset.flypick) : p.delete(el.dataset.flypick); flySave({ picks: [...p] }); }
   if (el.matches?.("[data-flyhsk]")) flySave({ hskOn: el.checked });
+  if (el.matches?.("[data-iphoto]") && el.files?.[0]) {
+    const k = el.dataset.iphoto, f = el.files[0]; el.value = "";
+    if (!S.assets) return toast(L("当前账号无法上传图片（需要编辑权限）"));
+    toast(L("正在上传…"));
+    compressImage(f, { max: 1800, q: 0.85 }).then(b => S.assets.upload(b, { type: "image/jpeg" })).then(r => introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
+  }
 });
 async function flyPdf(btn) {
   if (!S.downloads) return toast(L("这个环境不支持下载文件"));
@@ -6674,10 +6707,11 @@ document.addEventListener("click", e => {
   const te = t.closest("[data-tch]"); if (te) { teacherForm(S.teachers.find(x => x.id === te.dataset.tch)); return; }
   if (t.closest("[data-me]")) { S.openId = null; myAccount(); return; }
   const ac = t.closest("[data-acct]"); if (ac) { if (isOwner()) accountForm(S.accounts.find(x => x.id === ac.dataset.acct)); return; }
+  const ipd = t.closest("[data-iphotodel]"); if (ipd) { introSave({ [ipd.dataset.iphotodel]: "" }); return; }
   const fk = t.closest("[data-flyk]"); if (fk) { S.flyK = fk.dataset.flyk; render(); return; }
   const kv = t.closest("[data-kview]"); if (kv) { S.kView = kv.dataset.kview; render(); return; }
   if (t.closest("[data-kautocode]")) { t.closest("[data-kautocode]").disabled = true; kAutoCode().then(n => toast(L("已给 {0} 个班编好班号", n))).catch(err => toast(L("保存失败：{0}", err?.message || err?.code || err))); return; }
-  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容。"), () => introSave({ ...INTRO_DEF })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
+  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容，照片不变。"), () => introSave({ ...INTRO_DEF, photo1: intro().photo1 || "", photo2: intro().photo2 || "" })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".cls[data-cls], .cls[data-att], .rcard, .tcard")) e.target.click(); });
 document.addEventListener("input", e => {
