@@ -431,6 +431,20 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .quote .qprice { display: flex; align-items: flex-start; gap: 2px } .quote .qprice b { font-size: 50px; line-height: 1; font-weight: 800 } .quote .qprice sup { font-size: 19px; font-weight: 700; margin-top: 5px; line-height: 1 } .quote .qprice small { align-self: flex-end; font-size: 16px; margin: 0 0 5px 6px; opacity: .9 } .quote .qprice .q0 { opacity: .55; font-size: 40px }
 .quote .qextra { font-size: 13.5px; margin-top: 3px; opacity: .95 } .quote .qincl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px } .quote .qincl span { font-size: 12px; background: #fff; border-radius: 12px; padding: 3px 10px; color: #33413c; border: 1px solid rgba(0,0,0,.08) }
 .quote .qfoot { background: #0f6e5a; color: #fff; padding: 12px 34px; font-size: 13px; display: grid; align-content: center; gap: 2px } .quote .qfoot b { color: #ffd77a } .quote .qaddr { font-size: 11.5px; opacity: .85; margin-top: 2px }
+.poster { position: relative; width: 720px; height: 1280px; overflow: hidden; background: #f5c518; color: #111; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif }
+.poster .pmain { position: absolute; left: 0; right: 0; top: 0; height: 860px; background-size: cover; background-position: 70% 20% } .poster .pmain.nop { background-image: linear-gradient(160deg, #e9edf0, #c9d1d6) }
+.poster .plogo { position: absolute; left: 24px; top: 22px; display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,.92); border-radius: 30px; padding: 5px 14px 5px 5px; font-size: 11px; line-height: 1.3; color: #333 } .poster .plogo img { width: 38px; height: 38px } .poster .plogo b { color: #0f6e5a; font-family: "Noto Serif SC", serif; letter-spacing: .08em }
+.poster .pcirc { position: absolute; width: 250px; height: 250px } .poster .c1 { left: -30px; top: 170px } .poster .c2 { left: 70px; top: 450px }
+.poster .pring { position: absolute; inset: -12px; border-radius: 50%; border: 14px solid #f5c518; box-shadow: 8px 8px 0 #111 } .poster .pph { position: absolute; inset: 0; border-radius: 50%; background-size: cover; background-position: center; background-color: #ddd } .poster .pph.nop { background-image: linear-gradient(160deg, #eef0f2, #cdd3d8) }
+.poster .pbadge { position: absolute; right: -50px; top: -40px; width: 116px; height: 116px; border-radius: 50%; background: #f5c518; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 19px; font-weight: 900; line-height: 1.2 }
+.poster .pwave { position: absolute; left: -25%; width: 150%; top: 750px; height: 700px; border-radius: 50%; background: #f5c518 }
+.poster .pbody { position: absolute; left: 0; right: 0; top: 815px; bottom: 0; padding: 0 40px 28px; display: flex; flex-direction: column }
+.poster .pttl { display: flex; align-items: flex-end; gap: 16px } .poster .pttl b { font-size: 98px; line-height: .95; font-weight: 900; letter-spacing: -.02em } .poster .pttl span { font-size: 28px; font-weight: 900; margin-bottom: 12px }
+.poster .psub { font-size: 29px; font-weight: 900; letter-spacing: .01em; margin-top: 6px }
+.poster .prows { display: grid; gap: 6px; margin-top: 14px } .poster .prow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: #111; color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 15px; font-weight: 700 } .poster .prow i { font-style: normal; background: #f5c518; color: #111; border-radius: 6px; padding: 2px 8px; font-size: 12.5px; font-weight: 900 } .poster .prow em { font-style: normal; margin-left: auto; color: #f5c518 }
+.poster .pbot { display: flex; align-items: flex-end; gap: 20px; margin-top: auto } .poster .pleft { flex: 1; min-width: 0 }
+.poster .pprice { display: flex; align-items: flex-start } .poster .pprice b { font-size: 54px; line-height: 1; font-weight: 900 } .poster .pprice sup { font-size: 22px; font-weight: 900; margin-top: 6px; line-height: 1 } .poster .pprice small { align-self: flex-end; font-size: 18px; font-weight: 700; margin: 0 0 6px 6px } .poster .pextra { font-size: 15px; font-weight: 700; margin-top: 2px }
+.poster .pcon { margin-top: 8px; font-size: 13.5px; font-weight: 700; line-height: 1.45 } .poster .pqr { display: grid; justify-items: center; gap: 6px } .poster .pqr img { width: 116px; height: 116px; border-radius: 8px } .poster .pqr span { background: #111; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 900 }
 .qedit { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line) }
 .iphotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .iphoto { display: grid; gap: 4px; font-size: 13px } .iphoto img, .iphoto em { width: 100%; height: 86px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line) } .iphoto em { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; background: var(--sunken) }
 .intro { position: relative; background: #fff; color: #1c2623; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 14.5px; line-height: 1.45; padding: 0 0 26px; overflow: hidden }
@@ -1379,7 +1393,7 @@ function render() {
   vaultSync(); payGate();
   renderChrome();
   // typing in the flyer editor: redraw only its preview, so the text box keeps focus
-  const fp = $(".flyprev"); if (S.tab === "flyer" && fp && document.activeElement?.matches("[data-fly],[data-flyline],[data-intro],[data-quote]")) { fp.innerHTML = promoHtml(); return; }
+  const fp = $(".flyprev"); if (S.tab === "flyer" && fp && document.activeElement?.matches("[data-fly],[data-flyline],[data-intro],[data-quote],[data-poster]")) { fp.innerHTML = promoHtml(); return; }
   const m = $("#main"), view = m.dataset.view; m.dataset.view = "";
   if (!S.db) { m.innerHTML = S.booted ? `<div class="banner">${L("没有连接到数据库。请在 claude.ai 登录后打开这个页面。")}</div>` : `<div class="empty">${L("正在连接数据……")}</div>`; if (S.booted) splashReady(); return; }
   if (!S.ready.a) { m.innerHTML = `<div class="empty">${L("正在加载数据……")}</div>`; return; }
@@ -2577,6 +2591,7 @@ function flyerHtml() {
 function viewFlyer() {
   if (S.flyK === "intro") return viewIntro();
   if (S.flyK === "quote") return viewQuote();
+  if (S.flyK === "poster") return viewPoster();
   const f = fly(), picked = new Set(flyPicked().map(k => k.id)), own = flyDoc().lines || {};
   const ta = (k, lab, rows, hint) => `<label class="f">${L(lab)}<textarea data-fly="${k}" rows="${rows}">${esc(f[k] || "")}</textarea>${hint ? `<small class="muted">${L(hint)}</small>` : ""}</label>`;
   return `<section class="panel">
@@ -2602,7 +2617,7 @@ function viewFlyer() {
     </div>
   </section>`;
 }
-Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容，照片不变。": "Todos los textos de la presentación volverán al ejemplo; las fotos se quedan.", "也发图片": "Enviar también imagen", "封面照片": "Foto de portada", "下面的照片": "Foto inferior", "还没有照片": "Sin foto", "换一张": "Cambiar", "上传照片": "Subir foto", "去掉": "Quitar", "横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。": "Mejor fotos horizontales: clases, profesores con estudiantes, actividades. Sin foto, la portada queda en verde.", "封面小标签": "Etiqueta de portada", "一页 A4：上半是成人 Nivel 1，下半是儿童班，各放一张照片": "Una hoja A4: arriba Nivel 1 de adultos, abajo los cursos de niños, cada mitad con su foto", "上半：成人 Nivel 1": "Arriba: adultos, Nivel 1", "下半：儿童班": "Abajo: niños", "这一半的照片": "Foto de esta mitad", "小标签": "Etiqueta", "标题": "Título", "上课时间和开课日期自动取“开课信息”里勾上的{0}（现在 {1} 个班）。想自己写就填下面的框。": "Horarios y fecha de inicio se toman de los cursos marcados en «Oferta de cursos» ({0}, ahora {1}). Para escribirlos a mano, usa el campo de abajo.", "儿童班": "niños", "成人 Nivel 1": "adultos Nivel 1", "自己写上课时间（一行一条，留空就自动）": "Horarios a mano (uno por línea; vacío = automático)", "价格下面的一句话": "Frase bajo el precio", "最下面": "Pie de página", "开课信息里还没有勾这样的班": "No hay cursos así marcados en Oferta de cursos", "报价的文字和价格会换回模板，照片不变。": "Textos y precios vuelven al modelo; las fotos se quedan.", "报价": "Precios", "一张价格海报：上面标题，中间照片，下面几栏价格": "Afiche de precios: título arriba, foto al centro y columnas de precios abajo", "价格先用了系统里已有的：成人班费用来自“开课信息”，华裔学费来自“华裔学费设置”。没设置的价格是空的，请填上。": "Los precios vienen del sistema: adultos desde «Oferta de cursos» y herencia china desde sus pensiones. Los que no están configurados quedan vacíos; complétalos.", "中间的照片": "Foto central", "大标题": "Título grande", "大标题下面的西语": "Texto en español bajo el título", "照片上的一句话": "Frase sobre la foto", "价格": "Precios", "第 {0} 栏": "Columna {0}", "名称": "Nombre", "价格 (USD)": "Precio (USD)", "每": "Por", "包含（一行一条）": "Incluye (una línea cada uno)", "＋ 加一栏": "＋ Añadir columna", "最多四栏": "Hasta cuatro", "价格下面的说明": "Nota bajo los precios", "最上面的一行": "Línea superior", "报价的文字和价格会换回模板（价格重新从系统里取），照片不变。": "Los textos y precios vuelven al modelo (los precios se toman de nuevo del sistema); la foto se queda.", "亮点（一行一条，最多三四条）": "Destacados (uno por línea, tres o cuatro)", "竖线前面是大字，后面是小字，比如“HSK · HSKK | 考试和备考”": "Antes de la barra, el texto grande; después, el pequeño. P. ej. «HSK · HSKK | preparación y examen»", "副标题": "Subtítulo", "简介的标题": "Título de la presentación", "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明": "Un carácter chino y un espacio al inicio es el ícono (p. ej. «考 »); antes de los dos puntos, el nombre; después, la descripción", "照片已上传": "Foto subida", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
+Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容，照片不变。": "Todos los textos de la presentación volverán al ejemplo; las fotos se quedan.", "也发图片": "Enviar también imagen", "封面照片": "Foto de portada", "下面的照片": "Foto inferior", "还没有照片": "Sin foto", "换一张": "Cambiar", "上传照片": "Subir foto", "去掉": "Quitar", "横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。": "Mejor fotos horizontales: clases, profesores con estudiantes, actividades. Sin foto, la portada queda en verde.", "封面小标签": "Etiqueta de portada", "竖版海报": "Afiche vertical", "手机屏大小的竖版海报，适合发 WhatsApp 状态和群：老师照片、Nivel 1 的时间和价格、扫码登记": "Afiche del tamaño de un celular, para estados y grupos de WhatsApp: foto del profesor, horarios y precio de Nivel 1 y código QR de inscripción", "老师大照片": "Foto grande del profesor", "圆形照片 1": "Foto redonda 1", "圆形照片 2": "Foto redonda 2", "大照片放老师上半身，人在右边最好；圆形照片放上课或老师的全身照。": "Foto grande: el profesor de medio cuerpo, mejor a la derecha. Redondas: clases o el profesor de cuerpo entero.", "黄色圆圈 1": "Círculo amarillo 1", "黄色圆圈 2": "Círculo amarillo 2", "大标题旁边的字": "Texto junto al título", "上课时间自动取“开课信息”里勾上的 Nivel 1 班（现在 {0} 个，最多放 3 个）。想自己写就填下面的框。": "Los horarios vienen de los cursos de Nivel 1 marcados en «Oferta de cursos» (ahora {0}, hasta 3). Para escribirlos a mano, usa el campo de abajo.", "二维码下面的字": "Texto bajo el QR", "二维码是网上登记的链接，别人扫了直接填登记表，会进“意向登记”。": "El QR abre el formulario de inscripción en línea; quien lo llena aparece en «Interesados».", "电话": "Teléfonos", "地址": "Dirección", "开课信息里还没有勾 Nivel 1 的班": "No hay cursos de Nivel 1 marcados en Oferta de cursos", "海报的文字会换回模板，照片不变。": "Los textos del afiche vuelven al modelo; las fotos se quedan.", "一页 A4：上半是成人 Nivel 1，下半是儿童班，各放一张照片": "Una hoja A4: arriba Nivel 1 de adultos, abajo los cursos de niños, cada mitad con su foto", "上半：成人 Nivel 1": "Arriba: adultos, Nivel 1", "下半：儿童班": "Abajo: niños", "这一半的照片": "Foto de esta mitad", "小标签": "Etiqueta", "标题": "Título", "上课时间和开课日期自动取“开课信息”里勾上的{0}（现在 {1} 个班）。想自己写就填下面的框。": "Horarios y fecha de inicio se toman de los cursos marcados en «Oferta de cursos» ({0}, ahora {1}). Para escribirlos a mano, usa el campo de abajo.", "儿童班": "niños", "成人 Nivel 1": "adultos Nivel 1", "自己写上课时间（一行一条，留空就自动）": "Horarios a mano (uno por línea; vacío = automático)", "价格下面的一句话": "Frase bajo el precio", "最下面": "Pie de página", "开课信息里还没有勾这样的班": "No hay cursos así marcados en Oferta de cursos", "报价的文字和价格会换回模板，照片不变。": "Textos y precios vuelven al modelo; las fotos se quedan.", "报价": "Precios", "一张价格海报：上面标题，中间照片，下面几栏价格": "Afiche de precios: título arriba, foto al centro y columnas de precios abajo", "价格先用了系统里已有的：成人班费用来自“开课信息”，华裔学费来自“华裔学费设置”。没设置的价格是空的，请填上。": "Los precios vienen del sistema: adultos desde «Oferta de cursos» y herencia china desde sus pensiones. Los que no están configurados quedan vacíos; complétalos.", "中间的照片": "Foto central", "大标题": "Título grande", "大标题下面的西语": "Texto en español bajo el título", "照片上的一句话": "Frase sobre la foto", "价格": "Precios", "第 {0} 栏": "Columna {0}", "名称": "Nombre", "价格 (USD)": "Precio (USD)", "每": "Por", "包含（一行一条）": "Incluye (una línea cada uno)", "＋ 加一栏": "＋ Añadir columna", "最多四栏": "Hasta cuatro", "价格下面的说明": "Nota bajo los precios", "最上面的一行": "Línea superior", "报价的文字和价格会换回模板（价格重新从系统里取），照片不变。": "Los textos y precios vuelven al modelo (los precios se toman de nuevo del sistema); la foto se queda.", "亮点（一行一条，最多三四条）": "Destacados (uno por línea, tres o cuatro)", "竖线前面是大字，后面是小字，比如“HSK · HSKK | 考试和备考”": "Antes de la barra, el texto grande; después, el pequeño. P. ej. «HSK · HSKK | preparación y examen»", "副标题": "Subtítulo", "简介的标题": "Título de la presentación", "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明": "Un carácter chino y un espacio al inicio es el ícono (p. ej. «考 »); antes de los dos puntos, el nombre; después, la descripción", "照片已上传": "Foto subida", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
 /* ---------- 学校介绍：学校有哪些课和服务，和开课信息一样可以改文字、下载 PDF 或做成图片发 WhatsApp ---------- */
 const INTRO_DEF = {
   label: "PRESENTACIÓN",
@@ -2765,13 +2780,98 @@ function viewQuote() {
     </div>
   </section>`;
 }
+/* ---------- 竖版海报：一张手机屏大小的 Nivel 1 海报（老师大照片、两张圆形小照片、黄色底的大标题、上课时间、价格和登记二维码） ---------- */
+const POSTER_DEF = {
+  badge1: "Desde\ncero", badge2: "Presencial\ny virtual",
+  title: "Nivel 1", side: "Chino mandarín", sub: "CURSO DE CHINO PARA ADULTOS",
+  price: "432.70", unit: "nivel", extra: "o 3 cuotas de $144.23",
+  qrText: "Escanea y regístrate",
+  contacts: "Información: 0992879517 · 0990037838",
+  addr: "Hernando Sarmiento N39-30 y Portete, Quito",
+};
+const posterDoc = () => S.flyer.find(x => x.id === "poster") || {};
+const poster = () => ({ ...POSTER_DEF, ...posterDoc() });
+async function posterSave(patch) {
+  const { id, ...cur } = posterDoc();
+  try { await save("flyer", "poster", { ...cur, ...patch, updatedAt: new Date().toISOString(), updatedBy: S.acct?.id || "" }); } catch { }
+}
+// the 网上登记 link as a QR picture; empty until the QR library has loaded
+function posterQr() {
+  if (!window.qrcode) { qrLoad().then(ok => ok && S.tab === "flyer" && promoK() === "poster" && render()); return ""; }
+  const q = qrcode(0, "M"); q.addData(regUrl()); q.make();
+  const n = q.getModuleCount(), cell = 8, c = document.createElement("canvas"); c.width = c.height = (n + 4) * cell; const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#111";
+  for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + 2) * cell, (r + 2) * cell, cell, cell);
+  return c.toDataURL("image/png");
+}
+// "Presencial · Martes, miércoles y jueves · 16:00–18:00 · Inicia el 11 de enero"
+function posterRow(k) {
+  const g = new Map();
+  for (const x of (k.slots || []).slice().sort((a, b) => ((+a.d + 6) % 7) - ((+b.d + 6) % 7))) { const t = `${x.start}–${x.end}`; if (!g.has(t)) g.set(t, []); g.get(t).push(ES_DAY[+x.d]); }
+  const d = parseD(k.start), st = k.start ? `${kStat(k) === "未开始" ? "Inicia" : "Inició"} el ${d.getDate()} de ${ES_MON[d.getMonth()]}` : kWait(k) ? `Inicia en ${ES_MON[+k.month.slice(5, 7) - 1]}` : "";
+  return { mode: locOf(k.locationId)?.type === "线上" ? "Virtual" : "Presencial", when: [...g].map(([t, ds]) => `${cap(esJoin(ds))} ${t}`).join(" · "), st };
+}
+function posterHtml(pics = {}) {
+  const f = poster(), logo = $(".brand .seal")?.src || "", src = id => id ? pics[id] || blobUrl(id) : "", qr = posterQr();
+  const own = flyLines(f.lines), rows = own.length ? own.map(x => ({ when: x })) : quoteKs("a").slice(0, 3).map(posterRow);
+  const pr = String(f.price || "").trim().replace(/^\$/, ""), [pa, pb] = pr.split(".");
+  const circ = (id, badge, cls) => `<div class="pcirc ${cls}"><div class="pring"></div><div class="pph${id ? "" : " nop"}"${id ? ` style="background-image:url('${src(id)}')"` : ""}></div>${badge ? `<div class="pbadge">${flyLines(badge).map(esc).join("<br>")}</div>` : ""}</div>`;
+  return `<div class="poster">
+    <div class="pmain${f.photo ? "" : " nop"}"${f.photo ? ` style="background-image:url('${src(f.photo)}')"` : ""}></div>
+    <div class="plogo">${logo ? `<img src="${logo}" alt="">` : ""}<span>Siyuan Academia de Lengua China<br><b>思源中国语学校 · 孔子课堂</b></span></div>
+    ${circ(f.photo2, f.badge1, "c1")}${circ(f.photo3, f.badge2, "c2")}
+    <div class="pwave"></div>
+    <div class="pbody">
+      <div class="pttl"><b>${esc(f.title)}</b>${f.side ? `<span>${esc(f.side)}</span>` : ""}</div>
+      ${f.sub ? `<div class="psub">${esc(f.sub)}</div>` : ""}
+      <div class="prows">${rows.map(r => `<div class="prow">${r.mode ? `<i>${esc(r.mode)}</i>` : ""}<span>${esc(r.when)}</span>${r.st ? `<em>${esc(r.st)}</em>` : ""}</div>`).join("") || `<div class="prow"><span>${esc(L("开课信息里还没有勾 Nivel 1 的班"))}</span></div>`}</div>
+      <div class="pbot">
+        <div class="pleft">
+          ${pr ? `<div class="pprice"><sup>$</sup><b>${esc(pa)}</b>${pb ? `<sup>.${esc(pb)}</sup>` : ""}${f.unit ? `<small>/ ${esc(f.unit)}</small>` : ""}</div>` : ""}
+          ${f.extra ? `<div class="pextra">${esc(f.extra)}</div>` : ""}
+          <div class="pcon">${[f.contacts, f.addr].filter(Boolean).map(x => `<div>${flyBold(x)}</div>`).join("")}</div>
+        </div>
+        ${qr ? `<div class="pqr"><img src="${qr}" alt=""><span>${esc(f.qrText)}</span></div>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+function viewPoster() {
+  const f = poster();
+  const ta = (k, lab, rows, hint) => `<label class="f">${L(lab)}<textarea data-poster="${k}" rows="${rows}">${esc(f[k] || "")}</textarea>${hint ? `<small class="muted">${L(hint)}</small>` : ""}</label>`;
+  const inp = (k, lab, ph) => `<label class="f">${L(lab)}<input data-poster="${k}" value="${esc(f[k] || "")}"${ph ? ` placeholder="${esc(ph)}"` : ""}></label>`;
+  const photo = (k, lab) => `<div class="iphoto"><span>${L(lab)}</span>${f[k] ? `<img src="${blobUrl(f[k])}" alt="">` : `<em>${L("还没有照片")}</em>`}<div class="row" style="gap:4px"><label class="btn small">${L(f[k] ? "换一张" : "上传照片")}<input type="file" accept="image/*" data-iphoto="p:${k}" hidden></label>${f[k] ? `<button type="button" class="btn small" data-iphotodel="p:${k}">${L("去掉")}</button>` : ""}</div></div>`;
+  return `<section class="panel">
+    ${promoBar("手机屏大小的竖版海报，适合发 WhatsApp 状态和群：老师照片、Nivel 1 的时间和价格、扫码登记")}
+    <div class="flywrap">
+      <div class="flyedit">
+        <div class="iphotos" style="grid-template-columns:1fr 1fr 1fr">${photo("photo", "老师大照片")}${photo("photo2", "圆形照片 1")}${photo("photo3", "圆形照片 2")}</div>
+        <small class="muted" style="margin-top:-4px">${L("大照片放老师上半身，人在右边最好；圆形照片放上课或老师的全身照。")}</small>
+        <div class="grid2">${ta("badge1", "黄色圆圈 1", 2)}${ta("badge2", "黄色圆圈 2", 2)}</div>
+        <div class="grid2">${inp("title", "大标题")}${inp("side", "大标题旁边的字")}</div>
+        ${inp("sub", "副标题")}
+        <p class="muted" style="margin:0;font-size:12.5px">${esc(L("上课时间自动取“开课信息”里勾上的 Nivel 1 班（现在 {0} 个，最多放 3 个）。想自己写就填下面的框。", quoteKs("a").length))}</p>
+        ${ta("lines", "自己写上课时间（一行一条，留空就自动）", 2)}
+        <div class="grid2">${inp("price", "价格 (USD)", "0.00")}${inp("unit", "每", "nivel")}</div>
+        ${inp("extra", "价格下面的一句话")}
+        ${inp("qrText", "二维码下面的字")}
+        <small class="muted" style="margin-top:-4px">${L("二维码是网上登记的链接，别人扫了直接填登记表，会进“意向登记”。")}</small>
+        ${inp("contacts", "电话")}${inp("addr", "地址")}
+        <div class="row"><span class="muted" style="font-size:12.5px">${L("改完会自动保存。")}</span><span class="spacer"></span><button class="btn small" data-act="flyreset">${L("文字恢复成模板")}</button></div>
+      </div>
+      <div class="flyprev" style="max-width:720px">${posterHtml()}</div>
+    </div>
+  </section>`;
+}
 // the two kinds of material share one page: a switch at the top, then PDF, picture, copy (computer) or share (phone)
-const promoK = () => ["intro", "quote"].includes(S.flyK) ? S.flyK : "course";
-const promoHtml = (k = promoK(), pics) => k === "intro" ? introHtml(pics) : k === "quote" ? quoteHtml(pics) : flyerHtml();
-const promoFile = (ext, k = promoK()) => `${({ intro: "Siyuan_Presentacion", quote: "Siyuan_Precios" })[k] || "Cursos_Siyuan"}_${today()}.${ext}`;
+const promoK = () => ["intro", "quote", "poster"].includes(S.flyK) ? S.flyK : "course";
+const promoHtml = (k = promoK(), pics) => k === "intro" ? introHtml(pics) : k === "quote" ? quoteHtml(pics) : k === "poster" ? posterHtml(pics) : flyerHtml();
+const promoFile = (ext, k = promoK()) => `${({ intro: "Siyuan_Presentacion", quote: "Siyuan_Precios", poster: "Siyuan_Nivel1" })[k] || "Cursos_Siyuan"}_${today()}.${ext}`;
+// the poster is a phone screen (9:16); everything else is A4 wide
+const promoW = k => k === "poster" ? 720 : 794;
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !!navigator.share;
 function promoBar(hint) {
-  const seg = [["course", "开课信息"], ["intro", "学校介绍"], ["quote", "报价"]].map(([k, l]) => `<button class="btn small${promoK() === k ? " primary" : ""}" data-flyk="${k}" aria-pressed="${promoK() === k}">${L(l)}</button>`).join("");
+  const seg = [["course", "开课信息"], ["intro", "学校介绍"], ["quote", "报价"], ["poster", "竖版海报"]].map(([k, l]) => `<button class="btn small${promoK() === k ? " primary" : ""}" data-flyk="${k}" aria-pressed="${promoK() === k}">${L(l)}</button>`).join("");
   return `<div class="row"><h2>${L("招生资料")}</h2><span class="row" style="gap:4px">${seg}</span><span class="spacer"></span>
     ${isPhone() ? `<button class="btn wa" data-act="flyshare">${L("分享到 WhatsApp")}</button>` : `<button class="btn wa" data-act="flycopy">${L("复制图片")}</button>`}
     <button class="btn" data-act="flypng">${L("下载图片")}</button><button class="btn primary" data-act="flypdf">${L("下载 PDF")}</button></div>
@@ -2780,8 +2880,9 @@ function promoBar(hint) {
 // draws the chosen material off screen at A4 width, hands it to fn, then clears it
 async function promoDraw(fn, k = promoK()) {
   await loadPdfKit();
-  const root = $("#pdfroot"), W = 794, pics = {};
-  for (const id of (k === "intro" ? [intro().photo1, intro().photo2] : k === "quote" ? [quote().aPhoto, quote().kPhoto] : []).filter(Boolean)) { try { pics[id] = await imgData(id); } catch { } }
+  const root = $("#pdfroot"), W = promoW(k), pics = {};
+  if (k === "poster") await qrLoad();
+  for (const id of (k === "intro" ? [intro().photo1, intro().photo2] : k === "quote" ? [quote().aPhoto, quote().kPhoto] : k === "poster" ? [poster().photo, poster().photo2, poster().photo3] : []).filter(Boolean)) { try { pics[id] = await imgData(id); } catch { } }
   root.style.width = W + "px"; root.innerHTML = promoHtml(k, pics);
   try {
     await Promise.all([...root.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
@@ -2822,10 +2923,11 @@ async function flySave(patch) {
 // text boxes save a moment after typing stops, so the preview keeps up without a write per key
 document.addEventListener("input", e => {
   if (e.target.id === "vq") { S.vq = e.target.value; const v = fold(S.vq); document.querySelectorAll(".vcard").forEach(c => { c.hidden = !!v && !fold(c.textContent).includes(v); }); return; }
-  const el = e.target; if (!el.matches?.("[data-fly],[data-flyline],[data-intro],[data-quote]")) return;
+  const el = e.target; if (!el.matches?.("[data-fly],[data-flyline],[data-intro],[data-quote],[data-poster]")) return;
   clearTimeout(flyT);
   flyT = setTimeout(() => {
-    if (el.dataset.quote) quoteSave({ [el.dataset.quote]: el.value });
+    if (el.dataset.poster) posterSave({ [el.dataset.poster]: el.value });
+    else if (el.dataset.quote) quoteSave({ [el.dataset.quote]: el.value });
     else if (el.dataset.intro) introSave({ [el.dataset.intro]: el.value });
     else if (el.dataset.fly) flySave({ [el.dataset.fly]: el.value });
     else { const lines = { ...(flyDoc().lines || {}) }; if (el.value.trim()) lines[el.dataset.flyline] = el.value.trim(); else delete lines[el.dataset.flyline]; flySave({ lines }); }
@@ -2840,14 +2942,14 @@ document.addEventListener("change", e => {
     const k = el.dataset.iphoto, f = el.files[0]; el.value = "";
     if (!S.assets) return toast(L("当前账号无法上传图片（需要编辑权限）"));
     toast(L("正在上传…"));
-    compressImage(f, { max: 1800, q: 0.85 }).then(b => S.assets.upload(b, { type: "image/jpeg" })).then(r => k.startsWith("q:") ? quoteSave({ [k.slice(2)]: r.id }) : introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
+    compressImage(f, { max: 1800, q: 0.85 }).then(b => S.assets.upload(b, { type: "image/jpeg" })).then(r => k.startsWith("q:") ? quoteSave({ [k.slice(2)]: r.id }) : k.startsWith("p:") ? posterSave({ [k.slice(2)]: r.id }) : introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
   }
 });
 async function flyPdf(btn) {
   if (!S.downloads) return toast(L("这个环境不支持下载文件"));
   if (btn) btn.disabled = true;
   try {
-    const blob = await promoDraw((root, W) => promoK() === "quote" ? rootPdf(root, W, 1123, 0, true) : rootPdf(root, W, 1123, 40));
+    const blob = await promoDraw((root, W) => promoK() === "poster" ? rootPdf(root, W, 1280, 0, true) : promoK() === "quote" ? rootPdf(root, W, 1123, 0, true) : rootPdf(root, W, 1123, 40));
     await S.downloads.save({ filename: promoFile("pdf"), data: blob }); toast(L("已保存"));
   } catch (e) { if (e?.code !== "declined") toast(L("导出失败：{0}", e?.message || e?.code || e)); }
   finally { if (btn) btn.disabled = false; }
@@ -6816,11 +6918,11 @@ document.addEventListener("click", e => {
   const te = t.closest("[data-tch]"); if (te) { teacherForm(S.teachers.find(x => x.id === te.dataset.tch)); return; }
   if (t.closest("[data-me]")) { S.openId = null; myAccount(); return; }
   const ac = t.closest("[data-acct]"); if (ac) { if (isOwner()) accountForm(S.accounts.find(x => x.id === ac.dataset.acct)); return; }
-  const ipd = t.closest("[data-iphotodel]"); if (ipd) { const k = ipd.dataset.iphotodel; if (k.startsWith("q:")) quoteSave({ [k.slice(2)]: "" }); else introSave({ [k]: "" }); return; }
+  const ipd = t.closest("[data-iphotodel]"); if (ipd) { const k = ipd.dataset.iphotodel; if (k.startsWith("q:")) quoteSave({ [k.slice(2)]: "" }); else if (k.startsWith("p:")) posterSave({ [k.slice(2)]: "" }); else introSave({ [k]: "" }); return; }
   const fk = t.closest("[data-flyk]"); if (fk) { S.flyK = fk.dataset.flyk; render(); return; }
   const kv = t.closest("[data-kview]"); if (kv) { S.kView = kv.dataset.kview; render(); return; }
   if (t.closest("[data-kautocode]")) { t.closest("[data-kautocode]").disabled = true; kAutoCode().then(n => toast(L("已给 {0} 个班编好班号", n))).catch(err => toast(L("保存失败：{0}", err?.message || err?.code || err))); return; }
-  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "quote") confirmBox(L("文字恢复成模板"), L("报价的文字和价格会换回模板，照片不变。"), () => quoteSave({ ...QUOTE_DEF, aLines: "", kLines: "", aPhoto: quote().aPhoto || "", kPhoto: quote().kPhoto || "" })); else if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容，照片不变。"), () => introSave({ ...INTRO_DEF, photo1: intro().photo1 || "", photo2: intro().photo2 || "" })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
+  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "poster") confirmBox(L("文字恢复成模板"), L("海报的文字会换回模板，照片不变。"), () => posterSave({ ...POSTER_DEF, lines: "" })); else if (promoK() === "quote") confirmBox(L("文字恢复成模板"), L("报价的文字和价格会换回模板，照片不变。"), () => quoteSave({ ...QUOTE_DEF, aLines: "", kLines: "", aPhoto: quote().aPhoto || "", kPhoto: quote().kPhoto || "" })); else if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容，照片不变。"), () => introSave({ ...INTRO_DEF, photo1: intro().photo1 || "", photo2: intro().photo2 || "" })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".cls[data-cls], .cls[data-att], .rcard, .tcard")) e.target.click(); });
 document.addEventListener("input", e => {
