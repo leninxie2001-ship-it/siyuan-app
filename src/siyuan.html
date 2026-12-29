@@ -445,6 +445,27 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .poster .pbot { display: flex; align-items: flex-end; gap: 20px; margin-top: auto } .poster .pleft { flex: 1; min-width: 0 }
 .poster .pprice { display: flex; align-items: flex-start } .poster .pprice b { font-size: 54px; line-height: 1; font-weight: 900 } .poster .pprice sup { font-size: 22px; font-weight: 900; margin-top: 6px; line-height: 1 } .poster .pprice small { align-self: flex-end; font-size: 18px; font-weight: 700; margin: 0 0 6px 6px } .poster .pextra { font-size: 15px; font-weight: 700; margin-top: 2px }
 .poster .pcon { margin-top: 8px; font-size: 13.5px; font-weight: 700; line-height: 1.45 } .poster .pqr { display: grid; justify-items: center; gap: 6px } .poster .pqr img { width: 116px; height: 116px; border-radius: 8px } .poster .pqr span { background: #111; color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 13px; font-weight: 900 }
+.soc { position: relative; width: 720px; height: 720px; overflow: hidden; background: #13294b; color: #fff; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif }
+.soc h2 { font-family: inherit; text-wrap: wrap; margin: 0; font-weight: 900; line-height: 1.02; letter-spacing: -.01em } #pdfroot .soc h2 { color: inherit; margin: 0; border: 0; padding: 0; font-family: inherit }
+.soc .slogo { position: absolute; left: 26px; top: 22px; display: flex; align-items: center; gap: 9px; font-size: 11px; line-height: 1.3; z-index: 3 } .soc .slogo img { width: 40px; height: 40px; background: #fff; border-radius: 50%; padding: 2px } .soc .slogo b { display: block; font-size: 15px; font-family: "Noto Serif SC", serif; letter-spacing: .1em }
+.soc .sph { position: absolute; background-size: cover; background-color: #2a3d5e } .soc .sph.nop { background-image: linear-gradient(160deg, #3a4f72, #22355a) }
+.soc .skick { font-size: 15px; font-weight: 700; letter-spacing: .06em }
+.soc .ssub { font-size: 19px; font-weight: 700 }
+.soc .sfeat { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 16.5px; font-weight: 700 } .soc .sfeat li { position: relative; padding-left: 24px } .soc .sfeat li::before { content: ""; position: absolute; left: 0; top: 4px; width: 13px; height: 13px; border-radius: 50%; background: #d62839 }
+.soc .srows { display: grid; gap: 5px } .soc .srow { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; font-size: 13.5px; font-weight: 700; background: rgba(255,255,255,.1); border-radius: 6px; padding: 6px 10px } .soc .srow i { font-style: normal; background: #d62839; border-radius: 4px; padding: 1px 6px; font-size: 11.5px } .soc .srow em { font-style: normal; color: #ffd36b }
+.soc .sbadge { position: absolute; display: grid; justify-items: center; align-content: center; text-align: center; background: #d62839; z-index: 2 } .soc .sbadge b { font-size: 40px; font-weight: 900; line-height: 1.05 } .soc .sbadge span { font-size: 15px; font-weight: 700; margin-top: 4px; line-height: 1.25 }
+.soc .sfoot { position: absolute; left: 0; right: 0; bottom: 0; height: 54px; background: #d62839; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 26px; font-size: 13.5px; font-weight: 700; z-index: 3 } .soc .sfoot span { display: flex; align-items: center; gap: 8px } .soc .sfoot i { width: 26px; height: 26px; border-radius: 50%; background: #13294b; display: inline-flex; align-items: center; justify-content: center }
+.soc.sk { background: #d62839 } .soc.sk .sfoot { background: #13294b } .soc.sk .sfoot i { background: #d62839 } .soc.sk .sfeat li::before { background: #fff } .soc.sk .srow { background: rgba(19,41,75,.55) } .soc.sk .srow i { background: #13294b }
+.soc.sk .sph { left: 372px; top: 84px; width: 322px; height: 560px; border-radius: 6px; box-shadow: -10px 10px 0 #13294b }
+.soc.sk .stxt { position: absolute; left: 30px; top: 92px; width: 320px } .soc.sk h2, #pdfroot .soc.sk h2 { font-size: 50px; margin-top: 6px }
+.soc.sk .sbadge { left: -20px; top: 252px; width: 360px; height: 104px; background: #13294b; transform: skewX(-12deg); padding-left: 20px } .soc.sk .sbadge b, .soc.sk .sbadge span { transform: skewX(12deg) } .soc.sk .sbadge b { font-size: 36px }
+.soc.sk .sbody { position: absolute; left: 30px; top: 378px; width: 322px; bottom: 70px; display: flex; flex-direction: column; gap: 12px } .soc.sk .srows { margin-top: auto }
+.soc.sa .sband { position: absolute; left: 0; right: 0; top: 80px; height: 232px; background: #d62839; padding: 20px 30px 0; border-top: 6px solid #fff; border-bottom: 6px solid #fff } .soc.sa h2, #pdfroot .soc.sa h2 { font-size: 92px; color: #13294b; margin: 2px 0 6px } .soc.sa .ssub { display: inline-block; border-bottom: 3px solid #fff; padding-bottom: 4px; max-width: 360px }
+.soc.sa .sbadge { right: 30px; top: 40px; width: 250px; height: 140px; background: transparent; border-left: 3px solid rgba(255,255,255,.55) } .soc.sa .sbadge b { font-size: 50px }
+.soc.sa .sph { left: 400px; right: 0; top: 318px; bottom: 54px } .soc.sa .sbody { position: absolute; left: 30px; top: 336px; width: 348px; bottom: 70px; display: flex; flex-direction: column; gap: 10px } .soc.sa .shd { font-size: 20px; font-weight: 900 } .soc.sa .sfeat li::before { border-radius: 2px } .soc.sa .srows { margin-top: auto }
+.soc.so .sring { position: absolute; left: -150px; top: 118px; width: 500px; height: 500px; border-radius: 50%; background: #d62839 } .soc.so .sph { left: -134px; top: 134px; width: 468px; height: 468px; border-radius: 50% }
+.soc.so .stxt { position: absolute; right: 30px; top: 96px; width: 340px; text-align: right; display: flex; flex-direction: column; gap: 10px } .soc.so h2, #pdfroot .soc.so h2 { font-size: 50px } .soc.so .sfeat { justify-items: end } .soc.so .sfeat li { padding: 0 24px 0 0 } .soc.so .sfeat li::before { left: auto; right: 0 } .soc.so .srow { justify-content: flex-end; text-align: right }
+.soc.so .sbadge { right: 0; bottom: 74px; width: 300px; height: 118px }
 .qedit { display: grid; gap: 6px; padding: 8px 0; border-bottom: 1px solid var(--line) }
 .iphotos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px } .iphoto { display: grid; gap: 4px; font-size: 13px } .iphoto img, .iphoto em { width: 100%; height: 86px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line) } .iphoto em { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; background: var(--sunken) }
 .intro { position: relative; background: #fff; color: #1c2623; font-family: Arial, "Helvetica Neue", "Noto Sans SC", sans-serif; font-size: 14.5px; line-height: 1.45; padding: 0 0 26px; overflow: hidden }
@@ -1393,7 +1414,7 @@ function render() {
   vaultSync(); payGate();
   renderChrome();
   // typing in the flyer editor: redraw only its preview, so the text box keeps focus
-  const fp = $(".flyprev"); if (S.tab === "flyer" && fp && document.activeElement?.matches("[data-fly],[data-flyline],[data-intro],[data-quote],[data-poster]")) { fp.innerHTML = promoHtml(); return; }
+  const fp = $(".flyprev"); if (S.tab === "flyer" && fp && document.activeElement?.matches("[data-fly],[data-flyline],[data-intro],[data-quote],[data-poster],[data-soc]")) { fp.innerHTML = promoHtml(); return; }
   const m = $("#main"), view = m.dataset.view; m.dataset.view = "";
   if (!S.db) { m.innerHTML = S.booted ? `<div class="banner">${L("没有连接到数据库。请在 claude.ai 登录后打开这个页面。")}</div>` : `<div class="empty">${L("正在连接数据……")}</div>`; if (S.booted) splashReady(); return; }
   if (!S.ready.a) { m.innerHTML = `<div class="empty">${L("正在加载数据……")}</div>`; return; }
@@ -2592,6 +2613,7 @@ function viewFlyer() {
   if (S.flyK === "intro") return viewIntro();
   if (S.flyK === "quote") return viewQuote();
   if (S.flyK === "poster") return viewPoster();
+  if (S.flyK === "social") return viewSocial();
   const f = fly(), picked = new Set(flyPicked().map(k => k.id)), own = flyDoc().lines || {};
   const ta = (k, lab, rows, hint) => `<label class="f">${L(lab)}<textarea data-fly="${k}" rows="${rows}">${esc(f[k] || "")}</textarea>${hint ? `<small class="muted">${L(hint)}</small>` : ""}</label>`;
   return `<section class="panel">
@@ -2617,7 +2639,7 @@ function viewFlyer() {
     </div>
   </section>`;
 }
-Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容，照片不变。": "Todos los textos de la presentación volverán al ejemplo; las fotos se quedan.", "也发图片": "Enviar también imagen", "封面照片": "Foto de portada", "下面的照片": "Foto inferior", "还没有照片": "Sin foto", "换一张": "Cambiar", "上传照片": "Subir foto", "去掉": "Quitar", "横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。": "Mejor fotos horizontales: clases, profesores con estudiantes, actividades. Sin foto, la portada queda en verde.", "封面小标签": "Etiqueta de portada", "竖版海报": "Afiche vertical", "手机屏大小的竖版海报，适合发 WhatsApp 状态和群：老师照片、Nivel 1 的时间和价格、扫码登记": "Afiche del tamaño de un celular, para estados y grupos de WhatsApp: foto del profesor, horarios y precio de Nivel 1 y código QR de inscripción", "老师大照片": "Foto grande del profesor", "圆形照片 1": "Foto redonda 1", "圆形照片 2": "Foto redonda 2", "大照片左右位置（拖到老师露出来）": "Posición de la foto grande (mueva hasta que se vea el profesor)", "大照片放老师上半身，人在右边最好；圆形照片放上课或老师的全身照。": "Foto grande: el profesor de medio cuerpo, mejor a la derecha. Redondas: clases o el profesor de cuerpo entero.", "黄色圆圈 1": "Círculo amarillo 1", "黄色圆圈 2": "Círculo amarillo 2", "大标题旁边的字": "Texto junto al título", "上课时间自动取“开课信息”里勾上的 Nivel 1 班（现在 {0} 个，最多放 3 个）。想自己写就填下面的框。": "Los horarios vienen de los cursos de Nivel 1 marcados en «Oferta de cursos» (ahora {0}, hasta 3). Para escribirlos a mano, usa el campo de abajo.", "二维码下面的字": "Texto bajo el QR", "二维码是网上登记的链接，别人扫了直接填登记表，会进“意向登记”。": "El QR abre el formulario de inscripción en línea; quien lo llena aparece en «Interesados».", "电话": "Teléfonos", "地址": "Dirección", "开课信息里还没有勾 Nivel 1 的班": "No hay cursos de Nivel 1 marcados en Oferta de cursos", "海报的文字会换回模板，照片不变。": "Los textos del afiche vuelven al modelo; las fotos se quedan.", "一页 A4：上半是成人 Nivel 1，下半是儿童班，各放一张照片": "Una hoja A4: arriba Nivel 1 de adultos, abajo los cursos de niños, cada mitad con su foto", "上半：成人 Nivel 1": "Arriba: adultos, Nivel 1", "下半：儿童班": "Abajo: niños", "这一半的照片": "Foto de esta mitad", "小标签": "Etiqueta", "标题": "Título", "上课时间和开课日期自动取“开课信息”里勾上的{0}（现在 {1} 个班）。想自己写就填下面的框。": "Horarios y fecha de inicio se toman de los cursos marcados en «Oferta de cursos» ({0}, ahora {1}). Para escribirlos a mano, usa el campo de abajo.", "儿童班": "niños", "成人 Nivel 1": "adultos Nivel 1", "自己写上课时间（一行一条，留空就自动）": "Horarios a mano (uno por línea; vacío = automático)", "价格下面的一句话": "Frase bajo el precio", "最下面": "Pie de página", "开课信息里还没有勾这样的班": "No hay cursos así marcados en Oferta de cursos", "报价的文字和价格会换回模板，照片不变。": "Textos y precios vuelven al modelo; las fotos se quedan.", "报价": "Precios", "一张价格海报：上面标题，中间照片，下面几栏价格": "Afiche de precios: título arriba, foto al centro y columnas de precios abajo", "价格先用了系统里已有的：成人班费用来自“开课信息”，华裔学费来自“华裔学费设置”。没设置的价格是空的，请填上。": "Los precios vienen del sistema: adultos desde «Oferta de cursos» y herencia china desde sus pensiones. Los que no están configurados quedan vacíos; complétalos.", "中间的照片": "Foto central", "大标题": "Título grande", "大标题下面的西语": "Texto en español bajo el título", "照片上的一句话": "Frase sobre la foto", "价格": "Precios", "第 {0} 栏": "Columna {0}", "名称": "Nombre", "价格 (USD)": "Precio (USD)", "每": "Por", "包含（一行一条）": "Incluye (una línea cada uno)", "＋ 加一栏": "＋ Añadir columna", "最多四栏": "Hasta cuatro", "价格下面的说明": "Nota bajo los precios", "最上面的一行": "Línea superior", "报价的文字和价格会换回模板（价格重新从系统里取），照片不变。": "Los textos y precios vuelven al modelo (los precios se toman de nuevo del sistema); la foto se queda.", "亮点（一行一条，最多三四条）": "Destacados (uno por línea, tres o cuatro)", "竖线前面是大字，后面是小字，比如“HSK · HSKK | 考试和备考”": "Antes de la barra, el texto grande; después, el pequeño. P. ej. «HSK · HSKK | preparación y examen»", "副标题": "Subtítulo", "简介的标题": "Título de la presentación", "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明": "Un carácter chino y un espacio al inicio es el ícono (p. ej. «考 »); antes de los dos puntos, el nombre; después, la descripción", "照片已上传": "Foto subida", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
+Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容，照片不变。": "Todos los textos de la presentación volverán al ejemplo; las fotos se quedan.", "也发图片": "Enviar también imagen", "封面照片": "Foto de portada", "下面的照片": "Foto inferior", "还没有照片": "Sin foto", "换一张": "Cambiar", "上传照片": "Subir foto", "去掉": "Quitar", "横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。": "Mejor fotos horizontales: clases, profesores con estudiantes, actividades. Sin foto, la portada queda en verde.", "封面小标签": "Etiqueta de portada", "竖版海报": "Afiche vertical", "手机屏大小的竖版海报，适合发 WhatsApp 状态和群：老师照片、Nivel 1 的时间和价格、扫码登记": "Afiche del tamaño de un celular, para estados y grupos de WhatsApp: foto del profesor, horarios y precio de Nivel 1 y código QR de inscripción", "老师大照片": "Foto grande del profesor", "圆形照片 1": "Foto redonda 1", "圆形照片 2": "Foto redonda 2", "社媒方图": "Posts cuadrados", "哪一张：": "Cuál:", "这张的照片": "Foto de este post", "照片左右位置": "Posición de la foto", "标题上面的小字": "Texto pequeño sobre el título", "特点（一行一条，最多 3 条最好看）": "Puntos (uno por línea, mejor 3 como máximo)", "上课时间：现在有 {0} 个班会放上去（最多 3 个）。想自己写就填下面的框。": "Horarios: ahora se muestran {0} clases (máximo 3). Para escribirlos usted, use el cuadro de abajo.", "色块里的大字": "Texto grande del recuadro", "色块里的小字": "Texto pequeño del recuadro", "色块留空会自动放“报价”里的价格；没有价格就放开课日期。": "Si el recuadro queda vacío, se pone el precio de “Precios”; si no hay precio, la fecha de inicio.", "三张共用": "Común a los tres", "这一张的文字会换回模板，照片和电话地址不变。": "Los textos de este post vuelven a la plantilla; la foto, el teléfono y la dirección no cambian.", "一套三张方形海报（1:1），同一个风格，适合发 Instagram、Facebook 和 WhatsApp 状态。上课时间自动取“开课信息”里勾上的班。": "Tres posts cuadrados (1:1) con el mismo estilo, para Instagram, Facebook y estados de WhatsApp. Los horarios salen de las clases marcadas en “Cursos”.", "大照片左右位置（拖到老师露出来）": "Posición de la foto grande (mueva hasta que se vea el profesor)", "大照片放老师上半身，人在右边最好；圆形照片放上课或老师的全身照。": "Foto grande: el profesor de medio cuerpo, mejor a la derecha. Redondas: clases o el profesor de cuerpo entero.", "黄色圆圈 1": "Círculo amarillo 1", "黄色圆圈 2": "Círculo amarillo 2", "大标题旁边的字": "Texto junto al título", "上课时间自动取“开课信息”里勾上的 Nivel 1 班（现在 {0} 个，最多放 3 个）。想自己写就填下面的框。": "Los horarios vienen de los cursos de Nivel 1 marcados en «Oferta de cursos» (ahora {0}, hasta 3). Para escribirlos a mano, usa el campo de abajo.", "二维码下面的字": "Texto bajo el QR", "二维码是网上登记的链接，别人扫了直接填登记表，会进“意向登记”。": "El QR abre el formulario de inscripción en línea; quien lo llena aparece en «Interesados».", "电话": "Teléfonos", "地址": "Dirección", "开课信息里还没有勾 Nivel 1 的班": "No hay cursos de Nivel 1 marcados en Oferta de cursos", "海报的文字会换回模板，照片不变。": "Los textos del afiche vuelven al modelo; las fotos se quedan.", "一页 A4：上半是成人 Nivel 1，下半是儿童班，各放一张照片": "Una hoja A4: arriba Nivel 1 de adultos, abajo los cursos de niños, cada mitad con su foto", "上半：成人 Nivel 1": "Arriba: adultos, Nivel 1", "下半：儿童班": "Abajo: niños", "这一半的照片": "Foto de esta mitad", "小标签": "Etiqueta", "标题": "Título", "上课时间和开课日期自动取“开课信息”里勾上的{0}（现在 {1} 个班）。想自己写就填下面的框。": "Horarios y fecha de inicio se toman de los cursos marcados en «Oferta de cursos» ({0}, ahora {1}). Para escribirlos a mano, usa el campo de abajo.", "儿童班": "niños", "成人 Nivel 1": "adultos Nivel 1", "自己写上课时间（一行一条，留空就自动）": "Horarios a mano (uno por línea; vacío = automático)", "价格下面的一句话": "Frase bajo el precio", "最下面": "Pie de página", "开课信息里还没有勾这样的班": "No hay cursos así marcados en Oferta de cursos", "报价的文字和价格会换回模板，照片不变。": "Textos y precios vuelven al modelo; las fotos se quedan.", "报价": "Precios", "一张价格海报：上面标题，中间照片，下面几栏价格": "Afiche de precios: título arriba, foto al centro y columnas de precios abajo", "价格先用了系统里已有的：成人班费用来自“开课信息”，华裔学费来自“华裔学费设置”。没设置的价格是空的，请填上。": "Los precios vienen del sistema: adultos desde «Oferta de cursos» y herencia china desde sus pensiones. Los que no están configurados quedan vacíos; complétalos.", "中间的照片": "Foto central", "大标题": "Título grande", "大标题下面的西语": "Texto en español bajo el título", "照片上的一句话": "Frase sobre la foto", "价格": "Precios", "第 {0} 栏": "Columna {0}", "名称": "Nombre", "价格 (USD)": "Precio (USD)", "每": "Por", "包含（一行一条）": "Incluye (una línea cada uno)", "＋ 加一栏": "＋ Añadir columna", "最多四栏": "Hasta cuatro", "价格下面的说明": "Nota bajo los precios", "最上面的一行": "Línea superior", "报价的文字和价格会换回模板（价格重新从系统里取），照片不变。": "Los textos y precios vuelven al modelo (los precios se toman de nuevo del sistema); la foto se queda.", "亮点（一行一条，最多三四条）": "Destacados (uno por línea, tres o cuatro)", "竖线前面是大字，后面是小字，比如“HSK · HSKK | 考试和备考”": "Antes de la barra, el texto grande; después, el pequeño. P. ej. «HSK · HSKK | preparación y examen»", "副标题": "Subtítulo", "简介的标题": "Título de la presentación", "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明": "Un carácter chino y un espacio al inicio es el ícono (p. ej. «考 »); antes de los dos puntos, el nombre; después, la descripción", "照片已上传": "Foto subida", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
 /* ---------- 学校介绍：学校有哪些课和服务，和开课信息一样可以改文字、下载 PDF 或做成图片发 WhatsApp ---------- */
 const INTRO_DEF = {
   label: "PRESENTACIÓN",
@@ -2865,15 +2887,93 @@ function viewPoster() {
     </div>
   </section>`;
 }
+/* ---------- 社媒方图: three square posters in one look (navy + red) for Instagram, Facebook and WhatsApp status ---------- */
+const SOC_V = [["k", "儿童班"], ["a", "Nivel 1"], ["o", "线上课"]];
+const SOC_FILE = { k: "Ninos", a: "Nivel1", o: "Online" };
+const SOC_DEF = {
+  k_kicker: "NIÑOS · 儿童班", k_title: "Chino para niños", k_sub: "Aprenden chino jugando",
+  k_feats: "Juegos y canciones\nGrupos pequeños\nCaligrafía y cultura china", k_big: "", k_small: "", k_lines: "", k_posX: "50",
+  a_kicker: "CURSO DE CHINO MANDARÍN", a_title: "NIVEL 1", a_sub: "Para adultos, desde cero",
+  a_feats: "48 horas de clases\nMatrícula de primer nivel\nMateriales físicos", a_big: "", a_small: "", a_lines: "", a_posX: "50",
+  o_kicker: "DESDE CASA · 线上课", o_title: "Chino en línea", o_sub: "Clases en vivo con profesor, sin salir de casa",
+  o_feats: "Clases en vivo, no grabadas\nGrupos pequeños\nDesde cualquier ciudad", o_big: "", o_small: "", o_lines: "", o_posX: "50",
+  phone: "0992879517 · 0990037838", addr: "Hernando Sarmiento N39-30 y Portete, Quito",
+};
+const socDoc = () => S.flyer.find(x => x.id === "social") || {};
+const soc = () => ({ ...SOC_DEF, ...socDoc() });
+const socV = () => ["k", "a", "o"].includes(S.socV) ? S.socV : "k";
+async function socSave(patch) {
+  const { id, ...cur } = socDoc();
+  try { await save("flyer", "social", { ...cur, ...patch, updatedAt: new Date().toISOString(), updatedBy: S.acct?.id || "" }); } catch { }
+}
+// which classes each poster lists: children's ones, the adults' Nivel 1, every adults' class held online
+const socKs = v => v === "k" ? quoteKs("k") : v === "a" ? quoteKs("a") : flyPicked().filter(k => !kidsK(k) && locOf(k.locationId)?.type === "线上");
+// the coloured box: the price from 报价 when one is set (online has no price of its own there), otherwise the first class's start date; never an invented offer
+function socBadge(f, v) {
+  if (f[v + "_big"]) return { big: f[v + "_big"], small: f[v + "_small"] };
+  const q = quote(), pr = v === "k" ? q.kPrice : q.aPrice, unit = v === "k" ? q.kUnit : q.aUnit, extra = v === "k" ? q.kExtra : q.aExtra;
+  if (v !== "o" && String(pr || "").trim()) return { big: "$" + String(pr).trim().replace(/^\$/, ""), small: f[v + "_small"] || [unit ? `por ${unit}` : "", extra].filter(Boolean).join(" · ") };
+  const k = socKs(v).filter(k => k.start).sort((a, b) => a.start.localeCompare(b.start))[0];
+  if (!k) return { big: "¡Inscríbete!", small: f[v + "_small"] };
+  const d = parseD(k.start);
+  return { big: `${d.getDate()} de ${ES_MON[d.getMonth()]}`, small: f[v + "_small"] || (kStat(k) === "未开始" ? "Fecha de inicio" : "Inició") };
+}
+const SOC_TEL = `<svg viewBox="0 0 24 24" width="15" height="15"><path fill="#fff" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>`;
+const SOC_PIN = `<svg viewBox="0 0 24 24" width="15" height="15"><path fill="#fff" d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>`;
+function socHtml(v = socV(), pics = {}) {
+  const f = soc(), P = x => f[v + "_" + x], logo = $(".brand .seal")?.src || "";
+  const ph = P("photo") ? pics[P("photo")] || blobUrl(P("photo")) : "", pos = Math.max(0, Math.min(100, +P("posX") || 0));
+  const pic = cls => `<div class="${cls}${ph ? "" : " nop"}"${ph ? ` style="background-image:url('${ph}');background-position:${pos}% 30%"` : ""}></div>`;
+  const own = flyLines(P("lines")), rows = (own.length ? own.map(x => ({ when: x })) : socKs(v).slice(0, v === "o" ? 2 : 3).map(posterRow));
+  const rowH = rows.map(r => `<div class="srow">${r.mode && v !== "o" ? `<i>${esc(r.mode)}</i>` : ""}<span>${esc(r.when)}</span>${r.st ? `<em>${esc(r.st)}</em>` : ""}</div>`).join("") || `<div class="srow"><span>${esc(L("开课信息里还没有勾这样的班"))}</span></div>`;
+  const feats = flyLines(P("feats")).map(x => `<li>${esc(x)}</li>`).join(""), b = socBadge(f, v);
+  const badge = cls => `<div class="${cls}"><b>${esc(b.big)}</b>${b.small ? `<span>${esc(b.small)}</span>` : ""}</div>`;
+  return `<div class="soc s${v}">
+    <div class="slogo">${logo ? `<img src="${logo}" alt="">` : ""}<span><b>思源中国语学校</b>Siyuan Academia de Lengua China</span></div>
+    ${v === "k" ? `${pic("sph")}<div class="stxt"><div class="skick">${esc(P("kicker"))}</div><h2>${esc(P("title"))}</h2></div>
+      ${badge("sbadge")}<div class="sbody"><div class="ssub">${esc(P("sub"))}</div><ul class="sfeat">${feats}</ul><div class="srows">${rowH}</div></div>`
+    : v === "a" ? `<div class="sband"><div class="skick">${esc(P("kicker"))}</div><h2>${esc(P("title"))}</h2><div class="ssub">${esc(P("sub"))}</div>${badge("sbadge")}</div>
+      ${pic("sph")}<div class="sbody"><div class="shd">Incluye:</div><ul class="sfeat">${feats}</ul><div class="srows">${rowH}</div></div>`
+    : `<div class="sring"></div>${pic("sph")}<div class="stxt"><div class="skick">${esc(P("kicker"))}</div><h2>${esc(P("title"))}</h2><div class="ssub">${esc(P("sub"))}</div><ul class="sfeat">${feats}</ul><div class="srows">${rowH}</div></div>${badge("sbadge")}`}
+    <div class="sfoot"><span><i>${SOC_TEL}</i>${esc(f.phone)}</span><span><i>${SOC_PIN}</i>${esc(f.addr)}</span></div>
+  </div>`;
+}
+function viewSocial() {
+  const f = soc(), v = socV(), P = x => v + "_" + x;
+  const ta = (k, lab, rows, hint) => `<label class="f">${L(lab)}<textarea data-soc="${k}" rows="${rows}">${esc(f[k] || "")}</textarea>${hint ? `<small class="muted">${L(hint)}</small>` : ""}</label>`;
+  const inp = (k, lab, ph) => `<label class="f">${L(lab)}<input data-soc="${k}" value="${esc(f[k] || "")}"${ph ? ` placeholder="${esc(ph)}"` : ""}></label>`;
+  const pk = P("photo"), b = socBadge({ ...f, [P("big")]: "", [P("small")]: "" }, v);
+  const seg = SOC_V.map(([k, l]) => `<button class="btn small${v === k ? " primary" : ""}" data-socv="${k}" aria-pressed="${v === k}">${L(l)}</button>`).join("");
+  return `<section class="panel">
+    ${promoBar("一套三张方形海报（1:1），同一个风格，适合发 Instagram、Facebook 和 WhatsApp 状态。上课时间自动取“开课信息”里勾上的班。")}
+    <div class="flywrap">
+      <div class="flyedit">
+        <div class="row" style="gap:4px"><span class="muted" style="font-size:12.5px">${L("哪一张：")}</span>${seg}</div>
+        <div class="iphotos" style="grid-template-columns:1fr"><div class="iphoto"><span>${L("这张的照片")}</span>${f[pk] ? `<img src="${blobUrl(f[pk])}" alt="" style="height:120px">` : `<em style="height:120px">${L("还没有照片")}</em>`}<div class="row" style="gap:4px"><label class="btn small">${L(f[pk] ? "换一张" : "上传照片")}<input type="file" accept="image/*" data-iphoto="s:${pk}" hidden></label>${f[pk] ? `<button type="button" class="btn small" data-iphotodel="s:${pk}">${L("去掉")}</button>` : ""}</div></div></div>
+        ${f[pk] ? `<label class="f">${L("照片左右位置")}<input type="range" min="0" max="100" step="1" data-soc="${P("posX")}" value="${esc(String(f[P("posX")] ?? 50))}"></label>` : ""}
+        ${inp(P("kicker"), "标题上面的小字")}${inp(P("title"), "大标题")}${inp(P("sub"), "副标题")}
+        ${ta(P("feats"), "特点（一行一条，最多 3 条最好看）", 3)}
+        <p class="muted" style="margin:0;font-size:12.5px">${esc(L("上课时间：现在有 {0} 个班会放上去（最多 3 个）。想自己写就填下面的框。", socKs(v).length))}</p>
+        ${ta(P("lines"), "自己写上课时间（一行一条，留空就自动）", 2)}
+        <div class="grid2">${inp(P("big"), "色块里的大字", b.big)}${inp(P("small"), "色块里的小字", b.small)}</div>
+        <small class="muted" style="margin-top:-4px">${L("色块留空会自动放“报价”里的价格；没有价格就放开课日期。")}</small>
+        <h3>${L("三张共用")}</h3>
+        ${inp("phone", "电话")}${inp("addr", "地址")}
+        <div class="row"><span class="muted" style="font-size:12.5px">${L("改完会自动保存。")}</span><span class="spacer"></span><button class="btn small" data-act="flyreset">${L("文字恢复成模板")}</button></div>
+      </div>
+      <div class="flyprev" style="max-width:720px">${socHtml(v)}</div>
+    </div>
+  </section>`;
+}
 // the two kinds of material share one page: a switch at the top, then PDF, picture, copy (computer) or share (phone)
-const promoK = () => ["intro", "quote", "poster"].includes(S.flyK) ? S.flyK : "course";
-const promoHtml = (k = promoK(), pics) => k === "intro" ? introHtml(pics) : k === "quote" ? quoteHtml(pics) : k === "poster" ? posterHtml(pics) : flyerHtml();
-const promoFile = (ext, k = promoK()) => `${({ intro: "Siyuan_Presentacion", quote: "Siyuan_Precios", poster: "Siyuan_Nivel1" })[k] || "Cursos_Siyuan"}_${today()}.${ext}`;
+const promoK = () => ["intro", "quote", "poster", "social"].includes(S.flyK) ? S.flyK : "course";
+const promoHtml = (k = promoK(), pics) => k === "intro" ? introHtml(pics) : k === "quote" ? quoteHtml(pics) : k === "poster" ? posterHtml(pics) : k === "social" ? socHtml(socV(), pics) : flyerHtml();
+const promoFile = (ext, k = promoK()) => `${k === "social" ? "Siyuan_" + SOC_FILE[socV()] : ({ intro: "Siyuan_Presentacion", quote: "Siyuan_Precios", poster: "Siyuan_Nivel1" })[k] || "Cursos_Siyuan"}_${today()}.${ext}`;
 // the poster is a phone screen (9:16); everything else is A4 wide
-const promoW = k => k === "poster" ? 720 : 794;
+const promoW = k => k === "poster" || k === "social" ? 720 : 794;
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !!navigator.share;
 function promoBar(hint) {
-  const seg = [["course", "开课信息"], ["intro", "学校介绍"], ["quote", "报价"], ["poster", "竖版海报"]].map(([k, l]) => `<button class="btn small${promoK() === k ? " primary" : ""}" data-flyk="${k}" aria-pressed="${promoK() === k}">${L(l)}</button>`).join("");
+  const seg = [["course", "开课信息"], ["intro", "学校介绍"], ["quote", "报价"], ["poster", "竖版海报"], ["social", "社媒方图"]].map(([k, l]) => `<button class="btn small${promoK() === k ? " primary" : ""}" data-flyk="${k}" aria-pressed="${promoK() === k}">${L(l)}</button>`).join("");
   return `<div class="row"><h2>${L("招生资料")}</h2><span class="row" style="gap:4px">${seg}</span><span class="spacer"></span>
     ${isPhone() ? `<button class="btn wa" data-act="flyshare">${L("分享到 WhatsApp")}</button>` : `<button class="btn wa" data-act="flycopy">${L("复制图片")}</button>`}
     <button class="btn" data-act="flypng">${L("下载图片")}</button><button class="btn primary" data-act="flypdf">${L("下载 PDF")}</button></div>
@@ -2884,7 +2984,7 @@ async function promoDraw(fn, k = promoK()) {
   await loadPdfKit();
   const root = $("#pdfroot"), W = promoW(k), pics = {};
   if (k === "poster") await qrLoad();
-  for (const id of (k === "intro" ? [intro().photo1, intro().photo2] : k === "quote" ? [quote().aPhoto, quote().kPhoto] : k === "poster" ? [poster().photo, poster().photo2, poster().photo3] : []).filter(Boolean)) { try { pics[id] = await imgData(id); } catch { } }
+  for (const id of (k === "intro" ? [intro().photo1, intro().photo2] : k === "quote" ? [quote().aPhoto, quote().kPhoto] : k === "poster" ? [poster().photo, poster().photo2, poster().photo3] : k === "social" ? [soc()[socV() + "_photo"]] : []).filter(Boolean)) { try { pics[id] = await imgData(id); } catch { } }
   root.style.width = W + "px"; root.innerHTML = promoHtml(k, pics);
   try {
     await Promise.all([...root.querySelectorAll("img")].map(i => i.complete ? 0 : new Promise(ok => { i.onload = i.onerror = ok; })));
@@ -2925,10 +3025,11 @@ async function flySave(patch) {
 // text boxes save a moment after typing stops, so the preview keeps up without a write per key
 document.addEventListener("input", e => {
   if (e.target.id === "vq") { S.vq = e.target.value; const v = fold(S.vq); document.querySelectorAll(".vcard").forEach(c => { c.hidden = !!v && !fold(c.textContent).includes(v); }); return; }
-  const el = e.target; if (!el.matches?.("[data-fly],[data-flyline],[data-intro],[data-quote],[data-poster]")) return;
+  const el = e.target; if (!el.matches?.("[data-fly],[data-flyline],[data-intro],[data-quote],[data-poster],[data-soc]")) return;
   clearTimeout(flyT);
   flyT = setTimeout(() => {
-    if (el.dataset.poster) posterSave({ [el.dataset.poster]: el.value });
+    if (el.dataset.soc) socSave({ [el.dataset.soc]: el.value });
+    else if (el.dataset.poster) posterSave({ [el.dataset.poster]: el.value });
     else if (el.dataset.quote) quoteSave({ [el.dataset.quote]: el.value });
     else if (el.dataset.intro) introSave({ [el.dataset.intro]: el.value });
     else if (el.dataset.fly) flySave({ [el.dataset.fly]: el.value });
@@ -2944,14 +3045,14 @@ document.addEventListener("change", e => {
     const k = el.dataset.iphoto, f = el.files[0]; el.value = "";
     if (!S.assets) return toast(L("当前账号无法上传图片（需要编辑权限）"));
     toast(L("正在上传…"));
-    compressImage(f, { max: 1800, q: 0.85 }).then(b => S.assets.upload(b, { type: "image/jpeg" })).then(r => k.startsWith("q:") ? quoteSave({ [k.slice(2)]: r.id }) : k.startsWith("p:") ? posterSave({ [k.slice(2)]: r.id }) : introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
+    compressImage(f, { max: 1800, q: 0.85 }).then(b => S.assets.upload(b, { type: "image/jpeg" })).then(r => k.startsWith("q:") ? quoteSave({ [k.slice(2)]: r.id }) : k.startsWith("s:") ? socSave({ [k.slice(2)]: r.id }) : k.startsWith("p:") ? posterSave({ [k.slice(2)]: r.id }) : introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
   }
 });
 async function flyPdf(btn) {
   if (!S.downloads) return toast(L("这个环境不支持下载文件"));
   if (btn) btn.disabled = true;
   try {
-    const blob = await promoDraw((root, W) => promoK() === "poster" ? rootPdf(root, W, 1280, 0, true) : promoK() === "quote" ? rootPdf(root, W, 1123, 0, true) : rootPdf(root, W, 1123, 40));
+    const blob = await promoDraw((root, W) => promoK() === "poster" ? rootPdf(root, W, 1280, 0, true) : promoK() === "social" ? rootPdf(root, W, 720, 0, true) : promoK() === "quote" ? rootPdf(root, W, 1123, 0, true) : rootPdf(root, W, 1123, 40));
     await S.downloads.save({ filename: promoFile("pdf"), data: blob }); toast(L("已保存"));
   } catch (e) { if (e?.code !== "declined") toast(L("导出失败：{0}", e?.message || e?.code || e)); }
   finally { if (btn) btn.disabled = false; }
@@ -6920,11 +7021,12 @@ document.addEventListener("click", e => {
   const te = t.closest("[data-tch]"); if (te) { teacherForm(S.teachers.find(x => x.id === te.dataset.tch)); return; }
   if (t.closest("[data-me]")) { S.openId = null; myAccount(); return; }
   const ac = t.closest("[data-acct]"); if (ac) { if (isOwner()) accountForm(S.accounts.find(x => x.id === ac.dataset.acct)); return; }
-  const ipd = t.closest("[data-iphotodel]"); if (ipd) { const k = ipd.dataset.iphotodel; if (k.startsWith("q:")) quoteSave({ [k.slice(2)]: "" }); else if (k.startsWith("p:")) posterSave({ [k.slice(2)]: "" }); else introSave({ [k]: "" }); return; }
+  const ipd = t.closest("[data-iphotodel]"); if (ipd) { const k = ipd.dataset.iphotodel; if (k.startsWith("q:")) quoteSave({ [k.slice(2)]: "" }); else if (k.startsWith("s:")) socSave({ [k.slice(2)]: "" }); else if (k.startsWith("p:")) posterSave({ [k.slice(2)]: "" }); else introSave({ [k]: "" }); return; }
   const fk = t.closest("[data-flyk]"); if (fk) { S.flyK = fk.dataset.flyk; render(); return; }
+  const sv = t.closest("[data-socv]"); if (sv) { S.socV = sv.dataset.socv; render(); return; }
   const kv = t.closest("[data-kview]"); if (kv) { S.kView = kv.dataset.kview; render(); return; }
   if (t.closest("[data-kautocode]")) { t.closest("[data-kautocode]").disabled = true; kAutoCode().then(n => toast(L("已给 {0} 个班编好班号", n))).catch(err => toast(L("保存失败：{0}", err?.message || err?.code || err))); return; }
-  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "poster") confirmBox(L("文字恢复成模板"), L("海报的文字会换回模板，照片不变。"), () => posterSave({ ...POSTER_DEF, lines: "" })); else if (promoK() === "quote") confirmBox(L("文字恢复成模板"), L("报价的文字和价格会换回模板，照片不变。"), () => quoteSave({ ...QUOTE_DEF, aLines: "", kLines: "", aPhoto: quote().aPhoto || "", kPhoto: quote().kPhoto || "" })); else if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容，照片不变。"), () => introSave({ ...INTRO_DEF, photo1: intro().photo1 || "", photo2: intro().photo2 || "" })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
+  const act = t.closest("[data-act]"); if (act) { S.openId = null; if (act.dataset.act === "newstu") studentForm(); if (act.dataset.act === "scanform") { studentForm(); $("#formscan")?.click(); } if (act.dataset.act === "csv") exportCsv(); if (act.dataset.act === "backup") backupNow(act); if (act.dataset.act === "ttcsv") exportTT(); if (act.dataset.act === "ttpdf") ttPdf(act); if (act.dataset.act === "flypdf") flyPdf(act); if (act.dataset.act === "flyreset") { if (promoK() === "social") confirmBox(L("文字恢复成模板"), L("这一张的文字会换回模板，照片和电话地址不变。"), () => socSave(Object.fromEntries(Object.entries(SOC_DEF).filter(([k]) => k.startsWith(socV() + "_") && !k.endsWith("_posX"))))); else if (promoK() === "poster") confirmBox(L("文字恢复成模板"), L("海报的文字会换回模板，照片不变。"), () => posterSave({ ...POSTER_DEF, lines: "" })); else if (promoK() === "quote") confirmBox(L("文字恢复成模板"), L("报价的文字和价格会换回模板，照片不变。"), () => quoteSave({ ...QUOTE_DEF, aLines: "", kLines: "", aPhoto: quote().aPhoto || "", kPhoto: quote().kPhoto || "" })); else if (promoK() === "intro") confirmBox(L("文字恢复成模板"), L("学校介绍的所有文字会换回模板里的内容，照片不变。"), () => introSave({ ...INTRO_DEF, photo1: intro().photo1 || "", photo2: intro().photo2 || "" })); else confirmBox(L("文字恢复成模板"), L("费用、要求、HSK、联系人这些文字会换回模板里的内容，选的班和每个班的文字不变。"), () => flySave(Object.fromEntries(Object.entries(FLY_DEF)))); } if (act.dataset.act === "flypng") promoImg(act, "save"); if (act.dataset.act === "flycopy") promoImg(act, "copy"); if (act.dataset.act === "flyshare") promoImg(act, "share"); if (act.dataset.act === "newroom") roomForm(); if (act.dataset.act === "newhol") holidayForm(); if (act.dataset.act === "newloc") locationForm(); if (act.dataset.act === "newtch") teacherForm(); if (act.dataset.act === "newk") courseForm(); if (act.dataset.act === "newacct" && isOwner()) accountForm(); if (act.dataset.act === "owef") { S.stFilter = S.tab === "students" && S.stFilter === "owe" ? "active" : "owe"; S.tab = "students"; render(); } }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.matches(".cls[data-cls], .cls[data-att], .rcard, .tcard")) e.target.click(); });
 document.addEventListener("input", e => {
