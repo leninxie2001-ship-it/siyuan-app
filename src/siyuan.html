@@ -316,6 +316,16 @@ label.f[hidden], .grid2[hidden], .panel[hidden], .row[hidden] { display: none }
 .cls.ev { border-left: 4px solid var(--amber); background: var(--amber-soft); padding-left: 8px }
 .tcd .evd { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); margin: 1px auto 0 } .tcd.on .evd { background: var(--accent-fg) }
 .lg-ev { background: var(--amber); border-radius: 50%; width: 8px; height: 8px; vertical-align: 0 }
+/* 工作 (office work outside the school's events) is blue; a day with both is split amber / blue */
+.cls.ev.wk { border-left-color: var(--blue); background: var(--blue-soft) }
+.cls.ev .pill.wkp { background: var(--blue); color: #fff } .cls.ev .pill.clashp { background: var(--seal-soft); color: var(--seal) }
+.tcd.tcw { background: var(--blue-soft); color: var(--blue) }
+.tcd.tcb { background: linear-gradient(135deg, var(--amber-soft) 50%, var(--blue-soft) 50%); color: var(--fg) }
+.tcd .evds { display: flex; gap: 3px; justify-content: center; margin-top: 1px } .tcd .evds .evd { margin: 0 }
+.tcd .evd.w { background: var(--blue) } .tcd.on .evd.w { background: var(--accent-fg); box-shadow: 0 0 0 1px var(--blue) }
+.lg-cw { background: var(--blue-soft); border: 1px solid var(--blue) } .lg-cb { background: linear-gradient(135deg, var(--amber-soft) 50%, var(--blue-soft) 50%); border: 1px solid var(--line) }
+.lg-wk { background: var(--blue); border-radius: 50%; width: 8px; height: 8px; vertical-align: 0 }
+.payseg.sm button { padding: 4px 10px; font-size: 12.5px }
 .tdot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0 }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px }
 .sw input { position: absolute; opacity: 0; pointer-events: none }
@@ -2662,7 +2672,7 @@ function leadForm(x) {
     </div>
     <label class="f">${L("备注")}<textarea name="note" rows="3" placeholder="${L("聊了什么、下一步要做什么")}">${esc(x.note || "")}</textarea></label>
     ${isNew ? "" : `<div class="row" style="gap:8px;flex-wrap:wrap">${placeChip("leads", x)}<span class="spacer"></span><button type="button" class="btn small" data-placelead>📝 ${L(lastPlace(x) ? "再做一次分级考试" : "在学校做分级考试")}</button><button type="button" class="btn small" data-placelink="leads" data-pid="${x.id}">🔗 ${L("发线上考试链接")}</button><button type="button" class="btn small" data-mocklink="leads" data-pid="${x.id}">📝 ${L("发模拟考试链接")}</button></div>${(x.mocks || []).length ? `<div class="row" style="gap:6px;flex-wrap:wrap">${x.mocks.slice(-5).reverse().map(m => `<span class="pill st-待排课">📝 ${esc(mockLine(m))}</span>`).join("")}</div>` : ""}`}
-    ${isNew ? "" : `<p class="muted" style="margin:0;font-size:12.5px">${esc(L("登记于 {0}", (x.createdAt || "").slice(0, 10)))}${x.sentAt ? ` · ${esc(L("最近发开课信息 {0}", x.sentAt))}` : ""}</p><div class="row"><span class="spacer"></span><button type="button" class="btn small danger" data-del>${L("删除")}</button></div>`}
+    ${isNew ? "" : `<p class="muted" style="margin:0;font-size:12.5px">${esc(L("登记于 {0}", (x.createdAt || "").slice(0, 10)))}${x.sentAt ? ` · ${esc(L("最近发开课信息 {0}", x.sentAt))}` : ""}</p><div class="row"><span class="spacer"></span><button type="button" class="btn small danger" data-del>${L("删除这一项")}</button></div>`}
   </form>`, true);
   const form = $("#leadform", el), F = n => form.querySelector(`[name=${n}]`), sync = () => el.querySelectorAll(".lpar").forEach(l => { l.hidden = F("who").value !== "家长"; });
   sync(); F("who").addEventListener("change", sync);
@@ -4947,40 +4957,56 @@ function myDay(tid, d) {
 /* ---------- 学校活动: the office puts school events on a calendar on the home page; teachers see the shared ones in their own calendar ---------- */
 const evOn = d => S.events.filter(e => e.date && e.date <= d && d <= (e.to || e.date)).sort((a, b) => (a.start || "").localeCompare(b.start || "") || (a.title || "").localeCompare(b.title || ""));
 const evWhen = (e, withDay) => [e.to && e.to !== e.date ? `${e.date.slice(5)} – ${e.to.slice(5)}` : withDay ? `${e.date.slice(5)} ${wd(e.date)}` : "", e.start ? `${e.start}${e.end ? "–" + e.end : ""}` : L("全天")].filter(Boolean).join(" · ");
-const evCard = (e, edit, withDay) => `<div class="cls ev"${edit ? ` data-ev="${esc(e.id)}" tabindex="0" role="button"` : ' style="cursor:default"'}><span class="t">${esc(evWhen(e, withDay))} · ${esc(e.title || L("活动"))}</span><span class="s">${esc([e.place, e.note].filter(Boolean).join(" · "))}${e.share === false ? ` <span class="pill">${L("只有管理人员看得到")}</span>` : ""}</span></div>`;
-const ECAL = {};
+// kind "work": a job the office has to do that is not a school event (blue); anything else is a 活动 (amber)
+const isWork = e => e.kind === "work";
+const evKindL = e => L(isWork(e) ? "工作" : "活动");
+// two timed entries on the same day whose times overlap (all-day entries never clash)
+const evClash = (a, b) => a.id !== b.id && a.start && b.start && a.start < (b.end || b.start) && b.start < (a.end || a.start);
+const evClashes = (e, day) => e.start ? day.filter(x => evClash(e, x)) : [];
+const evCard = (e, edit, withDay, day) => { const cl = day ? evClashes(e, day) : [];
+  return `<div class="cls ev${isWork(e) ? " wk" : ""}"${edit ? ` data-ev="${esc(e.id)}" tabindex="0" role="button"` : ' style="cursor:default"'}><span class="t">${isWork(e) ? `<span class="pill wkp">${L("工作")}</span> ` : ""}${esc(evWhen(e, withDay))} · ${esc(e.title || evKindL(e))}</span><span class="s">${esc([e.who ? L("负责：{0}", e.who) : "", e.place, e.note].filter(Boolean).join(" · "))}${e.share === false ? ` <span class="pill">${L("只有管理人员看得到")}</span>` : ""}${cl.length ? ` <span class="pill clashp">⚠ ${esc(L("时间和“{0}”重叠", cl.map(x => x.title || evKindL(x)).join("、")))}</span>` : ""}</span></div>`; };
+const ECAL = { f: "" };
+// the home calendar can show everything, only 活动 or only 工作
+const evShow = d => evOn(d).filter(e => !ECAL.f || (ECAL.f === "work") === isWork(e));
+const evDots = ev => { const a = ev.some(e => !isWork(e)), w = ev.some(isWork); return a || w ? `<span class="evds">${a ? `<i class="evd"></i>` : ""}${w ? `<i class="evd w"></i>` : ""}</span>` : ""; };
 function evCalHtml() {
   const t = today(); if (!ECAL.m) Object.assign(ECAL, { m: t.slice(0, 7), d: t });
   const m = ECAL.m, d1 = m + "-01", nxt = addDays(d1, 32).slice(0, 7), lead = (parseD(d1).getDay() + 6) % 7, n = daysBetween(d1, nxt + "-01");
-  let cells = "<span></span>".repeat(lead), cnt = 0;
-  for (let i = 0; i < n; i++) { const d = addDays(d1, i), h = holidayOn(d), ev = evOn(d); if (ev.length) cnt++;
-    cells += `<button type="button" class="cd tcd${ev.length ? " tcv" : ""}${h ? h.off ? " hol" : " holopen" : ""}${d === t ? " tdy" : ""}${d === ECAL.d ? " sel" : ""}" data-ecd="${d}" title="${esc([h?.name, ...ev.map(e => e.title)].filter(Boolean).join(" · "))}"><b>${+d.slice(8)}</b><small>${ev.length ? esc(ev.length > 1 ? L("{0} 个活动", ev.length) : (ev[0].title || "").slice(0, 6)) : h?.off ? esc(L("放假")) : ""}</small></button>`; }
-  const dl = ECAL.d && ECAL.d.startsWith(m) ? ECAL.d : "", day = dl ? evOn(dl) : [];
-  const next = S.events.filter(e => (e.to || e.date) >= t).sort((a, b) => a.date.localeCompare(b.date) || (a.start || "").localeCompare(b.start || "")).slice(0, 5);
+  let cells = "<span></span>".repeat(lead), cnt = 0, cntW = 0;
+  for (let i = 0; i < n; i++) { const d = addDays(d1, i), h = holidayOn(d), ev = evShow(d), na = ev.filter(e => !isWork(e)).length, nw = ev.length - na; if (na) cnt++; if (nw) cntW++;
+    cells += `<button type="button" class="cd tcd${na && nw ? " tcb" : na ? " tcv" : nw ? " tcw" : ""}${h ? h.off ? " hol" : " holopen" : ""}${d === t ? " tdy" : ""}${d === ECAL.d ? " sel" : ""}" data-ecd="${d}" title="${esc([h?.name, ...ev.map(e => `${evKindL(e)}：${e.title || ""}`)].filter(Boolean).join(" · "))}"><b>${+d.slice(8)}</b><small>${ev.length ? esc(ev.length > 1 ? L("{0} 项", ev.length) : (ev[0].title || "").slice(0, 6)) : h?.off ? esc(L("放假")) : ""}</small>${evDots(ev)}</button>`; }
+  const dl = ECAL.d && ECAL.d.startsWith(m) ? ECAL.d : "", day = dl ? evShow(dl) : [], dayAll = dl ? evOn(dl) : [];
+  const next = S.events.filter(e => (e.to || e.date) >= t && (!ECAL.f || (ECAL.f === "work") === isWork(e))).sort((a, b) => a.date.localeCompare(b.date) || (a.start || "").localeCompare(b.start || "")).slice(0, 5);
+  const fl = [["", "全部"], ["ev", "只看活动"], ["work", "只看工作"]];
   return `<section class="panel" data-ecal>
-    <div class="row"><h2>${L("学校日历")}</h2><span class="muted" style="font-size:12.5px">${esc(L("这个月有 {0} 天有活动", cnt))}</span>
+    <div class="row"><h2>${L("学校日历")}</h2><span class="muted" style="font-size:12.5px">${esc(L("这个月：{0} 天有活动，{1} 天有工作", cnt, cntW))}</span>
       <span class="row" style="gap:4px;flex-wrap:nowrap;margin-left:auto"><button type="button" class="btn small" data-ecm="-1" aria-label="${L("上个月")}">‹</button><b style="min-width:6.5em;text-align:center;white-space:nowrap">${esc(monthLabel(m))}</b><button type="button" class="btn small" data-ecm="1" aria-label="${L("下个月")}">›</button>${m !== t.slice(0, 7) ? `<button type="button" class="btn small" data-ecm="0">${L("本月")}</button>` : ""}</span>
-      <button type="button" class="btn primary" data-evnew>${L("＋ 登记活动")}</button></div>
+      <button type="button" class="btn primary" data-evnew>${L("＋ 登记活动")}</button><button type="button" class="btn" data-evnew data-evk="work">${L("＋ 登记工作")}</button></div>
+    <div class="row"><div class="payseg sm" role="group">${fl.map(([v, l]) => `<button type="button" data-ecf="${v}" aria-pressed="${ECAL.f === v}">${L(l)}</button>`).join("")}</div></div>
     <div class="calg tcalg">${WDN.map(x => `<span class="wh">${L(x)}</span>`).join("")}${cells}</div>
-    <div class="row tlegend" style="gap:6px 12px;font-size:12px"><span><i class="lg lg-cv"></i>${L("有活动")}</span><span><i class="lg lg-hol"></i>${L("放假")}</span><span class="muted">${L("老师在自己的日历里也能看到这些活动，改了会马上同步。点一天看那天的活动。")}</span></div>
-    ${dl ? `<div style="display:grid;gap:6px"><div class="row"><b>${esc(dl)} ${esc(wd(dl))}${holidayOn(dl) ? ` · ${esc(holidayOn(dl).name)}` : ""}</b><span class="spacer"></span><button type="button" class="btn small" data-evnew="${dl}">${L("＋ 这天加活动")}</button></div><div class="clslist">${day.map(e => evCard(e, true)).join("") || `<span class="muted">${L("这天没有活动")}</span>`}</div></div>` : ""}
-    ${next.length ? `<div style="display:grid;gap:6px"><b>${L("接下来的活动")}</b><div class="clslist">${next.map(e => evCard(e, true, true)).join("")}</div></div>` : ""}
+    <div class="row tlegend" style="gap:6px 12px;font-size:12px"><span><i class="lg lg-cv"></i>${L("有活动")}</span><span><i class="lg lg-cw"></i>${L("有工作")}</span><span><i class="lg lg-cb"></i>${L("活动和工作同一天")}</span><span><i class="lg lg-hol"></i>${L("放假")}</span><span class="muted">${L("点一天看那天的安排。勾了“老师也能看到”的，老师在自己的日历里也看得到。")}</span></div>
+    ${dl ? `<div style="display:grid;gap:6px"><div class="row"><b>${esc(dl)} ${esc(wd(dl))}${holidayOn(dl) ? ` · ${esc(holidayOn(dl).name)}` : ""}</b><span class="spacer"></span><button type="button" class="btn small" data-evnew="${dl}">${L("＋ 这天加活动")}</button><button type="button" class="btn small" data-evnew="${dl}" data-evk="work">${L("＋ 这天加工作")}</button></div><div class="clslist">${day.map(e => evCard(e, true, false, dayAll)).join("") || `<span class="muted">${L(ECAL.f === "work" ? "这天没有工作" : ECAL.f ? "这天没有活动" : "这天没有活动和工作")}</span>`}</div></div>` : ""}
+    ${next.length ? `<div style="display:grid;gap:6px"><b>${L(ECAL.f === "work" ? "接下来的工作" : ECAL.f ? "接下来的活动" : "接下来的活动和工作")}</b><div class="clslist">${next.map(e => evCard(e, true, true)).join("")}</div></div>` : ""}
   </section>`;
 }
 function evCalClick(t) {
   const box = t.closest("[data-ecal]"), redraw = () => { const b = document.querySelector("[data-ecal]"); if (b) b.outerHTML = evCalHtml(); };
-  const nw = t.closest("[data-evnew]"); if (nw) { evForm(null, nw.dataset.evnew || ECAL.d || today()); return true; }
+  const nw = t.closest("[data-evnew]"); if (nw) { evForm(null, nw.dataset.evnew || ECAL.d || today(), nw.dataset.evk); return true; }
   const ed = t.closest("[data-ev]"); if (ed) { const e = S.events.find(x => x.id === ed.dataset.ev); if (e && !isTch()) evForm(e); return true; }
   if (!box) return false;
   const mv = t.closest("[data-ecm]"); if (mv) { const k = +mv.dataset.ecm, t0 = today(); ECAL.m = k ? addDays(ECAL.m + "-15", k * 30).slice(0, 7) : t0.slice(0, 7); ECAL.d = ECAL.m === t0.slice(0, 7) ? t0 : ECAL.m + "-01"; redraw(); return true; }
   const dd = t.closest("[data-ecd]"); if (dd) { ECAL.d = dd.dataset.ecd; redraw(); return true; }
+  const fb = t.closest("[data-ecf]"); if (fb) { ECAL.f = fb.dataset.ecf; redraw(); return true; }
   return false;
 }
-function evForm(ev, day) {
-  const isNew = !ev; ev = ev || { date: day || today(), share: true };
+function evForm(ev, day, kind) {
+  const isNew = !ev; ev = ev || { date: day || today(), kind: kind === "work" ? "work" : "", share: kind !== "work" };
+  let wk = isWork(ev), shareTouched = !isNew, warned = "";
   const el = openSheet(`<form id="evform" style="display:grid;gap:12px">
-    <div class="row"><h2>${L(isNew ? "登记活动" : "修改活动")}</h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
-    <label class="f">${L("活动名称")}<input name="title" value="${esc(ev.title)}" placeholder="${L("例：家长会、春节活动、HSK 考试")}" required></label>
+    <div class="row"><h2 id="evh"></h2><span class="spacer"></span><button type="button" class="btn" data-close>${L("取消")}</button><button class="btn primary">${L("保存")}</button></div>
+    <div class="row" style="gap:8px"><div class="payseg" role="group"><button type="button" data-evkind="" aria-pressed="${!wk}">${L("活动")}</button><button type="button" data-evkind="work" aria-pressed="${wk}">${L("工作")}</button></div><span class="muted" style="font-size:12.5px" id="evkh"></span></div>
+    <label class="f"><span id="evtl"></span><input name="title" value="${esc(ev.title)}" required></label>
+    <label class="f" id="evwho">${L("负责人")}<input name="who" value="${esc(ev.who)}" placeholder="${L("例：Susi、前台")}"></label>
     <div class="grid2">
       <label class="f">${L("日期")}<input name="date" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(ev.date)}" required></label>
       <label class="f">${L("到（一天的话不用填）")}<input name="to" data-dp readonly autocomplete="off" placeholder="YYYY-MM-DD" value="${esc(ev.to && ev.to !== ev.date ? ev.to : "")}"></label>
@@ -4990,20 +5016,38 @@ function evForm(ev, day) {
     <label class="f">${L("地点")}<input name="place" value="${esc(ev.place)}" placeholder="${L("例：本部、Zoom")}"></label>
     <label class="f">${L("备注")}<textarea name="note" rows="3">${esc(ev.note)}</textarea></label>
     <label class="row" style="gap:8px"><input type="checkbox" name="share" value="1" ${ev.share !== false ? "checked" : ""} style="width:auto"> ${L("老师也能看到")}</label>
-    ${isNew ? "" : `<div class="row"><span class="muted" style="font-size:12.5px">${esc(L("最后修改：{0} · {1}", (ev.updatedAt || ev.createdAt || "").slice(0, 16).replace("T", " "), ev.updatedBy || ev.createdBy || ""))}</span><span class="spacer"></span><button type="button" class="btn small danger" data-del>${L("删除这个活动")}</button></div>`}
+    <div id="evwarn" class="dph"></div>
+    ${isNew ? "" : `<div class="row"><span class="muted" style="font-size:12.5px">${esc(L("最后修改：{0} · {1}", (ev.updatedAt || ev.createdAt || "").slice(0, 16).replace("T", " "), ev.updatedBy || ev.createdBy || ""))}</span><span class="spacer"></span><button type="button" class="btn small danger" data-del>${L("删除")}</button></div>`}
   </form>`, true);
+  const f = $("#evform", el), kindUi = () => {
+    $("#evh", el).textContent = L(isNew ? wk ? "登记工作" : "登记活动" : wk ? "修改工作" : "修改活动");
+    $("#evtl", el).textContent = L(wk ? "要做的工作" : "活动名称");
+    f.elements.title.placeholder = L(wk ? "例：交 HSK 报名表、做下学期课表、买教材" : "例：家长会、春节活动、HSK 考试");
+    $("#evkh", el).textContent = L(wk ? "活动以外办公室要做的事，日历上是蓝色" : "学校的活动，日历上是黄色");
+    $("#evwho", el).hidden = !wk;
+    el.querySelectorAll("[data-evkind]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.evkind === "work") === wk)));
+    if (!shareTouched) f.share.checked = !wk;
+  };
+  kindUi();
+  f.share.addEventListener("change", () => { shareTouched = true; });
   el.addEventListener("click", e => {
+    const kb = e.target.closest("[data-evkind]"); if (kb) { wk = kb.dataset.evkind === "work"; kindUi(); return; }
     if (e.target.closest("[data-close]")) closeSheet();
-    if (e.target.closest("[data-del]")) confirmBox(L("删除这个活动"), L("删除“{0}”？老师那边也会一起消失。", ev.title || ""), async () => { await remove("events", ev.id); closeSheet(); toast(L("已删除")); });
+    if (e.target.closest("[data-del]")) confirmBox(L("删除这一项"), L("删除“{0}”？老师那边也会一起消失。", ev.title || ""), async () => { await remove("events", ev.id); closeSheet(); toast(L("已删除")); });
   });
   $("#evform", el).addEventListener("submit", async e => {
     e.preventDefault(); const fd = new FormData(e.target), g = k => String(fd.get(k) || "").trim(), date = g("date"), to = g("to"), start = g("start"), end = g("end");
-    if (!g("title")) return toast(L("请填写活动名称"));
+    if (!g("title")) return toast(L(wk ? "请填写要做的工作" : "请填写活动名称"));
     if (!date) return toast(L("请填写日期"));
     if (start && end && end <= start) return toast(L("结束时间要晚于开始时间"));
     const now = new Date().toISOString(), me = S.acct?.id || "";
-    const d = { title: g("title"), date, to: to && to > date ? to : date, start, end: start ? end : "", place: g("place"), note: g("note"), share: fd.get("share") === "1",
+    const d = { title: g("title"), kind: wk ? "work" : "", who: wk ? g("who") : "", date, to: to && to > date ? to : date, start, end: start ? end : "", place: g("place"), note: g("note"), share: fd.get("share") === "1",
       createdAt: ev.createdAt || now, createdBy: ev.createdBy || me, ...(isNew ? {} : { updatedAt: now, updatedBy: me }) };
+    // same day is fine; only overlapping times get a warning, and a second click on 保存 saves anyway
+    const me2 = { ...d, id: ev.id || "" }, hit = [];
+    for (let x = d.date; x <= d.to; x = addDays(x, 1)) for (const o of evClashes(me2, evOn(x))) if (!hit.includes(o)) hit.push(o);
+    const key = JSON.stringify([d.date, d.to, d.start, d.end]);
+    if (hit.length && warned !== key) { warned = key; $("#evwarn", el).textContent = "⚠ " + L("和这些时间重叠：{0}。再点一次“保存”仍然保存。", hit.map(o => `${evKindL(o)}「${o.title || ""}」${o.start}${o.end ? "–" + o.end : ""}`).join("；")); $("#evwarn", el).scrollIntoView({ block: "center" }); return; }
     try { await save("events", ev.id || newId("events"), d); closeSheet(); ECAL.m = date.slice(0, 7); ECAL.d = date; render(); toast(L("已保存")); } catch { }
   });
 }
@@ -5019,15 +5063,15 @@ function tCalHtml(tid, mgr) {
   const lead = (parseD(d1).getDay() + 6) % 7, n = daysBetween(d1, nxt + "-01"), t = today();
   let cells = "<span></span>".repeat(lead), days = 0;
   for (let i = 0; i < n; i++) { const d = addDays(d1, i), h = holidayOn(d), a = own.get(d) || 0, b = lost.get(d) || 0, ev = evOn(d); if (a) days++;
-    cells += `<button type="button" class="cd tcd${a ? " on" : b ? " tcv" : ""}${h ? h.off ? " hol" : " holopen" : ""}${d === t ? " tdy" : ""}${d === st.d ? " sel" : ""}" data-tcd="${d}" title="${esc([h?.name, ...ev.map(e => e.title)].filter(Boolean).join(" · "))}"><b>${+d.slice(8)}</b><small>${a ? esc(L("{0} 节", a)) : b ? esc(L("代")) : h?.off ? esc(L("放假")) : ""}</small>${ev.length ? `<i class="evd"></i>` : ""}</button>`; }
+    cells += `<button type="button" class="cd tcd${a ? " on" : b ? " tcv" : ""}${h ? h.off ? " hol" : " holopen" : ""}${d === t ? " tdy" : ""}${d === st.d ? " sel" : ""}" data-tcd="${d}" title="${esc([h?.name, ...ev.map(e => e.title)].filter(Boolean).join(" · "))}"><b>${+d.slice(8)}</b><small>${a ? esc(L("{0} 节", a)) : b ? esc(L("代")) : h?.off ? esc(L("放假")) : ""}</small>${evDots(ev)}</button>`; }
   const dl = st.d && st.d.startsWith(m) ? st.d : "", list = dl ? myDay(tid, dl) : "";
   const subs = mgr && dl ? svLessons(tid, dl, dl) : [], others = mgr ? S.teachers.filter(x => x.id !== tid && tStatus(x) === "在职").sort(byName) : [];
   return `<div class="panel tcal" data-tcal="${esc(tid)}" ${mgr ? 'data-mgr="1"' : ""}>
     <div class="row"><h3>${L(mgr ? "上课日历" : "我的上课日历")}</h3><span class="muted" style="font-size:12.5px">${esc(L("这个月有 {0} 天要上课", days))}</span>
       <span class="row" style="gap:4px;flex-wrap:nowrap;margin-left:auto"><button type="button" class="btn small" data-tcm="-1" aria-label="${L("上个月")}">‹</button><b style="min-width:6.5em;text-align:center;white-space:nowrap">${esc(monthLabel(m))}</b><button type="button" class="btn small" data-tcm="1" aria-label="${L("下个月")}">›</button>${m !== t.slice(0, 7) ? `<button type="button" class="btn small" data-tcm="0">${L("本月")}</button>` : ""}</span></div>
     <div class="calg tcalg">${WDN.map(x => `<span class="wh">${L(x)}</span>`).join("")}${cells}</div>
-    <div class="row tlegend" style="gap:6px 12px;font-size:12px"><span><i class="lg lg-on"></i>${L("要上课")}</span><span><i class="lg lg-cv"></i>${L("别人代课")}</span><span><i class="lg lg-hol"></i>${L("放假")}</span><span><i class="lg lg-ev"></i>${L("学校活动")}</span><span class="muted">${L("没颜色的日子不用上课。点一天看那天的课。")}</span></div>
-    ${dl ? `<div style="display:grid;gap:6px"><b>${esc(dl)} ${esc(wd(dl))}${holidayOn(dl) ? ` · ${esc(holidayOn(dl).name)}` : ""}</b>${evOn(dl).length ? `<div class="clslist">${evOn(dl).map(e => evCard(e, !isTch())).join("")}</div>` : ""}<div class="clslist">${(mgr ? list.replace(/data-att=/g, "data-patt=") : list) || `<span class="muted">${L("这天不用上课")}</span>`}</div>
+    <div class="row tlegend" style="gap:6px 12px;font-size:12px"><span><i class="lg lg-on"></i>${L("要上课")}</span><span><i class="lg lg-cv"></i>${L("别人代课")}</span><span><i class="lg lg-hol"></i>${L("放假")}</span><span><i class="lg lg-ev"></i>${L("学校活动")}</span>${S.events.some(isWork) ? `<span><i class="lg lg-wk"></i>${L("工作")}</span>` : ""}<span class="muted">${L("没颜色的日子不用上课。点一天看那天的课。")}</span></div>
+    ${dl ? `<div style="display:grid;gap:6px"><b>${esc(dl)} ${esc(wd(dl))}${holidayOn(dl) ? ` · ${esc(holidayOn(dl).name)}` : ""}</b>${evOn(dl).length ? `<div class="clslist">${evOn(dl).map(e => evCard(e, !isTch(), false, evOn(dl))).join("")}</div>` : ""}<div class="clslist">${(mgr ? list.replace(/data-att=/g, "data-patt=") : list) || `<span class="muted">${L("这天不用上课")}</span>`}</div>
       ${mgr && subs.length ? `<div class="row" style="gap:8px"><span class="muted" style="font-size:12.5px">${L("这天的课都换成")}</span><select data-tcsubt style="width:auto"><option value="${esc(tid)}">${esc(L("{0}（原老师）", tdisp(tch(tid))))}</option>${others.map(x => `<option value="${x.id}">${esc(tboth(x))}</option>`).join("")}</select><button type="button" class="btn small primary" data-tcsub>${L("保存代课")}</button></div>` : ""}</div>` : ""}
   </div>`;
 }
@@ -5531,6 +5575,7 @@ Object.assign(ES, {"新的上课时间从哪天起用": "Desde qué día rige el
 Object.assign(ES, {"今天的课下课以后才算；合作学校自己放假的日子、老师离职或休假又没人代课的课也不算。": "Las clases de hoy cuentan cuando terminan; no cuentan los días de vacaciones del colegio aliado ni las clases de un profesor de licencia o retirado sin reemplazo."});
 Object.assign(ES, {"这次的改动从哪天起算": "Estos cambios cuentan desde", "新加的时间从这天开始算课时，删掉或改掉的时间算到前一天为止。以前已经上过的课时不会变。": "Los horarios nuevos cuentan desde ese día y los que se quitan o cambian, hasta el día anterior. Las horas ya dadas no cambian.", "状态从哪天起": "Estado desde", "离职、休假从这天起不算课时（有人代课的照算给代课老师）。": "Desde ese día no cuentan horas por licencia o salida (si hay reemplazo, cuentan para el reemplazo).", "学校自己的放假": "Vacaciones del colegio", "合作学校放寒暑假、考试周、停课的日子。这几天老师在这所学校的课不算课时，课表上也不显示。": "Vacaciones, semanas de exámenes o días sin clases del colegio aliado. Esos días las clases allí no cuentan horas ni salen en el horario.", "＋ 添加放假": "＋ Añadir vacaciones", "例：寒假、考试周": "Ej.: vacaciones, exámenes"});
 Object.assign(ES, {"排序": "Orden", "按 Nivel": "Por nivel", "按班号": "Por número de grupo", "显示": "Mostrar", "网课": "En línea", "小孩": "Niños", "本地班": "Presenciales", "这一类现在没有班。": "No hay grupos de este tipo ahora."});
+Object.assign(ES, {"工作": "Tarea", "负责：{0}": "A cargo: {0}", "时间和“{0}”重叠": "Se cruza con «{0}»", "{0} 项": "{0}", "全部": "Todo", "只看活动": "Solo actividades", "只看工作": "Solo tareas", "这个月：{0} 天有活动，{1} 天有工作": "Este mes: {0} días con actividades, {1} con tareas", "＋ 登记工作": "＋ Registrar tarea", "有工作": "Con tarea", "活动和工作同一天": "Actividad y tarea el mismo día", "＋ 这天加工作": "＋ Tarea este día", "这天没有工作": "Sin tareas este día", "这天没有活动和工作": "Sin actividades ni tareas este día", "接下来的工作": "Próximas tareas", "接下来的活动和工作": "Próximas actividades y tareas", "负责人": "A cargo", "例：Susi、前台": "Ej.: Susi, recepción", "登记工作": "Registrar tarea", "修改工作": "Editar tarea", "要做的工作": "Tarea por hacer", "例：交 HSK 报名表、做下学期课表、买教材": "Ej.: enviar inscripciones HSK, armar el horario, comprar libros", "活动以外办公室要做的事，日历上是蓝色": "Trabajo de la oficina aparte de las actividades; sale en azul", "学校的活动，日历上是黄色": "Actividad de la escuela; sale en amarillo", "请填写要做的工作": "Escribe la tarea", "和这些时间重叠：{0}。再点一次“保存”仍然保存。": "Se cruza en horario con: {0}. Pulsa «Guardar» otra vez para guardar igual.", "删除这一项": "Eliminar", "点一天看那天的安排。勾了“老师也能看到”的，老师在自己的日历里也看得到。": "Toca un día para ver lo que hay. Lo marcado «Los profesores también la ven» aparece también en su calendario."});
 Object.assign(ES, {"学校日历": "Calendario de la escuela", "这个月有 {0} 天有活动": "{0} días con actividades este mes", "＋ 登记活动": "＋ Registrar actividad", "有活动": "Con actividad", "老师在自己的日历里也能看到这些活动，改了会马上同步。点一天看那天的活动。": "Los profesores también ven estas actividades en su calendario y los cambios se sincronizan al instante. Toca un día para ver sus actividades.", "＋ 这天加活动": "＋ Actividad este día", "这天没有活动": "Sin actividades este día", "接下来的活动": "Próximas actividades", "{0} 个活动": "{0} actividades", "全天": "Todo el día", "活动": "Actividad", "学校活动": "Actividad de la escuela", "只有管理人员看得到": "Solo la oficina", "登记活动": "Registrar actividad", "修改活动": "Editar actividad", "活动名称": "Nombre de la actividad", "例：家长会、春节活动、HSK 考试": "Ej.: reunión de padres, Año Nuevo Chino, examen HSK","开始时间（全天的话不用填）": "Hora de inicio (vacío si es todo el día)", "结束时间": "Hora de fin", "地点": "Lugar", "例：本部、Zoom": "Ej.: sede principal, Zoom", "老师也能看到": "Los profesores también la ven", "删除这个活动": "Eliminar actividad", "删除“{0}”？老师那边也会一起消失。": "¿Eliminar «{0}»? También desaparece para los profesores.", "请填写活动名称": "Escribe el nombre de la actividad"});
 Object.assign(ES, {"上课日历": "Calendario de clases", "我的上课日历": "Mi calendario de clases", "这个月有 {0} 天要上课": "{0} días con clases este mes", "要上课": "Con clases", "别人代课": "Lo reemplazan", "代": "Reempl.", "没颜色的日子不用上课。点一天看那天的课。": "Los días sin color no hay clases. Toca un día para ver sus clases.", "这天不用上课": "Este día no hay clases", "这天的课都换成": "Todas las clases de este día las da", "本月": "Este mes"});
 Object.assign(ES, {"＋ 临时上课": "＋ Clase suelta", "＋ 加进这个班": "＋ Añadir al grupo", "只上这一节": "Solo esta clase", "临时": "Suelta", "临时上这一节的学生：搜名字、学号或电话": "Estudiante solo para esta clase: busca nombre, código o teléfono", "加进这个班的学生：搜名字、学号或电话": "Estudiante para todo el grupo: busca nombre, código o teléfono", "{0} 临时上这一节": "{0} toma solo esta clase"});
