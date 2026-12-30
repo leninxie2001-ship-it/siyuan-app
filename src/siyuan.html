@@ -472,7 +472,7 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5 .a5logo { position: absolute; left: 44px; top: 36px; display: flex; align-items: center; gap: 11px; font-size: 12px; color: #4b5a53; line-height: 1.35 } .a5 .a5logo img { width: 50px; height: 50px; border-radius: 50%; background: #fff } .a5 .a5logo b { display: block; font-family: "Noto Serif SC", serif; font-size: 19px; letter-spacing: .12em; color: #13382e }
 .a5 .a5head { position: absolute; left: 44px; top: 108px; width: 440px } .a5 .a5kick { font-family: "Great Vibes", cursive; font-size: 36px; color: #c9a24b; line-height: 1 }
 .a5 h2, #pdfroot .a5 h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 64px; line-height: 1.1; margin: 6px 0 0; color: #13382e; border: 0; padding: 0; white-space: nowrap } .a5 h2 span { color: #0f6e5a }
-.a5 .a5sub { font-size: 16px; font-weight: 600; margin-top: 8px } .a5 ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px } .a5 li { position: relative; padding-left: 22px; font-size: 14px; font-weight: 600 } .a5 li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 9px; height: 9px; background: #c9a24b; transform: rotate(45deg) }
+.a5 .a5sub { font-size: 16px; font-weight: 600; margin-top: 8px } .a5 ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 6px } .a5 ul.sp { margin-top: 18px; gap: 12px } .a5 li { position: relative; padding-left: 22px; font-size: 14px; font-weight: 600 } .a5 li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 9px; height: 9px; background: #c9a24b; transform: rotate(45deg) }
 .a5 .a5bs { position: absolute; left: 40px; right: 40px; top: 488px; height: 534px; display: flex; flex-direction: column; gap: 10px }
 .a5 .a5b { flex: 1 1 0; max-height: 196px; min-height: 0; display: grid; grid-template-columns: 80px 1fr 136px; gap: 14px; align-items: center; border-radius: 16px; padding: 12px 20px 12px 14px; color: #fff; background: #13382e }
 .a5 .a5b.o { background: #1f3a6e } .a5 .a5b.k { background: #f2b33d; color: #13382e } .a5 .a5b.x { background: #8e2a2e }
@@ -3075,10 +3075,10 @@ const A5_B = [["a", "线下课"], ["o", "线上课"], ["k", "儿童班"], ["x", 
 const A5_CH = { a: "学", o: "线", k: "童", x: "考" };
 const A5_DEF = {
   kicker: "desde 2003 en Ecuador", t1: "Cursos de", t2: "chino mandarín", sub: "Presencial y virtual · desde los 6 años",
-  feats: "Profesores nativos altamente calificados\nCentro autorizado HSK · HSKK · YCT\nAsesoría de becas: pregrado, maestría y PhD\nCon el apoyo de la Embajada China",
+  feats: "Profesores nativos altamente calificados\nCentro autorizado HSK · HSKK · YCT\nAsesoría de becas: pregrado, maestría y PhD",
   a_on: "1", a_tag: "NIVEL 1 · ADULTOS", a_name: "Presencial", a_price: "$298", a_tax: "+ 15% IVA", a_pnote: "48 horas de clases y matrícula", a_mat: "Dos textos físicos $90", a_lines: "",
   o_on: "1", o_tag: "NIVEL 1 · EN LÍNEA", o_name: "Virtual", o_price: "$298", o_tax: "+ 15% IVA", o_pnote: "48 horas de clases y matrícula", o_mat: "Material digital $10", o_lines: "",
-  k_on: "1", k_tag: "CURSO PRESENCIAL", k_name: "Niños", k_price: "", k_tax: "", k_pnote: "", k_mat: "Libros $50 · texto y ejercicios", k_lines: "",
+  k_on: "1", k_tag: "CURSO PRESENCIAL", k_name: "Niños", k_price: "$392.70", k_tax: "", k_pnote: "Incluye libro, IVA y 48 horas de clases", k_mat: "", k_lines: "",
   x_on: "", x_tag: "PREPARACIÓN DE EXAMEN", x_name: "HSK", x_price: "", x_tax: "", x_pnote: "", x_mat: "", x_lines: "",
   matNote: "Los libros sirven para 4 niveles.",
   ai: "Imágenes ilustrativas generadas con IA",
@@ -3121,13 +3121,13 @@ function a5Html(pics = {}) {
     const rowH = rows.map(r => `<div class="a5r${rows.some(r => r.price) ? " pr" : ""}"><b>${esc(r.days)}</b><span>${esc(r.time).split(" o ").join("<br>o ")}</span><span>${esc(r.weeks)}</span><em>${esc(r.st)}</em>${r.price ? `<i>${esc(r.price)}</i>` : ""}</div>`).join("") || `<div class="a5r"><span class="a5none">${esc(L("开课信息里还没有勾这样的班"))}</span></div>`;
     return `<div class="a5b ${b}${ph && P("pic") === "big" ? " big" : ""}"><div class="a5av"${ph ? ` style="background-image:url('${ph}')"` : ""}>${ph ? "" : A5_CH[b]}</div>
       <div class="a5m"><div class="a5tag">${esc(P("tag"))}</div><div class="a5nm">${esc(P("name"))}</div><div class="a5rows">${rows.length ? `<div class="a5r a5h${rows.some(r => r.price) ? " pr" : ""}"><span>Días</span><span>Horario</span><span>Duración</span><span>Inicio</span>${rows.some(r => r.price) ? "<span></span>" : ""}</div>` : ""}${rowH}</div></div>
-      <div class="a5p">${pr ? `<b>${esc(pr)}</b>${P("tax") ? `<small>${esc(P("tax"))}</small>` : ""}` : rows.length && rows.every(r => r.price) ? "" : `<b class="ask">Consulta<br>el precio</b>`}${P("pnote") ? `<span>${esc(P("pnote"))}</span>` : ""}${P("mat") ? `<span class="mat">${esc(P("mat")).replace(/ (?=\S+$)/, "\u00a0")}</span>` : ""}</div></div>`;
+      <div class="a5p">${pr ? `<b>${esc(pr)}</b>${P("tax") ? `<small>${esc(P("tax"))}</small>` : ""}` : rows.length && rows.every(r => r.price) ? "" : `<b class="ask">Consulta<br>el precio</b>`}${P("pnote") ? `<span>${esc(P("pnote")).replace(/(\S) (\d+) /g, "$1 $2\u00a0").replace(/ (?=\S+$)/, "\u00a0")}</span>` : ""}${P("mat") ? `<span class="mat">${esc(P("mat")).replace(/ (?=\S+$)/, "\u00a0")}</span>` : ""}</div></div>`;
   };
   return `<div class="a5${den}">
     <div class="a5pan"></div><div class="a5hero${hero ? "" : " nop"}"${hero ? ` style="background-image:url('${hero}')"` : ""}>${hero ? "" : "中"}</div>
     <div class="a5logo">${logo ? `<img src="${logo}" alt="">` : ""}<span><b>思源中国语学校</b>Siyuan Academia de Lengua China</span></div>
     <div class="a5head"><div class="a5kick">${esc(f.kicker)}</div><h2>${esc(f.t1)}<br><span>${esc(f.t2)}</span></h2><div class="a5sub">${esc(f.sub)}</div>
-      <ul>${flyLines(f.feats).slice(0, 5).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <ul${flyLines(f.feats).length < 4 ? ' class="sp"' : ""}>${flyLines(f.feats).slice(0, 5).map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
     <div class="a5bs">${all.map(block).join("")}</div>
     <div class="a5foot"><div><b>☏ ${esc(f.phone)}</b><br>${esc(f.addr)}</div><div class="a5note">${[f.matNote, f.note].filter(Boolean).map(esc).join("<br>")}</div></div>${f.ai ? `<i class="a5ai">${esc(f.ai)}</i>` : ""}
   </div>`;
