@@ -569,15 +569,15 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.s1.o .fig.framed { left: 478px; top: 524px; bottom: auto; width: 560px; height: 763px; max-width: none }
 .a5.s1.o .live { position: absolute; left: 500px; top: 546px; z-index: 4; background: #E23B3B; font-weight: 700; font-size: 18px; letter-spacing: 2px; padding: 7px 14px; border-radius: 6px }
 .a5.s1.o .hi { position: absolute; left: 420px; top: 700px; z-index: 4; background: #fff; color: #1F3A6E; border-radius: 22px 22px 22px 4px; padding: 13px 22px; box-shadow: 0 8px 20px rgba(0,0,0,.2) } .a5.s1.o .hi b { display: block; font-family: "Noto Serif SC", serif; font-size: 32px; line-height: 1 } .a5.s1.o .hi span { display: block; font-size: 17px; font-weight: 600; margin-top: 4px; color: #4a5f8a }
-.a5.s1.o .col { position: absolute; left: 56px; top: 476px; width: 350px; z-index: 4 }
+.a5.s1.o .col { position: absolute; left: 56px; top: 450px; width: 350px; z-index: 4 }
 .a5.s1.o .scr { font-size: 58px; color: #F6D365; line-height: 1 } .a5.s1.o .sub { font-size: 28px; font-weight: 700; line-height: 1.3; margin-top: 12px }
-.a5.s1.o .ok { margin-top: 16px; font-size: 21px; line-height: 1.85; color: #dbe4f5 } .a5.s1.o .ok span { color: #F6D365; font-weight: 700 }
-.a5.s1.o .pr { margin-top: 18px } .a5.s1.o .pr b { font-size: 58px; color: #F6D365 } .a5.s1.o .pr span { font-size: 16px; line-height: 1.35; color: #dbe4f5; white-space: nowrap }
-.a5.s1.o .pill { margin-top: 20px }
-.a5.s1.o .card { margin-top: 24px; background: #fff; color: #1F3A6E; border-radius: 14px; padding: 18px 22px } .a5.s1.o .card .lab { font-size: 15px; letter-spacing: 3px; color: #6b7ea8; font-weight: 700 }
+.a5.s1.o .ok { margin-top: 12px; font-size: 21px; line-height: 1.6; color: #dbe4f5 } .a5.s1.o .ok span { color: #F6D365; font-weight: 700 }
+.a5.s1.o .pr { margin-top: 12px; flex-direction: column; align-items: flex-start; gap: 6px } .a5.s1.o .pr b { font-size: 58px; color: #F6D365 } .a5.s1.o .pr span { font-size: 16px; line-height: 1.35; color: #dbe4f5; white-space: nowrap }
+.a5.s1.o .pill { margin-top: 16px }
+.a5.s1.o .card { margin-top: 18px; background: #fff; color: #1F3A6E; border-radius: 14px; padding: 18px 22px } .a5.s1.o .card .lab { font-size: 15px; letter-spacing: 3px; color: #6b7ea8; font-weight: 700 }
 .a5.s1.o .card .r { padding: 8px 0; border-top: 1px solid #e1e7f2 } .a5.s1.o .card .lab + .r { border-top: 0 } .a5.s1.o .card .r b { display: block; font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 600; font-size: 31px; line-height: 1.18 } .a5.s1.o .card .r em { display: block; font-style: normal; font-size: 19px; font-weight: 700; color: #D9822B; margin-top: 5px } .a5.s1.o .card .r em small { font-size: 16px; color: #6b7ea8 }
 .a5.s1.o.many .card .r b { font-size: 23px } .a5.s1.o.many .card .r em { font-size: 15px } .a5.s1.o.many .ok { line-height: 1.6 }
-.a5.s1.o .ct { margin-top: 18px; color: #dbe4f5; font-size: 18px; line-height: 1.45 } .a5.s1.o .ct b { color: #F6D365 }
+.a5.s1.o .ct { margin-top: 14px; color: #dbe4f5; font-size: 17px; line-height: 1.4 } .a5.s1.o .ct b { color: #F6D365 }
 /* niños */
 .a5.s1.k { background: #EEF5F0 }
 .a5.s1.k .ghost { position: absolute; left: -20px; top: 196px; font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-size: 250px; line-height: .86; color: transparent; -webkit-text-stroke: 2px #bcd7c9; letter-spacing: 6px; z-index: 0; white-space: nowrap }
@@ -3187,12 +3187,12 @@ const A5_CH = { a: "学", o: "线", k: "童", x: "考" };
 const A5_DEF = {
   kicker: "desde 2003 en Ecuador", t1: "Cursos de", t2: "chino mandarín", sub: "Presencial y virtual · desde los 6 años",
   feats: "Profesores nativos altamente calificados\nCentro autorizado HSK · HSKK · YCT\nAsesoría de becas: pregrado, maestría y PhD",
-  a_on: "1", a_pic: "big", a_tag: "NIVEL 1 · ADULTOS", a_name: "Presencial", a_price: "$298", a_tax: "+ 15% IVA", a_pnote: "48 horas de clases y matrícula", a_mat: "Dos textos físicos $90", a_lines: "", a_scr: "para adultos, desde cero", a_feats: "Profesores nativos altamente calificados\nGrupos pequeños\nCentro autorizado HSK · HSKK · YCT",
-  o_on: "1", o_pic: "big", o_tag: "NIVEL 1 · EN LÍNEA", o_name: "Virtual", o_price: "$298", o_tax: "+ 15% IVA", o_pnote: "48 horas de clases y matrícula", o_mat: "Material digital $10", o_ax: "70", o_ay: "25", o_lines: "", o_scr: "clases en vivo desde casa", o_feats: "Clases en vivo, no grabadas\nGrupos pequeños\nDesde cualquier ciudad",
+  a_on: "1", a_pic: "big", a_tag: "NIVEL 1 · ADULTOS", a_name: "Presencial", a_price: "$432.70", a_tax: "", a_pnote: "Incluye 48 horas de clases, matrícula de primer nivel y materiales físicos", a_mat: "", a_lines: "", a_scr: "para adultos, desde cero", a_feats: "Profesores nativos altamente calificados\nGrupos pequeños\nCentro autorizado HSK · HSKK · YCT",
+  o_on: "1", o_pic: "big", o_tag: "NIVEL 1 · EN LÍNEA", o_name: "Virtual", o_price: "$432.70", o_tax: "", o_pnote: "Incluye 48 horas de clases, matrícula de primer nivel y materiales físicos", o_mat: "o libro digital", o_ax: "70", o_ay: "25", o_lines: "", o_scr: "clases en vivo desde casa", o_feats: "Clases en vivo, no grabadas\nGrupos pequeños\nDesde cualquier ciudad",
   k_on: "1", k_pic: "big", k_tag: "CURSO PRESENCIAL", k_name: "Niños", k_price: "$392.70", k_tax: "", k_pnote: "Incluye libro, IVA y 48 horas de clases", k_mat: "", k_lines: "", k_scr: "aprenden jugando", k_feats: "Juegos y canciones\nGrupos pequeños\nCaligrafía y cultura china",
   x_on: "", x_tag: "PREPARACIÓN DE EXAMEN", x_name: "HSK", x_price: "", x_tax: "", x_pnote: "", x_mat: "", x_lines: "", x_scr: "", x_feats: "",
   a1_scr: "para adultos, desde cero", a1_title: "Nivel 1\nPresencial", a1_price: "$432.70", a1_tax: "por nivel", a1_pnote: "o 3 cuotas de $144.23", a1_feats: "48 horas de clases\nMatrícula de primer nivel\nMateriales físicos",
-  o1_tag: "DESDE CASA · 线上课", o1_title: "En línea", o1_scr: "clases en vivo", o1_sub: "Con profesor,\nsin salir de casa", o1_feats: "No grabadas\nGrupos pequeños\nDesde cualquier ciudad", o1_price: "$298", o1_tax: "+ 15% IVA", o1_pnote: "48 horas de clases y matrícula\nMaterial digital $10",
+  o1_tag: "DESDE CASA · 线上课", o1_title: "En línea", o1_scr: "clases en vivo", o1_sub: "Con profesor,\nsin salir de casa", o1_feats: "No grabadas\nGrupos pequeños\nDesde cualquier ciudad", o1_price: "$432.70", o1_tax: "", o1_pnote: "Incluye 48 horas de clases,\nmatrícula y libro físico\no libro digital",
   k1_tag: "NIÑOS · 儿童班", k1_title: "Chino para\nniños", k1_scr: "aprenden jugando", k1_feats: "Juegos y canciones · Grupos pequeños\nCaligrafía y cultura china", k1_price: "$392.70", k1_tax: "", k1_pnote: "Incluye libro, IVA\ny 48 horas de clases",
   matNote: "Los libros sirven para 4 niveles.",
   ai: "Imágenes ilustrativas generadas con IA",
@@ -3201,10 +3201,14 @@ const A5_DEF = {
   phone: "Susana 0992879517 · Javier 099 980 0952", addr: "Hernando Sarmiento N39-30 y Portete, Quito",
 };
 const a5Doc = () => S.flyer.find(x => x.id === "a5") || {};
-const a5 = () => ({ ...A5_DEF, ...a5Doc() });
+// 2026-12-30: adults pay $432.70 everywhere (classes, enrolment, physical books; online may take the digital book);
+// price words saved before then are set aside, so the new ones show without anyone clearing fields
+const A5_PV = 2, A5_PK = ["a_price", "a_tax", "a_pnote", "a_mat", "o_price", "o_tax", "o_pnote", "o_mat", "o1_price", "o1_tax", "o1_pnote"];
+const a5Cur = () => { const { id, ...d } = a5Doc(); if ((+d.pv || 0) < A5_PV) for (const k of A5_PK) delete d[k]; return d; };
+const a5 = () => ({ ...A5_DEF, ...a5Cur() });
 async function a5Save(patch) {
-  const { id, ...cur } = a5Doc();
-  try { await save("flyer", "a5", { ...cur, ...patch, updatedAt: new Date().toISOString(), updatedBy: S.acct?.id || "" }); } catch { }
+  const cur = a5Cur();
+  try { await save("flyer", "a5", { ...cur, ...patch, pv: A5_PV, updatedAt: new Date().toISOString(), updatedBy: S.acct?.id || "" }); } catch { }
 }
 // which ticked classes each block lists: adults' Nivel 1 in the school, every adults' class online, every children's class; the fourth block is written by hand
 const a5Onl = k => locOf(k.locationId)?.type === "线上" || ONLINE_RE.test(`${k.level || ""} ${k.title || ""} ${k.program || ""} ${locOf(k.locationId)?.name || ""}`);
@@ -3235,7 +3239,7 @@ function a5Row(k) {
   const d = k.start ? parseD(k.start) : null, st = d ? `${kStat(k) === "进行中" ? "En curso desde el " : ""}${d.getDate()} de ${ES_MON[d.getMonth()]}` : kWait(k) ? ES_MON[+k.month.slice(5, 7) - 1] : "";
   return { days: lvl1K(k) || kidsK(k) ? days : `${k.level} · ${days}`, time, weeks: weeks ? `${weeks} semanas` : "", st, price: "" };
 }
-// written rows: "Sábado | 09:00–13:00 | 12 semanas | enero | $298" (the price is only for a class priced differently)
+// written rows: "Sábado | 09:00–13:00 | 12 semanas | enero | $350" (the price is only for a class priced differently)
 const a5Own = s => flyLines(s).map(x => { const [days = "", time = "", weeks = "", st = "", price = ""] = x.split("|").map(y => y.trim()); return { days, time, weeks, st, price }; });
 const a5Rows = (f, b) => { const own = a5Own(f[b + "_lines"]); return own.length ? own : a5Ks(b).map(a5Row); };
 // a class whose first day is not one of its class days (a typo in 开课信息 shows up on the poster as a wrong date)
@@ -3332,7 +3336,7 @@ function viewA5() {
     const P = x => b + "_" + x, Q = x => b + "1_" + x, n = a5Ks(b).length;
     return `<div class="a5ed${f[P("on")] ? "" : " off"}"><label class="row" style="gap:8px"><input type="checkbox" data-a5="${P("on")}" ${f[P("on")] ? "checked" : ""}><b>${L(lab)}</b><span class="muted" style="font-size:12.5px">${L("放在海报上")}</span></label>
       ${f[P("on")] ? `<div class="grid2">${inp(P("tag"), "小标签")}${inp(P("name"), "大字")}</div>
-      <div class="grid2">${inp(P("price"), "价格（留空就写“Consulta el precio”）", "$298")}${inp(P("tax"), "价格旁边的小字", "+ 15% IVA")}</div>
+      <div class="grid2">${inp(P("price"), "价格（留空就写“Consulta el precio”）", "$432.70")}${inp(P("tax"), "价格旁边的小字", "+ 15% IVA")}</div>
       <div class="grid2">${inp(P("pnote"), "价格下面的说明")}${inp(P("mat"), "教材费")}</div>
       <p class="muted" style="margin:0;font-size:12.5px">${b === "x" ? esc(L("这一块的班要自己写。")) : esc(L("班级自动取“开课信息”里勾上的{0}（现在 {1} 个班），一个班一行。想自己写就填下面的框。", L(b === "a" ? "线下 Nivel 1" : b === "o" ? "线上成人班" : "儿童班"), n))}</p>
       ${ta(P("lines"), "自己写班级（一行一个班，留空就自动）", 2, "格式：星期 | 时间 | 周数 | 开课日期 | 价格。价格只在这个班跟上面不一样时才填，比如：Sábado | 09:00–13:00 | 12 semanas | enero")}
