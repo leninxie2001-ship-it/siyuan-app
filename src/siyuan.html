@@ -569,6 +569,9 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.sh.k .stk { position: absolute; left: 350px; top: 500px; width: 180px; height: 180px; border-radius: 50%; background: #E86A5C; color: #fff; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-8deg); padding: 14px }
 .a5.sh.k .stk b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; font-size: 42px; line-height: 1 } .a5.sh.k .stk b.ask { font-size: 24px } .a5.sh.k .stk span { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; margin-top: 6px } .a5.sh.k .stk strong { font-weight: 800 }
 .a5.sh.k .col { position: absolute; left: 44px; top: 640px; width: 330px; z-index: 4; color: #13382e } .a5.sh.k .r em { color: #0F6E5A } .a5.sh.k .shp { margin-top: 18px } .a5.sh.k .ct { margin-top: 12px; color: #3d4a44 }
+.a5.sh.a .fig { right: -80px; bottom: 196px; height: 800px; max-width: 480px }
+.a5.sh.o .win { top: 468px; height: 459px } .a5.sh.o .fig { bottom: 196px; height: 520px }
+.a5.sh.o .live { top: 477px } .a5.sh.o .hi { top: 580px }
 /* bottom band of the single A4 pages: why Siyuan + the small print */
 .a5.sh .shb { position: absolute; left: 0; right: 0; bottom: 0; height: 196px; z-index: 7; padding: 20px 44px 12px; display: flex; flex-direction: column; justify-content: space-between }
 .a5.sh .shb.nf { height: 64px }
@@ -576,15 +579,15 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.sh .shwt { font-family: "Great Vibes", cursive; font-size: 34px; line-height: 1 }
 .a5.sh .shwg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 12px }
 .a5.sh .shwg div { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; line-height: 1.3 }
-.a5.sh .shwg i { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-family: "Noto Serif SC", serif; font-size: 22px; font-weight: 700 }
+.a5.sh .shwg i { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-style: normal } .a5.sh .shwg i img { width: 34px; height: 34px; display: block }
 .a5.sh.a .shb { background: #13382e; color: #fff } .a5.sh.a .shwt { color: #c9a24b } .a5.sh.a .shwg i { background: #c9a24b; color: #13382e }
 .a5.sh.o .shb { background: #0F1F42; color: #fff } .a5.sh.o .shwt { color: #F6D365 } .a5.sh.o .shwg i { background: #F6D365; color: #0F1F42 }
 .a5.sh.k .shb { background: #13382e; color: #fff } .a5.sh.k .shwt { color: #f2b33d } .a5.sh.k .shwg i { background: #f2b33d; color: #13382e }
 .a5.sh.a .bot { position: static; margin-top: 16px } .a5.sh.a h2, #pdfroot .a5.sh.a h2 { font-size: 118px } .a5.sh.a h3 { font-size: 66px } .a5.sh.a .ft div { padding: 3px 0 3px 26px; font-size: 17.5px } .a5.sh.a .ft div::before { top: 9px } .a5.sh.a .col { top: 118px } .a5.sh.a.many .ft div { padding: 3px 0 3px 26px; font-size: 16.5px } .a5.sh.a.many h2, #pdfroot .a5.sh.a.many h2 { font-size: 112px } .a5.sh.a.many h3 { font-size: 62px } .a5.sh.o .deco { top: 640px }
 .a5.sh.k .col { top: 690px } .a5.sh.k .stk { top: 520px }
-.a5.sh .fig.framed { object-fit: cover; object-position: 50% 25%; max-width: none }
-.a5.sh.a .fig.framed { right: 40px; left: auto; top: 140px; bottom: auto; width: 340px; height: 600px; border-radius: 170px 170px 20px 20px; border: 5px solid #c9a24b }
-.a5.sh.o .fig.framed { left: 404px; top: 634px; bottom: auto; width: 352px; height: 489px }
+.a5.sh .fig.framed { background-size: cover; background-position: 50% 22%; background-repeat: no-repeat; max-width: none }
+.a5.sh.a .fig.framed { right: 30px; left: auto; top: 130px; bottom: auto; width: 360px; height: 770px; border-radius: 170px 170px 20px 20px; border: 5px solid #c9a24b }
+.a5.sh.o .fig.framed { left: 404px; top: 512px; bottom: auto; width: 352px; height: 415px }
 .a5.sh.k .fig.framed { right: 24px; left: auto; top: 200px; bottom: 0; width: 330px; height: auto; border-radius: 165px 165px 0 0 }
 .a5 .a5ai { position: absolute; right: 44px; bottom: 11px; font-size: 9.5px; color: #8a978f }
 .a5ed { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px } .a5ed.off { background: var(--soft, #f6f7f6) } .a5warn { background: #fff6e0; border: 1px solid #f0c674; border-radius: 8px; padding: 10px 12px; font-size: 13px; display: grid; gap: 4px }
@@ -3202,6 +3205,12 @@ const a5Ks = b => b === "a" ? a5Ad().filter(k => !a5Onl(k)) : b === "o" ? a5Ad()
 const A5_PICL = { photo: "总览右上角的大照片", a_photo: "总览·线下课照片", o_photo: "总览·线上课照片", k_photo: "总览·儿童班照片", a_one: "线下课单页人物", o_one: "线上课单页人物", k_one: "儿童班单页人物" };
 // back to the built-in picture: the upload is kept as <key>_prev, so "用回我上传的" brings it back
 const a5Def = ks => { const f = a5(), o = {}; for (const k of ks) if (f[k]) Object.assign(o, { [k]: "", [k + "_png"]: "", [k + "_prev"]: f[k], [k + "_prevpng"]: f[k + "_png"] || "" }); if (Object.keys(o).length) a5Save(o); };
+// the three little drawings in the "¿Por qué Siyuan?" band: a teacher at a board, a certificate with a seal, a graduation cap
+const A5_ICO = [
+  '<rect x="7" y="8" width="34" height="21" rx="2"/><path d="M12 15h12M12 21h8"/><circle cx="33" cy="30" r="5"/><path d="M24 43c1-6 5-8 9-8s8 2 9 8"/>',
+  '<rect x="6" y="9" width="36" height="26" rx="2"/><path d="M12 17h18M12 23h12"/><circle cx="33" cy="30" r="5"/><path d="M30 34l-2 9 5-3 5 3-2-9"/>',
+  '<path d="M4 18l20-9 20 9-20 9z"/><path d="M12 22v9c0 3 6 6 12 6s12-3 12-6v-9"/><path d="M42 19v11"/><circle cx="42" cy="32" r="2"/>'
+], A5_ICO_C = { a: "#13382e", o: "#0F1F42", k: "#13382e" };
 const A5_PIC = { photo: "promo/figure_a.webp", a_photo: "promo/photo_a.jpg", o_photo: "promo/photo_o.jpg", k_photo: "promo/photo_k.jpg", a_one: "promo/figure_a.webp", o_one: "promo/figure_o.webp", k_one: "promo/figure_k.webp" };
 // one class as columns: days, hours (several hours on the same days are offered as "16:00–18:00 o 18:00–20:00"), weeks, first day
 function a5Row(k) {
@@ -3235,8 +3244,9 @@ function a5One(b, pics = {}) {
   const cls = rows.map(r => `<div class="r"><b>${[esc(r.days), r.time.split(" o ").map(t => `<span class="nw">${esc(t)}</span>`).join(" o ")].filter(Boolean).join(" · ")}${r.price ? ` <i>${esc(r.price)}</i>` : ""}</b><span>${r.st ? `<em>${/^En curso/.test(r.st) ? "" : `Inicia ${/\d/.test(r.st) ? "el" : "en"} `}${esc(r.st)}</em>` : ""}${r.st && r.weeks ? " · " : ""}${esc(r.weeks)}</span></div>`).join("") || `<div class="r"><b>Horarios por confirmar</b><span>Consúltanos por WhatsApp</span></div>`;
   const price = pr ? `<b>${esc(pr)}</b><span>${P("tax") ? `<strong>${esc(P("tax"))}</strong>` : ""}${P("pnote") ? `${P("tax") ? "<br>" : ""}${a5Price(P("pnote"))}` : ""}</span>` : rows.length && rows.every(r => r.price) ? "" : `<b class="ask">Consulta el precio</b>`;
   const brand = `<div class="a5logo">${logo ? `<img src="${logo}" alt="">` : ""}<span><b>思源中国语学校</b>Siyuan Academia de Lengua China</span></div>`;
-  const fig = ph ? `<img class="fig${cut ? "" : " framed"}" src="${ph}" alt="">` : `<div class="fig nop">${A5_CH[b]}</div>`;
-  const why = flyLines(f.feats).slice(0, 3), ICO = ["师", "考", "奖"];
+  const fig = ph ? cut ? `<img class="fig" src="${ph}" alt="">` : `<div class="fig framed" style="background-image:url('${ph}')"></div>` : `<div class="fig nop">${A5_CH[b]}</div>`;
+  const why = flyLines(f.feats).slice(0, 3), ic = A5_ICO_C[b] || "#13382e";
+  const ICO = A5_ICO.map(d => `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96" fill="none" stroke="${ic}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`)}" alt="">`);
   const foot = `<div class="shb${why.length ? "" : " nf"}">${why.length ? `<div class="shw"><div class="shwt">¿Por qué Siyuan?</div><div class="shwg">${why.map((x, i) => `<div><i>${ICO[i]}</i><span>${esc(x)}</span></div>`).join("")}</div></div>` : ""}<div class="shf">${f.note ? esc(f.note) : ""}${f.ai ? `<i>${esc(f.ai)}</i>` : ""}</div></div>`;
   const mat = P("mat") ? `<div class="shm">${a5Price(P("mat"))}</div>` : "";
   const pill = (bg, fg) => `<div class="shp" style="background:${bg};color:${fg}">Inscríbete <i style="background:${fg};color:${bg}">→</i></div>`;
