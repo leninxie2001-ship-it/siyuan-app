@@ -529,7 +529,8 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.sh h2, #pdfroot .a5.sh h2, .a5.sh h3 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; margin: 0; padding: 0; border: 0; line-height: .95; white-space: nowrap }
 .a5.sh .scr { font-family: "Great Vibes", cursive; line-height: 1.1 } .a5.sh .ct { font-size: 14.5px; line-height: 1.5 } .a5.sh .ct .ph { white-space: nowrap; font-weight: 700 }
 .a5.sh .shp { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 10px 18px; border-radius: 5px } .a5.sh .shp i { display: inline-block; width: 22px; height: 22px; border-radius: 50%; font-style: normal; font-size: 14px; text-align: center; line-height: 22px }
-.a5.sh .shf { position: absolute; left: 44px; right: 44px; bottom: 12px; font-size: 10.5px; color: #6b7a73; z-index: 5; display: flex; justify-content: space-between; gap: 16px } .a5.sh .shf i { font-size: 9.5px; white-space: nowrap }
+.a5.sh .shf { position: absolute; left: 44px; width: 330px; bottom: 12px; font-size: 10.5px; line-height: 1.4; color: #6b7a73; z-index: 5; display: flex; flex-direction: column; gap: 2px } .a5.sh .shf i { font-size: 9.5px }
+.a5.sh .r b span.nw, .a5.sh.many .r b span.nw { display: inline; white-space: nowrap; font-size: inherit; font-weight: inherit; margin: 0 }
 .a5.sh .cls .r, .a5.sh .card .r { padding: 7px 0; border-top: 1px solid rgba(19,56,46,.15) } .a5.sh .r:first-child { border-top: 0 } .a5.sh .r b { display: block; font-size: 18px; line-height: 1.3 } .a5.sh .r span { display: block; font-size: 14.5px; font-weight: 600; margin-top: 2px } .a5.sh .r em { font-style: normal } .a5.sh .r i { font-style: normal; color: #A3262A }
 .a5.sh.many .r { padding: 4px 0 } .a5.sh.many .r b { font-size: 15px } .a5.sh.many .r span { font-size: 12.5px }
 .a5.sh .shm { font-size: 13px; font-weight: 600; margin-top: 6px; opacity: .85 }
@@ -542,7 +543,7 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.sh.a .pr { margin-top: 24px; color: #13382e } .a5.sh.a .pr b { font-size: 56px } .a5.sh.a .pr span { color: #3d4a44 }
 .a5.sh.a .ft { margin-top: 16px } .a5.sh.a .ft div { position: relative; padding: 5px 0 5px 26px; font-size: 18.5px; font-weight: 600 } .a5.sh.a .ft div::before { content: ""; position: absolute; left: 0; top: 11px; width: 12px; height: 12px; background: #c9a24b; transform: rotate(45deg) }
 .a5.sh.a .cls { margin-top: 22px; border-top: 2px solid #c9a24b; padding-top: 4px } .a5.sh.a .r em { color: #b0832a }
-.a5.sh.a .bot { position: absolute; left: 44px; bottom: 52px; z-index: 4 } .a5.sh.a .ct { margin-top: 12px; color: #3d4a44 } .a5.sh.a .ct b { color: #13382e }
+.a5.sh.a .bot { position: absolute; left: 44px; bottom: 74px; z-index: 4 } .a5.sh.a .ct { margin-top: 12px; color: #3d4a44 } .a5.sh.a .ct b { color: #13382e }
 /* en línea */
 .a5.sh.o { background: #1F3A6E; color: #fff } .a5.sh.o .deco { position: absolute; left: -110px; top: 760px; width: 380px; height: 380px; border-radius: 50%; background: #26457F }
 .a5.sh.o .a5logo, .a5.sh.o .a5logo b, .a5.sh.k .a5logo b { color: inherit } .a5.sh.o .a5logo b { color: #fff } .a5.sh.o .a5logo { color: #d6e1f5 }
@@ -551,20 +552,20 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.sh.o .win { position: absolute; left: 404px; top: 590px; width: 352px; height: 600px; border-radius: 24px; background: linear-gradient(#E6EFFA, #C9DAF1); overflow: hidden; z-index: 2 }
 .a5.sh.o .bar { height: 44px; background: #0F1F42; display: flex; align-items: center; padding: 0 18px; gap: 8px } .a5.sh.o .bar i { width: 11px; height: 11px; border-radius: 50%; background: #E86A5C } .a5.sh.o .bar i + i { background: #F6D365 } .a5.sh.o .bar i + i + i { background: #7DC4B0 } .a5.sh.o .bar span { margin-left: auto; color: #cdd8ee; font-size: 14px; font-weight: 600 }
 .a5.sh.o .fig { left: 400px; bottom: 0; height: 610px; max-width: 390px }
-.a5.sh.o .live { position: absolute; left: 420px; top: 650px; z-index: 4; background: #E23B3B; font-weight: 700; font-size: 14px; letter-spacing: 2px; padding: 6px 12px; border-radius: 5px }
-.a5.sh.o .hi { position: absolute; left: 652px; top: 600px; z-index: 4; background: #fff; color: #1F3A6E; border-radius: 18px 18px 18px 4px; padding: 10px 16px } .a5.sh.o .hi b { display: block; font-family: "Noto Serif SC", serif; font-size: 26px; line-height: 1 } .a5.sh.o .hi span { display: block; font-size: 13px; font-weight: 600; margin-top: 3px; color: #4a5f8a }
+.a5.sh.o .live { position: absolute; left: 662px; top: 599px; z-index: 4; background: #E23B3B; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; padding: 5px 9px; border-radius: 5px }
+.a5.sh.o .hi { position: absolute; left: 652px; top: 700px; z-index: 4; background: #fff; color: #1F3A6E; border-radius: 18px 18px 18px 4px; padding: 10px 16px } .a5.sh.o .hi b { display: block; font-family: "Noto Serif SC", serif; font-size: 26px; line-height: 1 } .a5.sh.o .hi span { display: block; font-size: 13px; font-weight: 600; margin-top: 3px; color: #4a5f8a }
 .a5.sh.o .col { position: absolute; left: 44px; top: 330px; width: 320px; z-index: 4 } .a5.sh.o .scr { font-size: 44px; color: #F6D365 }
 .a5.sh.o .ok { margin-top: 8px; font-size: 17px; line-height: 1.75; color: #dbe4f5 } .a5.sh.o .ok span { color: #F6D365; font-weight: 700 }
 .a5.sh.o .pr { margin-top: 14px } .a5.sh.o .pr b { color: #F6D365 } .a5.sh.o .pr span { color: #dbe4f5 } .a5.sh.o .shm { color: #dbe4f5 } .a5.sh.o .shp { margin-top: 14px }
 .a5.sh.o .card { margin-top: 16px; background: #fff; color: #1F3A6E; border-radius: 12px; padding: 12px 18px } .a5.sh.o .card .lab { font-size: 12px; letter-spacing: .2em; color: #6b7ea8; font-weight: 700 } .a5.sh.o .card .r { border-color: #e1e7f2 } .a5.sh.o .card .r b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 600; font-size: 19px } .a5.sh.o .r em { color: #D9822B }
 .a5.sh.o .ct { margin-top: 14px; color: #dbe4f5 } .a5.sh.o .shf { color: #aebbd8 }
 /* niños */
-.a5.sh.k { background: #EEF5F0 } .a5.sh.k .ghost { position: absolute; left: -16px; top: 110px; font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-size: 190px; line-height: .88; color: transparent; -webkit-text-stroke: 2px #bcd7c9; letter-spacing: 4px; z-index: 0; white-space: nowrap }
+.a5.sh.k { background: #EEF5F0 } .a5.sh.k .ghost { position: absolute; left: -16px; top: 176px; font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-size: 190px; line-height: .88; color: transparent; -webkit-text-stroke: 2px #bcd7c9; letter-spacing: 4px; z-index: 0; white-space: nowrap }
 .a5.sh.k .arch { position: absolute; right: 24px; top: 200px; width: 330px; bottom: 0; background: #f2b33d; border-radius: 165px 165px 0 0; z-index: 1 }
 .a5.sh.k .star { position: absolute; right: 44px; top: 170px; font-size: 56px; color: #E86A5C; font-weight: 700; z-index: 2 } .a5.sh.k .dot { position: absolute; border-radius: 50%; z-index: 2 } .a5.sh.k .d1 { right: 372px; top: 236px; width: 28px; height: 28px; background: #7DC4B0 } .a5.sh.k .d2 { right: 12px; top: 560px; width: 18px; height: 18px; background: #E86A5C }
 .a5.sh.k .fig { right: -6px; bottom: 0; height: 690px; max-width: 440px }
 .a5.sh.k .box { position: absolute; left: 44px; top: 230px; width: 430px; background: #13382e; color: #fff; padding: 28px 32px 26px; z-index: 4 } .a5.sh.k .tag { font-size: 14px; letter-spacing: .2em; font-weight: 700; color: #f2b33d }
-.a5.sh.k h2, #pdfroot .a5.sh.k h2 { font-size: 96px; margin-top: 10px; color: #fff } .a5.sh.k .scr { font-size: 40px; color: #f2b33d; margin-top: 2px } .a5.sh.k .ft { font-size: 16px; line-height: 1.6; margin-top: 6px; color: #dbe9e2 }
+.a5.sh.k h2, #pdfroot .a5.sh.k h2 { font-size: 96px; margin-top: 28px; line-height: 1; color: #fff } .a5.sh.k .scr { font-size: 40px; color: #f2b33d; margin-top: 2px } .a5.sh.k .ft { font-size: 16px; line-height: 1.6; margin-top: 6px; color: #dbe9e2 }
 .a5.sh.k .stk { position: absolute; left: 350px; top: 500px; width: 180px; height: 180px; border-radius: 50%; background: #E86A5C; color: #fff; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-8deg); padding: 14px }
 .a5.sh.k .stk b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; font-size: 42px; line-height: 1 } .a5.sh.k .stk b.ask { font-size: 24px } .a5.sh.k .stk span { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; margin-top: 6px } .a5.sh.k .stk strong { font-weight: 800 }
 .a5.sh.k .col { position: absolute; left: 44px; top: 640px; width: 330px; z-index: 4; color: #13382e } .a5.sh.k .r em { color: #0F6E5A } .a5.sh.k .shp { margin-top: 18px } .a5.sh.k .ct { margin-top: 12px; color: #3d4a44 }
@@ -3205,7 +3206,7 @@ function a5One(b, pics = {}) {
   const f = a5(), logo = $(".brand .seal")?.src || "", src = id => id ? pics[id] || blobUrl(id) : "";
   const P = x => f[b + "_" + x], ph = src(P("one") || P("photo")), rows = a5Rows(f, b), pr = String(P("price") || "").trim();
   const many = rows.length > 2 ? " many" : "", feats = flyLines(P("feats")).slice(0, 4);
-  const cls = rows.map(r => `<div class="r"><b>${esc([r.days, r.time].filter(Boolean).join(" · "))}${r.price ? ` <i>${esc(r.price)}</i>` : ""}</b><span>${r.st ? `<em>Inicia el ${esc(r.st)}</em>` : ""}${r.st && r.weeks ? " · " : ""}${esc(r.weeks)}</span></div>`).join("") || `<div class="r"><span>${esc(L("开课信息里还没有勾这样的班"))}</span></div>`;
+  const cls = rows.map(r => `<div class="r"><b>${[esc(r.days), r.time.split(" o ").map(t => `<span class="nw">${esc(t)}</span>`).join(" o ")].filter(Boolean).join(" · ")}${r.price ? ` <i>${esc(r.price)}</i>` : ""}</b><span>${r.st ? `<em>Inicia el ${esc(r.st)}</em>` : ""}${r.st && r.weeks ? " · " : ""}${esc(r.weeks)}</span></div>`).join("") || `<div class="r"><span>${esc(L("开课信息里还没有勾这样的班"))}</span></div>`;
   const price = pr ? `<b>${esc(pr)}</b><span>${P("tax") ? `<strong>${esc(P("tax"))}</strong>` : ""}${P("pnote") ? `${P("tax") ? "<br>" : ""}${a5Price(P("pnote"))}` : ""}</span>` : rows.length && rows.every(r => r.price) ? "" : `<b class="ask">Consulta el precio</b>`;
   const brand = `<div class="a5logo">${logo ? `<img src="${logo}" alt="">` : ""}<span><b>思源中国语学校</b>Siyuan Academia de Lengua China</span></div>`;
   const fig = ph ? `<img class="fig" src="${ph}" alt="">` : `<div class="fig nop">${A5_CH[b]}</div>`;
@@ -3215,7 +3216,7 @@ function a5One(b, pics = {}) {
   if (b === "o") return `<div class="a5 sh o${many}">
     <div class="deco"></div>${brand}<div class="tag">${esc(P("tag"))}</div>
     <h2 style="font-size:${Math.min(190, Math.round(1400 / Math.max(4, String(P("name") || "").length)))}px">${esc(P("name"))}</h2>
-    <div class="win"><div class="bar"><i></i><i></i><i></i><span>中文课</span></div></div>${fig}
+    <div class="win"><div class="bar"><i></i><i></i><i></i></div></div>${fig}
     <div class="live">● EN VIVO</div><div class="hi"><b>你好！</b><span>Nǐ hǎo</span></div>
     <div class="col">${P("scr") ? `<div class="scr">${esc(P("scr"))}</div>` : ""}<div class="ok">${feats.map(x => `<div><span>✓</span> ${esc(x)}</div>`).join("")}</div>
       <div class="pr">${price}</div>${mat}${pill("#F6D365", "#1F3A6E")}
