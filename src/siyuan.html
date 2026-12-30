@@ -524,71 +524,76 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .a5.one .o-cta { position: absolute; left: 44px; right: 44px; top: 972px; height: 60px; border-radius: 16px; background: #13382e; color: #fff; display: flex; align-items: center; justify-content: space-between; padding: 0 26px }
 .a5.one.o .o-cta { background: #1f3a6e } .a5.one.k .o-cta { background: #f2b33d; color: #13382e } .a5.one .o-cta b { font-family: Anton, Impact, sans-serif; font-weight: 400; font-size: 28px; letter-spacing: .03em; text-transform: uppercase } .a5.one .o-cta span { font-size: 18px; font-weight: 700 }
 .a5.one .a5foot { font-size: 14px }
-.a5.sh .a5logo { z-index: 5 } .a5.sh .fig { position: absolute; z-index: 3; object-fit: contain; object-position: bottom }
-.a5.sh .fig.nop { display: grid; place-items: center; font-family: "Noto Serif SC", serif; font-size: 200px; color: #c9a24b; width: 300px; height: 400px; right: 40px; bottom: 120px }
-.a5.sh h2, #pdfroot .a5.sh h2, .a5.sh h3 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; margin: 0; padding: 0; border: 0; line-height: .95; white-space: nowrap }
-.a5.sh .scr { font-family: "Great Vibes", cursive; line-height: 1.1 } .a5.sh .ct { font-size: 14.5px; line-height: 1.5 } .a5.sh .ct .ph { white-space: nowrap; font-weight: 700 }
-.a5.sh .shp { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; padding: 10px 18px; border-radius: 5px } .a5.sh .shp i { display: inline-block; width: 22px; height: 22px; border-radius: 50%; font-style: normal; font-size: 14px; text-align: center; line-height: 22px }
-.a5.sh .shf { position: absolute; left: 44px; width: 330px; bottom: 12px; font-size: 10.5px; line-height: 1.4; color: #6b7a73; z-index: 5; display: flex; flex-direction: column; gap: 2px } .a5.sh .shf i { font-size: 9.5px }
-.a5.sh .r b span.nw, .a5.sh.many .r b span.nw { display: inline; white-space: nowrap; font-size: inherit; font-weight: inherit; margin: 0 }
-.a5.sh .cls .r, .a5.sh .card .r { padding: 7px 0; border-top: 1px solid rgba(19,56,46,.15) } .a5.sh .r:first-child { border-top: 0 } .a5.sh .r b { display: block; font-size: 18px; line-height: 1.3 } .a5.sh .r span { display: block; font-size: 14.5px; font-weight: 600; margin-top: 2px } .a5.sh .r em { font-style: normal } .a5.sh .r i { font-style: normal; color: #A3262A }
-.a5.sh.many .r { padding: 4px 0 } .a5.sh.many .r b { font-size: 15px } .a5.sh.many .r span { font-size: 12.5px }
-.a5.sh .shm { font-size: 13px; font-weight: 600; margin-top: 6px; opacity: .85 }
-.a5.sh .pr { display: flex; align-items: center; gap: 12px } .a5.sh .pr b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; font-size: 50px; line-height: 1 } .a5.sh .pr b.ask { font-size: 30px } .a5.sh .pr span { font-size: 14px; line-height: 1.35; font-weight: 600 }
+/* single A4 pages, drawn like the square cards on a 1080-wide page: presencial on ivory with a green column, en línea as a video call on blue, niños on mint under a yellow arch; a band at the foot */
+.a5.s1 { width: 1080px; height: 1527px; background: #F5F2EA }
+.a5.s1 .s1brand { position: absolute; top: 48px; left: 56px; display: flex; align-items: center; gap: 14px; z-index: 6 } .a5.s1 .s1brand img { width: 62px; height: 62px; border-radius: 50%; background: #fff }
+.a5.s1 .s1brand b { display: block; font-family: "Noto Serif SC", serif; font-size: 24px; letter-spacing: 2px; color: #13382E; font-weight: 700 } .a5.s1 .s1brand span { font-size: 15px; color: #4b5a53; letter-spacing: .5px }
+.a5.s1 .ttl, .a5.s1 .t1, .a5.s1 .t2 { font-family: Anton, Impact, sans-serif; line-height: .92; text-transform: uppercase; white-space: nowrap; font-weight: 400 }
+.a5.s1 .scr { font-family: "Great Vibes", cursive; white-space: nowrap; line-height: 1.1 }
+.a5.s1 .pill { display: flex; width: fit-content; align-items: center; gap: 12px; font-weight: 700; font-size: 23px; padding: 13px 24px; border-radius: 4px; letter-spacing: .5px }
+.a5.s1 .pill i { flex: none; display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 15px; font-style: normal; font-size: 17px; line-height: 1 }
+.a5.s1 .ct { font-size: 20px; color: #3d4a44; line-height: 1.55 } .a5.s1 .ct b { color: #13382E }
+.a5.s1 .nw { white-space: nowrap }
+.a5.s1 .fig { position: absolute; z-index: 3; object-fit: contain; object-position: bottom }
+.a5.s1 .fig.framed { background-size: cover; background-position: 50% 22%; background-repeat: no-repeat }
+.a5.s1 .fig.nop { display: grid; place-items: center; font-family: "Noto Serif SC", serif; font-size: 260px; color: #c9a24b; width: 400px; height: 500px; right: 40px; bottom: 380px }
+.a5.s1 .pr { display: flex; align-items: center; gap: 16px } .a5.s1 .pr b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; line-height: 1 } .a5.s1 .pr b.ask { font-size: 40px }
+/* band */
+.a5.s1 .band { position: absolute; left: 0; right: 0; bottom: 0; height: 240px; z-index: 8; padding: 26px 56px 16px; display: flex; flex-direction: column; color: #fff; background: #13382e }
+.a5.s1 .band .bt { font-family: "Great Vibes", cursive; font-size: 46px; line-height: 1; color: #C9A24B }
+.a5.s1 .band .bg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; margin-top: 16px } .a5.s1 .band .bg div { display: flex; align-items: center; gap: 16px; font-size: 20px; font-weight: 600; line-height: 1.3 }
+.a5.s1 .band .bg i { flex: none; width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; background: #C9A24B } .a5.s1 .band .bg i img { width: 46px; height: 46px; display: block }
+.a5.s1 .band .bf { margin-top: auto; display: flex; justify-content: space-between; gap: 30px; font-size: 14px; opacity: .75 } .a5.s1 .band .bf i { font-size: 13px }
+.a5.s1.o .band { background: #0F1F42 } .a5.s1.o .band .bt { color: #F6D365 } .a5.s1.o .band .bg i { background: #F6D365 }
+.a5.s1.k .band .bt { color: #F2B33D } .a5.s1.k .band .bg i { background: #F2B33D }
 /* presencial */
-.a5.sh.a .side { position: absolute; right: 0; top: 0; bottom: 0; width: 290px; background: #13382e } .a5.sh.a .strip { position: absolute; right: 290px; top: 0; bottom: 0; width: 40px; background: #EADFC8 }
-.a5.sh.a .fig { right: -36px; bottom: 0; height: 650px; max-width: 470px }
-.a5.sh.a .col { position: absolute; left: 44px; top: 128px; width: 370px; z-index: 4 } .a5.sh.a .scr { font-size: 40px; color: #c9a24b; white-space: nowrap }
-.a5.sh.a h2, #pdfroot .a5.sh.a h2 { font-size: 128px; color: #13382e; margin-top: 4px } .a5.sh.a h3 { font-size: 72px; color: #A3262A; margin-top: 8px }
-.a5.sh.a .pr { margin-top: 24px; color: #13382e } .a5.sh.a .pr b { font-size: 56px } .a5.sh.a .pr span { color: #3d4a44 }
-.a5.sh.a .ft { margin-top: 16px } .a5.sh.a .ft div { position: relative; padding: 5px 0 5px 26px; font-size: 18.5px; font-weight: 600 } .a5.sh.a .ft div::before { content: ""; position: absolute; left: 0; top: 11px; width: 12px; height: 12px; background: #c9a24b; transform: rotate(45deg) }
-.a5.sh.a .cls { margin-top: 22px; border-top: 2px solid #c9a24b; padding-top: 4px } .a5.sh.a .r em { color: #b0832a }
-.a5.sh.a .bot { position: absolute; left: 44px; bottom: 74px; z-index: 4 } .a5.sh.a .ct { margin-top: 12px; color: #3d4a44 } .a5.sh.a .ct b { color: #13382e }
+.a5.s1.a .sd { position: absolute; right: 0; top: 0; width: 430px; height: 1287px; background: #13382E } .a5.s1.a .st { position: absolute; right: 430px; top: 0; width: 64px; height: 1287px; background: #EADFC8 }
+.a5.s1.a .fig { right: -150px; bottom: 240px; height: 1080px; max-width: 760px }
+.a5.s1.a .fig.framed { right: 40px; top: 170px; bottom: auto; width: 360px; height: 1040px; max-width: none; border-radius: 180px 180px 20px 20px; border: 6px solid #C9A24B }
+.a5.s1.a .col { position: absolute; left: 56px; top: 176px; bottom: 290px; width: 500px; z-index: 4; display: flex; flex-direction: column }
+.a5.s1.a .scr { font-size: 52px; color: #C9A24B; margin-bottom: -2px } .a5.s1.a .t1 { font-size: 184px; color: #13382E } .a5.s1.a .t2 { font-size: 106px; color: #A3262A; margin-top: 4px }
+.a5.s1.a .pr { margin-top: 30px; align-items: flex-end } .a5.s1.a .pr b { font-size: 70px; color: #13382E } .a5.s1.a .pr span { font-size: 21px; color: #3d4a44; line-height: 1.3; padding-bottom: 4px }
+.a5.s1.a .li { margin-top: 14px } .a5.s1.a .li div { font-size: 25px; font-weight: 600; color: #13382E; padding: 6px 0 6px 38px; position: relative } .a5.s1.a .li div::before { content: ""; position: absolute; left: 2px; top: 16px; width: 17px; height: 17px; background: #C9A24B; transform: rotate(45deg) }
+.a5.s1.a .rows { margin-top: 26px } .a5.s1.a .r { margin-top: 16px } .a5.s1.a .r:first-child { margin-top: 0 } .a5.s1.a .r b { display: block; font-size: 25px; color: #13382E; line-height: 1.35 } .a5.s1.a .r em { display: block; font-style: normal; font-size: 25px; font-weight: 700; color: #C9A24B; margin-top: 4px } .a5.s1.a .r em small { font-size: 19px; color: #6b7a73; font-weight: 600 }
+.a5.s1.a.many .r { margin-top: 10px } .a5.s1.a.many .r b, .a5.s1.a.many .r em { font-size: 20px } .a5.s1.a.many .li div { font-size: 21px; padding: 3px 0 3px 36px } .a5.s1.a.many .li div::before { top: 11px } .a5.s1.a.many .t1 { font-size: 160px }
+.a5.s1.a .go { margin-top: auto; padding-top: 20px } .a5.s1.a .go .ct { margin-top: 16px }
 /* en línea */
-.a5.sh.o { background: #1F3A6E; color: #fff } .a5.sh.o .deco { position: absolute; left: -110px; top: 760px; width: 380px; height: 380px; border-radius: 50%; background: #26457F }
-.a5.sh.o .a5logo, .a5.sh.o .a5logo b, .a5.sh.k .a5logo b { color: inherit } .a5.sh.o .a5logo b { color: #fff } .a5.sh.o .a5logo { color: #d6e1f5 }
-.a5.sh.o .tag { position: absolute; right: 44px; top: 50px; font-size: 14px; letter-spacing: .2em; font-weight: 700; color: #F6D365 }
-.a5.sh.o h2, #pdfroot .a5.sh.o h2 { position: absolute; left: 0; right: 0; top: 112px; text-align: center; color: #F6D365; letter-spacing: 4px; z-index: 1 }
-.a5.sh.o .win { position: absolute; left: 404px; top: 590px; width: 352px; height: 600px; border-radius: 24px; background: linear-gradient(#E6EFFA, #C9DAF1); overflow: hidden; z-index: 2 }
-.a5.sh.o .bar { height: 44px; background: #0F1F42; display: flex; align-items: center; padding: 0 18px; gap: 8px } .a5.sh.o .bar i { width: 11px; height: 11px; border-radius: 50%; background: #E86A5C } .a5.sh.o .bar i + i { background: #F6D365 } .a5.sh.o .bar i + i + i { background: #7DC4B0 } .a5.sh.o .bar span { margin-left: auto; color: #cdd8ee; font-size: 14px; font-weight: 600 }
-.a5.sh.o .fig { left: 400px; bottom: 0; height: 610px; max-width: 390px }
-.a5.sh.o .live { position: absolute; left: 662px; top: 599px; z-index: 4; background: #E23B3B; font-weight: 700; font-size: 12px; letter-spacing: 1.5px; padding: 5px 9px; border-radius: 5px }
-.a5.sh.o .hi { position: absolute; left: 652px; top: 700px; z-index: 4; background: #fff; color: #1F3A6E; border-radius: 18px 18px 18px 4px; padding: 10px 16px } .a5.sh.o .hi b { display: block; font-family: "Noto Serif SC", serif; font-size: 26px; line-height: 1 } .a5.sh.o .hi span { display: block; font-size: 13px; font-weight: 600; margin-top: 3px; color: #4a5f8a }
-.a5.sh.o .col { position: absolute; left: 44px; top: 330px; width: 320px; z-index: 4 } .a5.sh.o .scr { font-size: 44px; color: #F6D365 }
-.a5.sh.o .ok { margin-top: 8px; font-size: 17px; line-height: 1.75; color: #dbe4f5 } .a5.sh.o .ok span { color: #F6D365; font-weight: 700 }
-.a5.sh.o .pr { margin-top: 14px } .a5.sh.o .pr b { color: #F6D365 } .a5.sh.o .pr span { color: #dbe4f5 } .a5.sh.o .shm { color: #dbe4f5 } .a5.sh.o .shp { margin-top: 14px }
-.a5.sh.o .card { margin-top: 16px; background: #fff; color: #1F3A6E; border-radius: 12px; padding: 12px 18px } .a5.sh.o .card .lab { font-size: 12px; letter-spacing: .2em; color: #6b7ea8; font-weight: 700 } .a5.sh.o .card .r { border-color: #e1e7f2 } .a5.sh.o .card .r b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 600; font-size: 19px } .a5.sh.o .r em { color: #D9822B }
-.a5.sh.o .ct { margin-top: 14px; color: #dbe4f5 } .a5.sh.o .shf { color: #aebbd8 }
+.a5.s1.o { background: #1F3A6E; color: #fff } .a5.s1.o .s1brand b { color: #fff } .a5.s1.o .s1brand span { color: #d6e1f5 }
+.a5.s1.o .deco { position: absolute; left: -140px; top: 760px; width: 480px; height: 480px; border-radius: 50%; background: #26457F }
+.a5.s1.o .tag { position: absolute; right: 56px; top: 64px; font-size: 18px; letter-spacing: 4px; font-weight: 700; color: #F6D365 }
+.a5.s1.o .ttl { position: absolute; left: 0; width: 1080px; text-align: center; top: 150px; color: #F6D365; letter-spacing: 4px; z-index: 1 }
+.a5.s1.o .win { position: absolute; left: 478px; top: 470px; width: 560px; height: 860px; border-radius: 30px; background: linear-gradient(#E6EFFA, #C9DAF1); z-index: 2; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25) }
+.a5.s1.o .bar { height: 54px; background: #0F1F42; display: flex; align-items: center; padding: 0 22px; gap: 9px } .a5.s1.o .bar i { width: 13px; height: 13px; border-radius: 50%; background: #E86A5C } .a5.s1.o .bar i + i { background: #F6D365 } .a5.s1.o .bar i + i + i { background: #7DC4B0 } .a5.s1.o .bar span { margin-left: auto; color: #cdd8ee; font-size: 17px; font-weight: 600; font-family: "Noto Sans SC", sans-serif }
+.a5.s1.o .fig { left: 520px; bottom: 240px; height: 960px; max-width: 600px }
+.a5.s1.o .fig.framed { left: 478px; top: 524px; bottom: auto; width: 560px; height: 763px; max-width: none }
+.a5.s1.o .live { position: absolute; left: 500px; top: 546px; z-index: 4; background: #E23B3B; font-weight: 700; font-size: 18px; letter-spacing: 2px; padding: 7px 14px; border-radius: 6px }
+.a5.s1.o .hi { position: absolute; left: 420px; top: 700px; z-index: 4; background: #fff; color: #1F3A6E; border-radius: 22px 22px 22px 4px; padding: 13px 22px; box-shadow: 0 8px 20px rgba(0,0,0,.2) } .a5.s1.o .hi b { display: block; font-family: "Noto Serif SC", serif; font-size: 32px; line-height: 1 } .a5.s1.o .hi span { display: block; font-size: 17px; font-weight: 600; margin-top: 4px; color: #4a5f8a }
+.a5.s1.o .col { position: absolute; left: 56px; top: 476px; width: 350px; z-index: 4 }
+.a5.s1.o .scr { font-size: 58px; color: #F6D365; line-height: 1 } .a5.s1.o .sub { font-size: 28px; font-weight: 700; line-height: 1.3; margin-top: 12px }
+.a5.s1.o .ok { margin-top: 16px; font-size: 21px; line-height: 1.85; color: #dbe4f5 } .a5.s1.o .ok span { color: #F6D365; font-weight: 700 }
+.a5.s1.o .pr { margin-top: 18px } .a5.s1.o .pr b { font-size: 58px; color: #F6D365 } .a5.s1.o .pr span { font-size: 16px; line-height: 1.35; color: #dbe4f5; white-space: nowrap }
+.a5.s1.o .pill { margin-top: 20px }
+.a5.s1.o .card { margin-top: 24px; background: #fff; color: #1F3A6E; border-radius: 14px; padding: 18px 22px } .a5.s1.o .card .lab { font-size: 15px; letter-spacing: 3px; color: #6b7ea8; font-weight: 700 }
+.a5.s1.o .card .r { padding: 8px 0; border-top: 1px solid #e1e7f2 } .a5.s1.o .card .lab + .r { border-top: 0 } .a5.s1.o .card .r b { display: block; font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 600; font-size: 31px; line-height: 1.18 } .a5.s1.o .card .r em { display: block; font-style: normal; font-size: 19px; font-weight: 700; color: #D9822B; margin-top: 5px } .a5.s1.o .card .r em small { font-size: 16px; color: #6b7ea8 }
+.a5.s1.o.many .card .r b { font-size: 23px } .a5.s1.o.many .card .r em { font-size: 15px } .a5.s1.o.many .ok { line-height: 1.6 }
+.a5.s1.o .ct { margin-top: 18px; color: #dbe4f5; font-size: 18px; line-height: 1.45 } .a5.s1.o .ct b { color: #F6D365 }
 /* niños */
-.a5.sh.k { background: #EEF5F0 } .a5.sh.k .ghost { position: absolute; left: -16px; top: 176px; font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-size: 190px; line-height: .88; color: transparent; -webkit-text-stroke: 2px #bcd7c9; letter-spacing: 4px; z-index: 0; white-space: nowrap }
-.a5.sh.k .arch { position: absolute; right: 24px; top: 200px; width: 330px; bottom: 0; background: #f2b33d; border-radius: 165px 165px 0 0; z-index: 1 }
-.a5.sh.k .star { position: absolute; right: 44px; top: 170px; font-size: 56px; color: #E86A5C; font-weight: 700; z-index: 2 } .a5.sh.k .dot { position: absolute; border-radius: 50%; z-index: 2 } .a5.sh.k .d1 { right: 372px; top: 236px; width: 28px; height: 28px; background: #7DC4B0 } .a5.sh.k .d2 { right: 12px; top: 560px; width: 18px; height: 18px; background: #E86A5C }
-.a5.sh.k .fig { right: -6px; bottom: 0; height: 690px; max-width: 440px }
-.a5.sh.k .box { position: absolute; left: 44px; top: 230px; width: 430px; background: #13382e; color: #fff; padding: 28px 32px 26px; z-index: 4 } .a5.sh.k .tag { font-size: 14px; letter-spacing: .2em; font-weight: 700; color: #f2b33d }
-.a5.sh.k h2, #pdfroot .a5.sh.k h2 { font-size: 96px; margin-top: 28px; line-height: 1; color: #fff } .a5.sh.k .scr { font-size: 40px; color: #f2b33d; margin-top: 2px } .a5.sh.k .ft { font-size: 16px; line-height: 1.6; margin-top: 6px; color: #dbe9e2 }
-.a5.sh.k .stk { position: absolute; left: 350px; top: 500px; width: 180px; height: 180px; border-radius: 50%; background: #E86A5C; color: #fff; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; transform: rotate(-8deg); padding: 14px }
-.a5.sh.k .stk b { font-family: Oswald, "Arial Narrow", sans-serif; font-weight: 700; font-size: 42px; line-height: 1 } .a5.sh.k .stk b.ask { font-size: 24px } .a5.sh.k .stk span { display: block; font-size: 12px; font-weight: 700; line-height: 1.3; margin-top: 6px } .a5.sh.k .stk strong { font-weight: 800 }
-.a5.sh.k .col { position: absolute; left: 44px; top: 640px; width: 330px; z-index: 4; color: #13382e } .a5.sh.k .r em { color: #0F6E5A } .a5.sh.k .shp { margin-top: 18px } .a5.sh.k .ct { margin-top: 12px; color: #3d4a44 }
-.a5.sh.a .fig { right: -80px; bottom: 196px; height: 800px; max-width: 480px }
-.a5.sh.o .win { top: 468px; height: 459px } .a5.sh.o .fig { bottom: 196px; height: 520px }
-.a5.sh.o .live { top: 477px } .a5.sh.o .hi { top: 580px }
-/* bottom band of the single A4 pages: why Siyuan + the small print */
-.a5.sh .shb { position: absolute; left: 0; right: 0; bottom: 0; height: 196px; z-index: 7; padding: 20px 44px 12px; display: flex; flex-direction: column; justify-content: space-between }
-.a5.sh .shb.nf { height: 64px }
-.a5.sh .shb .shf { position: static; width: auto; flex-direction: row; justify-content: space-between; gap: 20px; color: inherit; opacity: .75 }
-.a5.sh .shwt { font-family: "Great Vibes", cursive; font-size: 34px; line-height: 1 }
-.a5.sh .shwg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 12px }
-.a5.sh .shwg div { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 600; line-height: 1.3 }
-.a5.sh .shwg i { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-style: normal } .a5.sh .shwg i img { width: 34px; height: 34px; display: block }
-.a5.sh.a .shb { background: #13382e; color: #fff } .a5.sh.a .shwt { color: #c9a24b } .a5.sh.a .shwg i { background: #c9a24b; color: #13382e }
-.a5.sh.o .shb { background: #0F1F42; color: #fff } .a5.sh.o .shwt { color: #F6D365 } .a5.sh.o .shwg i { background: #F6D365; color: #0F1F42 }
-.a5.sh.k .shb { background: #13382e; color: #fff } .a5.sh.k .shwt { color: #f2b33d } .a5.sh.k .shwg i { background: #f2b33d; color: #13382e }
-.a5.sh.a .bot { position: static; margin-top: 16px } .a5.sh.a h2, #pdfroot .a5.sh.a h2 { font-size: 118px } .a5.sh.a h3 { font-size: 66px } .a5.sh.a .ft div { padding: 3px 0 3px 26px; font-size: 17.5px } .a5.sh.a .ft div::before { top: 9px } .a5.sh.a .col { top: 118px } .a5.sh.a.many .ft div { padding: 3px 0 3px 26px; font-size: 16.5px } .a5.sh.a.many h2, #pdfroot .a5.sh.a.many h2 { font-size: 112px } .a5.sh.a.many h3 { font-size: 62px } .a5.sh.o .deco { top: 640px }
-.a5.sh.k .col { top: 690px } .a5.sh.k .stk { top: 520px }
-.a5.sh .fig.framed { background-size: cover; background-position: 50% 22%; background-repeat: no-repeat; max-width: none }
-.a5.sh.a .fig.framed { right: 30px; left: auto; top: 130px; bottom: auto; width: 360px; height: 770px; border-radius: 170px 170px 20px 20px; border: 5px solid #c9a24b }
-.a5.sh.o .fig.framed { left: 404px; top: 512px; bottom: auto; width: 352px; height: 415px }
-.a5.sh.k .fig.framed { right: 24px; left: auto; top: 200px; bottom: 0; width: 330px; height: auto; border-radius: 165px 165px 0 0 }
+.a5.s1.k { background: #EEF5F0 }
+.a5.s1.k .ghost { position: absolute; left: -20px; top: 196px; font-family: Anton, Impact, sans-serif; text-transform: uppercase; font-size: 250px; line-height: .86; color: transparent; -webkit-text-stroke: 2px #bcd7c9; letter-spacing: 6px; z-index: 0; white-space: nowrap }
+.a5.s1.k .arch { position: absolute; right: 40px; top: 200px; width: 400px; height: 1087px; background: #F2B33D; border-radius: 200px 200px 0 0; z-index: 1 }
+.a5.s1.k .star { position: absolute; right: 70px; top: 176px; font-size: 72px; color: #E86A5C; z-index: 2; font-weight: 700 }
+.a5.s1.k .dot { position: absolute; border-radius: 50%; z-index: 2 } .a5.s1.k .d1 { right: 432px; top: 250px; width: 34px; height: 34px; background: #7DC4B0 } .a5.s1.k .d2 { right: 18px; top: 650px; width: 22px; height: 22px; background: #E86A5C }
+.a5.s1.k .fig { right: -10px; bottom: 240px; height: 960px; max-width: 640px }
+.a5.s1.k .fig.framed { right: 40px; top: 200px; bottom: 240px; width: 400px; height: auto; max-width: none; border-radius: 200px 200px 0 0 }
+.a5.s1.k .box { position: absolute; left: 56px; top: 320px; width: 570px; background: #13382E; color: #fff; padding: 44px 46px 42px; z-index: 4 }
+.a5.s1.k .box .tag { font-size: 19px; letter-spacing: 4px; font-weight: 700; color: #F2B33D } .a5.s1.k .ttl { font-size: 108px; margin-top: 18px; line-height: 1.2; color: #fff }
+.a5.s1.k .scr { font-size: 50px; color: #F2B33D; margin-top: 6px } .a5.s1.k .ft { font-size: 22px; line-height: 1.7; margin-top: 10px; color: #dbe9e2 }
+.a5.s1.k .stk { position: absolute; left: 600px; top: 930px; width: 224px; height: 224px; border-radius: 50%; background: #E86A5C; color: #fff; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; box-shadow: 0 10px 24px rgba(0,0,0,.18); transform: rotate(-8deg) }
+.a5.s1.k .stk .pr { flex-direction: column; gap: 6px } .a5.s1.k .stk b { font-size: 54px } .a5.s1.k .stk b.ask { font-size: 28px } .a5.s1.k .stk span { font-size: 15px; font-weight: 700; line-height: 1.3 }
+.a5.s1.k .col { position: absolute; left: 56px; top: 1000px; width: 560px; z-index: 4; color: #13382E }
+.a5.s1.k .r { font-size: 22px; margin-top: 8px; line-height: 1.35 } .a5.s1.k .r:first-child { margin-top: 0 } .a5.s1.k .r b { font-weight: 700 } .a5.s1.k .r em { font-style: normal; color: #0F6E5A; font-weight: 600 }
+.a5.s1.k.many .r { font-size: 18px; margin-top: 4px } .a5.s1.k.many .col { top: 980px }
+.a5.s1.k .go { display: flex; align-items: center; gap: 22px; margin-top: 26px } .a5.s1.k .go .ct { font-size: 18px; line-height: 1.4; white-space: nowrap } .a5.s1.k .ad { font-size: 17px; color: #4b5a53; margin-top: 10px }
 .a5 .a5ai { position: absolute; right: 44px; bottom: 11px; font-size: 9.5px; color: #8a978f }
 .a5ed { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px } .a5ed.off { background: var(--soft, #f6f7f6) } .a5warn { background: #fff6e0; border: 1px solid #f0c674; border-radius: 8px; padding: 10px 12px; font-size: 13px; display: grid; gap: 4px }
 .brd { position: relative; width: 720px; height: 900px; overflow: hidden; color: #fff; font-family: "Noto Sans SC", "Segoe UI", Arial, sans-serif; background-repeat: no-repeat }
@@ -2779,7 +2784,7 @@ function viewFlyer() {
   </section>`;
 }
 Object.assign(ES, {"单张 A5 的人物（最好是去掉背景的 PNG；不放就用上面那张）": "Foto grande de la hoja A5 (sin ella se usa la de arriba)", "单张照片 左右": "Foto de la hoja: izquierda/derecha", "单张照片 上下": "Foto de la hoja: arriba/abajo", "总览照片 左右": "Foto del resumen: izquierda/derecha", "总览照片 上下": "Foto del resumen: arriba/abajo"});
-Object.assign(ES, {"A4 海报": "Afiches A4", "总览右上角的大照片": "Foto grande del resumen", "总览·线下课照片": "Resumen · foto presencial", "总览·线上课照片": "Resumen · foto en línea", "总览·儿童班照片": "Resumen · foto niños", "线下课单页人物": "Figura hoja presencial", "线上课单页人物": "Figura hoja en línea", "儿童班单页人物": "Figura hoja niños", "恢复默认图片": "Volver a la imagen incluida", "用回我上传的": "Usar la mía otra vez", "全部恢复默认图片": "Volver a todas las imágenes incluidas", "这些地方用的是你上传的图，盖住了内置的图：": "Aquí se usan imágenes tuyas en lugar de las incluidas:", "总览": "Resumen", "内置的图": "Imagen incluida", "这些课在“开课信息”里没有勾上的班，海报上会写“Horarios por confirmar”：": "Estos cursos no tienen clases marcadas en «Oferta de cursos»; el afiche dirá «Horarios por confirmar»:", "这些班还没填开课日期，海报上只能写月份。到“开课信息”里填上日期，海报会自动更新：": "Estas clases no tienen fecha de inicio; el afiche solo muestra el mes. Pon la fecha en «Oferta de cursos» y el afiche se actualiza:", "这些课的班级是自己写的，不会跟着“开课信息”变。清空“自己写班级”就恢复自动：": "Las clases de estos cursos están escritas a mano y no siguen «Oferta de cursos». Vacía «Clases a mano» para volver a lo automático:", "单页的人物（最好是去掉背景的 PNG；整张照片会放进框里）": "Figura de la hoja (mejor un PNG sin fondo; una foto entera va dentro de un marco)", "单页上的手写字": "Texto manuscrito de la hoja", "单页上的卖点（一行一条，最多 4 条；总览上也会用一行显示）": "Ventajas de la hoja (una por línea, hasta 4; en el resumen se ven en una línea)", "这张大照片、大标题和下面的卖点只用在总览上；每种课的单页用它自己的人物和卖点。": "Esta foto, el título y las ventajas solo salen en el resumen; cada hoja usa su propia figura y ventajas.", "总览上这门课的照片": "Foto de este curso en el resumen", "一套 4 张 A4：总览放所有课；线下、线上、儿童各一张，家长问哪种就发哪张。班级和时间跟着“开课信息”自动变；文字、价格、照片改一次，4 张一起变。": "Un juego de 4 hojas A4: un resumen y una hoja para presencial, en línea y niños. Las clases siguen «Oferta de cursos»; lo que cambies aquí cambia en las 4."});
+Object.assign(ES, {"A4 海报": "Afiches A4", "单页上的字": "Textos de la hoja", "只用在这门课自己那一页，总览不变": "Solo en la hoja de este curso; el resumen no cambia", "大标题（第一行绿色，第二行红色）": "Título (1.ª línea verde, 2.ª roja)", "大标题（一行一行写）": "Título (una línea por renglón)", "手写字": "Texto manuscrito", "手写字下面的粗体字": "Texto en negrita bajo el manuscrito", "价格": "Precio", "价格旁边的说明": "Nota junto al precio", "卖点（一行一条）": "Ventajas (una por línea)", "总览上的卖点（一行一条，总览只显示前两条）": "Ventajas en el resumen (una por línea; se ven las dos primeras)", "总览右上角的大照片": "Foto grande del resumen", "总览·线下课照片": "Resumen · foto presencial", "总览·线上课照片": "Resumen · foto en línea", "总览·儿童班照片": "Resumen · foto niños", "线下课单页人物": "Figura hoja presencial", "线上课单页人物": "Figura hoja en línea", "儿童班单页人物": "Figura hoja niños", "恢复默认图片": "Volver a la imagen incluida", "用回我上传的": "Usar la mía otra vez", "全部恢复默认图片": "Volver a todas las imágenes incluidas", "这些地方用的是你上传的图，盖住了内置的图：": "Aquí se usan imágenes tuyas en lugar de las incluidas:", "总览": "Resumen", "内置的图": "Imagen incluida", "这些课在“开课信息”里没有勾上的班，海报上会写“Horarios por confirmar”：": "Estos cursos no tienen clases marcadas en «Oferta de cursos»; el afiche dirá «Horarios por confirmar»:", "这些班还没填开课日期，海报上只能写月份。到“开课信息”里填上日期，海报会自动更新：": "Estas clases no tienen fecha de inicio; el afiche solo muestra el mes. Pon la fecha en «Oferta de cursos» y el afiche se actualiza:", "这些课的班级是自己写的，不会跟着“开课信息”变。清空“自己写班级”就恢复自动：": "Las clases de estos cursos están escritas a mano y no siguen «Oferta de cursos». Vacía «Clases a mano» para volver a lo automático:", "单页的人物（最好是去掉背景的 PNG；整张照片会放进框里）": "Figura de la hoja (mejor un PNG sin fondo; una foto entera va dentro de un marco)", "单页上的手写字": "Texto manuscrito de la hoja", "单页上的卖点（一行一条，最多 4 条；总览上也会用一行显示）": "Ventajas de la hoja (una por línea, hasta 4; en el resumen se ven en una línea)", "这张大照片、大标题和下面的卖点只用在总览上；每种课的单页用它自己的人物和卖点。": "Esta foto, el título y las ventajas solo salen en el resumen; cada hoja usa su propia figura y ventajas.", "总览上这门课的照片": "Foto de este curso en el resumen", "一套 4 张 A4：总览放所有课；线下、线上、儿童各一张，家长问哪种就发哪张。班级和时间跟着“开课信息”自动变；文字、价格、照片改一次，4 张一起变。": "Un juego de 4 hojas A4: un resumen y una hoja para presencial, en línea y niños. Las clases siguen «Oferta de cursos»; lo que cambies aquí cambia en las 4."});
 Object.assign(ES, {"总览 A4": "Resumen A4", "线下课 A5": "Presencial A5", "线上课 A5": "En línea A5", "儿童班 A5": "Niños A5", "4 张一起下载 PDF": "Descargar los 4 PDF", "单张 A5 上的手写字": "Texto manuscrito de la hoja A5", "单张 A5 上的卖点（一行一条，最多 4 条；总览 A4 上也会用一行显示）": "Ventajas en la hoja A5 (una por línea, hasta 4; en el resumen A4 se ven en una línea)", "一套 4 张：总览 A4 放所有课；线下、线上、儿童各一张 A5，家长问哪种就发哪张。文字、价格、照片改一次，4 张一起变。": "Un juego de 4: un resumen A4 con todos los cursos y una hoja A5 para presencial, en línea y niños. Lo que cambies aquí cambia en las 4.", "这张大照片、大标题和下面的卖点只用在总览 A4 上；单张 A5 用每种课自己的照片和卖点。": "Esta foto, el título y las ventajas de abajo solo salen en el resumen A4; cada hoja A5 usa la foto y las ventajas de su curso."});
 Object.assign(ES, {"图片说明（用了 AI 图时写上，留空就不显示）": "Nota de imágenes (si usas imágenes de IA; vacío = no se muestra)", "照片的样子": "Forma de la foto", "圆形头像（适合一个人）": "Redonda (una persona)", "圆角大图（适合几个人的场景）": "Grande con esquinas redondeadas (escena con varias personas)", "A5 海报": "Afiche A5", "线下课": "Presencial", "线上课": "En línea", "其他课": "Otro curso", "放在海报上": "Mostrar en el afiche", "大字": "Texto grande", "价格（留空就写“Consulta el precio”）": "Precio (vacío = «Consulta el precio»)", "价格旁边的小字": "Texto junto al precio", "价格下面的说明": "Nota bajo el precio", "教材费": "Materiales", "这一块的班要自己写。": "Las clases de este bloque se escriben a mano.", "班级自动取“开课信息”里勾上的{0}（现在 {1} 个班），一个班一行。想自己写就填下面的框。": "Las clases vienen de las marcadas en «Oferta de cursos» ({0}, ahora {1}), una por fila. Para escribirlas a mano, usa el campo de abajo.", "线下 Nivel 1": "Nivel 1 presencial", "线上成人班": "adultos en línea", "自己写班级（一行一个班，留空就自动）": "Clases a mano (una por línea; vacío = automático)", "格式：星期 | 时间 | 周数 | 开课日期 | 价格。价格只在这个班跟上面不一样时才填，比如：Sábado | 09:00–13:00 | 12 semanas | enero": "Formato: días | horario | duración | inicio | precio. El precio solo si esa clase cuesta distinto, p. ej.: Sábado | 09:00–13:00 | 12 semanas | enero", "圆形头像（不放就显示一个汉字）": "Foto redonda (sin foto se ve un carácter chino)", "一页 A5 竖版海报，发给来咨询的家长和学生：每种课一个色块，一个班一行，每种课有自己的价格。": "Afiche A5 vertical para enviar a padres y estudiantes que preguntan: un bloque por tipo de curso, una fila por clase y el precio de cada curso.", "这几个班的开课日期和上课星期对不上，海报上的日期可能是错的，请到“开课信息”里查一下：": "La fecha de inicio de estas clases no cae en uno de sus días de clase; revisa «Oferta de cursos»:", "上课是": "clases:", "右上角的大照片（人物半身照最好）": "Foto grande arriba a la derecha (mejor de medio cuerpo)", "标题上面的手写字": "Texto manuscrito sobre el título", "大标题第一行": "Título, línea 1", "大标题第二行": "Título, línea 2", "卖点（一行一条，最多 5 条）": "Ventajas (una por línea, hasta 5)", "课程": "Cursos", "教材的说明": "Nota de materiales", "备注": "Nota", "A5 海报的文字和价格会换回模板，照片不变。": "Los textos y precios del afiche A5 vuelven al modelo; las fotos se quedan."});
 Object.assign(ES, { "招生资料": "Material de difusión", "学校介绍": "Presentación", "复制图片": "Copiar imagen", "下载图片": "Descargar imagen", "分享到 WhatsApp": "Compartir por WhatsApp", "给学生看的开课通知：时间、地点、费用。改完可以下载 PDF，或者做成图片发 WhatsApp。": "Aviso de cursos para estudiantes: horarios, lugar y costos. Descárgalo en PDF o como imagen para WhatsApp.", "介绍学校有哪些课和服务，有人来问的时候发给他们。": "Presentación de los cursos y servicios de la escuela, para enviar a quien pregunte.", "在电脑上点“复制图片”，到 WhatsApp 的对话框按 Ctrl+V 就能发。": "En la computadora, pulsa «Copiar imagen» y pega con Ctrl+V en el chat de WhatsApp.", "图片已复制，到 WhatsApp 对话框按 Ctrl+V 贴上": "Imagen copiada; pégala en WhatsApp con Ctrl+V", "已经下载图片，在 WhatsApp 里点 + 选这张图片": "Imagen descargada; en WhatsApp pulsa + y elígela", "上课地点（一行一条）": "Lugar de clases (una línea cada uno)", "费用包含什么（一行一条）": "Qué incluye el costo (una línea cada uno)", "下面是模板文字，请按学校的实际情况改。清空一项，那一块就不显示。": "Es un texto de ejemplo: cámbialo según la escuela. Si vacías un campo, esa parte no aparece.", "一句话介绍": "Frase principal", "学校简介": "Sobre la escuela", "业务的标题": "Título de servicios", "业务（一行一项）": "Servicios (uno por línea)", "冒号前面是名称，后面是说明": "Antes de los dos puntos va el nombre; después, la descripción", "优势的标题": "Título de ventajas", "我们的优势（一行一条）": "Ventajas (una por línea)", "学校介绍的所有文字会换回模板里的内容，照片不变。": "Todos los textos de la presentación volverán al ejemplo; las fotos se quedan.", "也发图片": "Enviar también imagen", "封面照片": "Foto de portada", "下面的照片": "Foto inferior", "还没有照片": "Sin foto", "换一张": "Cambiar", "上传照片": "Subir foto", "去掉": "Quitar", "横的照片最好：上课、师生合影、学校活动。没有照片也能用，封面会是绿色底。": "Mejor fotos horizontales: clases, profesores con estudiantes, actividades. Sin foto, la portada queda en verde.", "封面小标签": "Etiqueta de portada", "竖版海报": "Afiche vertical", "手机屏大小的竖版海报，适合发 WhatsApp 状态和群：老师照片、Nivel 1 的时间和价格、扫码登记": "Afiche del tamaño de un celular, para estados y grupos de WhatsApp: foto del profesor, horarios y precio de Nivel 1 y código QR de inscripción", "老师大照片": "Foto grande del profesor", "圆形照片 1": "Foto redonda 1", "圆形照片 2": "Foto redonda 2", "社媒方图": "Posts cuadrados", "哪一张：": "Cuál:", "这张的照片": "Foto de este post", "照片左右位置": "Posición de la foto", "照片上下位置": "Posición vertical de la foto", "放大（裁掉照片边上不要的东西）": "Acercar (recorta lo que sobra en los bordes)", "标题上面的小字": "Texto pequeño sobre el título", "特点（一行一条，最多 3 条最好看）": "Puntos (uno por línea, mejor 3 como máximo)", "上课时间：现在有 {0} 个班会放上去（最多 3 个）。想自己写就填下面的框。": "Horarios: ahora se muestran {0} clases (máximo 3). Para escribirlos usted, use el cuadro de abajo.", "色块里的大字": "Texto grande del recuadro", "色块里的小字": "Texto pequeño del recuadro", "色块留空会自动放“报价”里的价格；没有价格就放开课日期。": "Si el recuadro queda vacío, se pone el precio de “Precios”; si no hay precio, la fecha de inicio.", "三张共用": "Común a los tres", "这一张的文字会换回模板，照片和电话地址不变。": "Los textos de este post vuelven a la plantilla; la foto, el teléfono y la dirección no cambian.", "一套三张方形海报（1:1），同一个风格，适合发 Instagram、Facebook 和 WhatsApp 状态。上课时间自动取“开课信息”里勾上的班。": "Tres posts cuadrados (1:1) con el mismo estilo, para Instagram, Facebook y estados de WhatsApp. Los horarios salen de las clases marcadas en “Cursos”.", "品牌图": "Imagen de marca", "名言": "Cita", "纯色": "Color", "学校": "Escuela", "深蓝": "Azul oscuro", "墨绿": "Verde oscuro", "酒红": "Vino", "底色": "Color de fondo", "背景里的大字（一个字最好）": "Letra grande de fondo (mejor un solo carácter)", "放一张安静的细节照，比如书法、毛笔、中国结。": "Una foto tranquila de detalle: caligrafía, pincel, nudo chino.", "放一位老师的半身照，人在中间偏上，背景简单最好。": "Foto de medio cuerpo de un profesor, centrada y con fondo sencillo.", "放学校门口、教室或者上课的照片。": "Foto de la entrada, del aula o de una clase.", "第一行（细字）": "Primera línea (fina)", "第二行（粗字）": "Segunda línea (negrita)", "出处": "Autor", "下面的一句小字": "Frase pequeña de abajo", "六张共用": "Común a las seis", "文化体验": "Experiencia cultural", "中国文化": "Cultura china", "放学校门口或者教室的照片。": "Foto de la entrada o del aula.", "放文化活动的照片：剪纸、茶、书法、春节。": "Foto de una actividad cultural: papel recortado, té, caligrafía, Año Nuevo.", "顶部左边的字（网址、Instagram 账号或城市）": "Texto arriba a la izquierda (web, Instagram o ciudad)", "照片的颜色": "Tono de la foto", "这一张的文字会换回模板，照片不变。": "Los textos de esta imagen vuelven a la plantilla; la foto no cambia.", "一套六张 4:5 的学校介绍图，大照片加深色渐变、一句短标语，适合发 Instagram 和 Facebook。": "Seis imágenes 4:5 para presentar la escuela: foto grande con tono oscuro y una frase corta, para Instagram y Facebook.", "大照片左右位置（拖到老师露出来）": "Posición de la foto grande (mueva hasta que se vea el profesor)", "大照片放老师上半身，人在右边最好；圆形照片放上课或老师的全身照。": "Foto grande: el profesor de medio cuerpo, mejor a la derecha. Redondas: clases o el profesor de cuerpo entero.", "黄色圆圈 1": "Círculo amarillo 1", "黄色圆圈 2": "Círculo amarillo 2", "大标题旁边的字": "Texto junto al título", "上课时间自动取“开课信息”里勾上的 Nivel 1 班（现在 {0} 个，最多放 3 个）。想自己写就填下面的框。": "Los horarios vienen de los cursos de Nivel 1 marcados en «Oferta de cursos» (ahora {0}, hasta 3). Para escribirlos a mano, usa el campo de abajo.", "二维码下面的字": "Texto bajo el QR", "二维码是网上登记的链接，别人扫了直接填登记表，会进“意向登记”。": "El QR abre el formulario de inscripción en línea; quien lo llena aparece en «Interesados».", "电话": "Teléfonos", "地址": "Dirección", "开课信息里还没有勾 Nivel 1 的班": "No hay cursos de Nivel 1 marcados en Oferta de cursos", "海报的文字会换回模板，照片不变。": "Los textos del afiche vuelven al modelo; las fotos se quedan.", "一页 A4：上半是成人 Nivel 1，下半是儿童班，各放一张照片": "Una hoja A4: arriba Nivel 1 de adultos, abajo los cursos de niños, cada mitad con su foto", "上半：成人 Nivel 1": "Arriba: adultos, Nivel 1", "下半：儿童班": "Abajo: niños", "这一半的照片": "Foto de esta mitad", "小标签": "Etiqueta", "标题": "Título", "上课时间和开课日期自动取“开课信息”里勾上的{0}（现在 {1} 个班）。想自己写就填下面的框。": "Horarios y fecha de inicio se toman de los cursos marcados en «Oferta de cursos» ({0}, ahora {1}). Para escribirlos a mano, usa el campo de abajo.", "儿童班": "niños", "成人 Nivel 1": "adultos Nivel 1", "自己写上课时间（一行一条，留空就自动）": "Horarios a mano (uno por línea; vacío = automático)", "价格下面的一句话": "Frase bajo el precio", "最下面": "Pie de página", "开课信息里还没有勾这样的班": "No hay cursos así marcados en Oferta de cursos", "报价的文字和价格会换回模板，照片不变。": "Textos y precios vuelven al modelo; las fotos se quedan.", "报价": "Precios", "一张价格海报：上面标题，中间照片，下面几栏价格": "Afiche de precios: título arriba, foto al centro y columnas de precios abajo", "价格先用了系统里已有的：成人班费用来自“开课信息”，华裔学费来自“华裔学费设置”。没设置的价格是空的，请填上。": "Los precios vienen del sistema: adultos desde «Oferta de cursos» y herencia china desde sus pensiones. Los que no están configurados quedan vacíos; complétalos.", "中间的照片": "Foto central", "大标题": "Título grande", "大标题下面的西语": "Texto en español bajo el título", "照片上的一句话": "Frase sobre la foto", "价格": "Precios", "第 {0} 栏": "Columna {0}", "名称": "Nombre", "价格 (USD)": "Precio (USD)", "每": "Por", "包含（一行一条）": "Incluye (una línea cada uno)", "＋ 加一栏": "＋ Añadir columna", "最多四栏": "Hasta cuatro", "价格下面的说明": "Nota bajo los precios", "最上面的一行": "Línea superior", "报价的文字和价格会换回模板（价格重新从系统里取），照片不变。": "Los textos y precios vuelven al modelo (los precios se toman de nuevo del sistema); la foto se queda.", "亮点（一行一条，最多三四条）": "Destacados (uno por línea, tres o cuatro)", "竖线前面是大字，后面是小字，比如“HSK · HSKK | 考试和备考”": "Antes de la barra, el texto grande; después, el pequeño. P. ej. «HSK · HSKK | preparación y examen»", "副标题": "Subtítulo", "简介的标题": "Título de la presentación", "开头一个汉字加空格是图标（比如“考 ”），冒号前面是名称，后面是说明": "Un carácter chino y un espacio al inicio es el ícono (p. ej. «考 »); antes de los dos puntos, el nombre; después, la descripción", "照片已上传": "Foto subida", "复制开课信息图片": "Copiar imagen de cursos", "复制学校介绍图片": "Copiar imagen de presentación", "开课信息图片": "Imagen de cursos", "学校介绍图片": "Imagen de presentación", "先在 WhatsApp 发文字，再把图片贴进同一个对话（Ctrl+V）。": "Envía primero el texto en WhatsApp y luego pega la imagen en el mismo chat (Ctrl+V)." });
@@ -3185,6 +3190,9 @@ const A5_DEF = {
   o_on: "1", o_pic: "big", o_tag: "NIVEL 1 · EN LÍNEA", o_name: "Virtual", o_price: "$298", o_tax: "+ 15% IVA", o_pnote: "48 horas de clases y matrícula", o_mat: "Material digital $10", o_ax: "70", o_ay: "25", o_lines: "", o_scr: "clases en vivo desde casa", o_feats: "Clases en vivo, no grabadas\nGrupos pequeños\nDesde cualquier ciudad",
   k_on: "1", k_pic: "big", k_tag: "CURSO PRESENCIAL", k_name: "Niños", k_price: "$392.70", k_tax: "", k_pnote: "Incluye libro, IVA y 48 horas de clases", k_mat: "", k_lines: "", k_scr: "aprenden jugando", k_feats: "Juegos y canciones\nGrupos pequeños\nCaligrafía y cultura china",
   x_on: "", x_tag: "PREPARACIÓN DE EXAMEN", x_name: "HSK", x_price: "", x_tax: "", x_pnote: "", x_mat: "", x_lines: "", x_scr: "", x_feats: "",
+  a1_scr: "para adultos, desde cero", a1_title: "Nivel 1\nPresencial", a1_price: "$432.70", a1_tax: "por nivel", a1_pnote: "o 3 cuotas de $144.23", a1_feats: "48 horas de clases\nMatrícula de primer nivel\nMateriales físicos",
+  o1_tag: "DESDE CASA · 线上课", o1_title: "En línea", o1_scr: "clases en vivo", o1_sub: "Con profesor,\nsin salir de casa", o1_feats: "No grabadas\nGrupos pequeños\nDesde cualquier ciudad", o1_price: "$298", o1_tax: "+ 15% IVA", o1_pnote: "48 horas de clases y matrícula\nMaterial digital $10",
+  k1_tag: "NIÑOS · 儿童班", k1_title: "Chino para\nniños", k1_scr: "aprenden jugando", k1_feats: "Juegos y canciones · Grupos pequeños\nCaligrafía y cultura china", k1_price: "$392.70", k1_tax: "", k1_pnote: "Incluye libro, IVA\ny 48 horas de clases",
   matNote: "Los libros sirven para 4 niveles.",
   ai: "Imágenes ilustrativas generadas con IA",
   note: "Mínimo 6 estudiantes para iniciar; si no, la fecha de inicio puede cambiar.",
@@ -3238,41 +3246,55 @@ const a5Price = s => esc(s).replace(/(\S) (\d+) /g, "$1 $2\u00a0").replace(/ (?=
 // one A5 page per course, each drawn like its square card: presencial on ivory with a green column, en línea as a video call on blue, niños on mint under a yellow arch
 // the figure is the course's own cut-out (a PNG without background); without one the block photo is used
 function a5One(b, pics = {}) {
+  // drawn on a 1080-wide page (the square cards' own width), A4 tall; the PDF scales it to the sheet
   const f = a5(), logo = $(".brand .seal")?.src || "", src = id => id ? pics[id] || blobUrl(id) : "";
-  const P = x => f[b + "_" + x], ph = P("one") ? src(P("one")) : A5_PIC[b + "_one"] || "", cut = !P("one") || !!P("one_png"), rows = a5Rows(f, b), pr = String(P("price") || "").trim();
-  const many = rows.length > 2 ? " many" : "", feats = flyLines(P("feats")).slice(0, 4);
-  const cls = rows.map(r => `<div class="r"><b>${[esc(r.days), r.time.split(" o ").map(t => `<span class="nw">${esc(t)}</span>`).join(" o ")].filter(Boolean).join(" · ")}${r.price ? ` <i>${esc(r.price)}</i>` : ""}</b><span>${r.st ? `<em>${/^En curso/.test(r.st) ? "" : `Inicia ${/\d/.test(r.st) ? "el" : "en"} `}${esc(r.st)}</em>` : ""}${r.st && r.weeks ? " · " : ""}${esc(r.weeks)}</span></div>`).join("") || `<div class="r"><b>Horarios por confirmar</b><span>Consúltanos por WhatsApp</span></div>`;
-  const price = pr ? `<b>${esc(pr)}</b><span>${P("tax") ? `<strong>${esc(P("tax"))}</strong>` : ""}${P("pnote") ? `${P("tax") ? "<br>" : ""}${a5Price(P("pnote"))}` : ""}</span>` : rows.length && rows.every(r => r.price) ? "" : `<b class="ask">Consulta el precio</b>`;
-  const brand = `<div class="a5logo">${logo ? `<img src="${logo}" alt="">` : ""}<span><b>思源中国语学校</b>Siyuan Academia de Lengua China</span></div>`;
+  const P = x => f[b + "_" + x], O = x => f[b + "1_" + x] ?? "", rows = a5Rows(f, b), many = rows.length > 2 ? " many" : "";
+  const ph = P("one") ? src(P("one")) : A5_PIC[b + "_one"] || "", cut = !P("one") || !!P("one_png");
   const fig = ph ? cut ? `<img class="fig" src="${ph}" alt="">` : `<div class="fig framed" style="background-image:url('${ph}')"></div>` : `<div class="fig nop">${A5_CH[b]}</div>`;
+  const br = s => esc(s).replace(/\n/g, "<br>"), nw = t => t.split(" o ").map(x => `<span class="nw">${esc(x)}</span>`).join(" o ");
+  const start = (r, low) => { const s = !r.st ? "" : /^En curso/.test(r.st) ? r.st : `Inicia ${/\d/.test(r.st) ? "el" : "en"} ${r.st}`; return low && s ? s[0].toLowerCase() + s.slice(1) : s; };
+  const more = r => [r.weeks, r.price].filter(Boolean).map(esc).join(" · ");
+  const brand = `<div class="s1brand">${logo ? `<img src="${logo}" alt="">` : ""}<div><b>思源中国语学校</b><span>Siyuan Academia de Lengua China</span></div></div>`;
+  const pill = (bg, fg) => `<div class="pill" style="background:${bg};color:${fg}">Inscríbete <i style="background:${fg};color:${bg}">→</i></div>`;
+  const pr = String(O("price")).trim(), price = pr ? `<b>${esc(pr)}</b>${O("tax") || O("pnote") ? `<span>${[O("tax"), O("pnote")].filter(Boolean).map(br).join("<br>")}</span>` : ""}` : `<b class="ask">Consulta el precio</b>`;
+  const tbc = `<div class="r"><b>Horarios por confirmar</b><em>Consúltanos por WhatsApp</em></div>`;
   const why = flyLines(f.feats).slice(0, 3), ic = A5_ICO_C[b] || "#13382e";
   const ICO = A5_ICO.map(d => `<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96" fill="none" stroke="${ic}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`)}" alt="">`);
-  const foot = `<div class="shb${why.length ? "" : " nf"}">${why.length ? `<div class="shw"><div class="shwt">¿Por qué Siyuan?</div><div class="shwg">${why.map((x, i) => `<div><i>${ICO[i]}</i><span>${esc(x)}</span></div>`).join("")}</div></div>` : ""}<div class="shf">${f.note ? esc(f.note) : ""}${f.ai ? `<i>${esc(f.ai)}</i>` : ""}</div></div>`;
-  const mat = P("mat") ? `<div class="shm">${a5Price(P("mat"))}</div>` : "";
-  const pill = (bg, fg) => `<div class="shp" style="background:${bg};color:${fg}">Inscríbete <i style="background:${fg};color:${bg}">→</i></div>`;
-  if (b === "o") return `<div class="a5 sh o${many}">
-    <div class="deco"></div>${brand}<div class="tag">${esc(P("tag"))}</div>
-    <h2 style="font-size:${Math.min(190, Math.round(1400 / Math.max(4, String(P("name") || "").length)))}px">${esc(P("name"))}</h2>
-    <div class="win"><div class="bar"><i></i><i></i><i></i></div></div>${fig}
-    <div class="live">● EN VIVO</div><div class="hi"><b>你好！</b><span>Nǐ hǎo</span></div>
-    <div class="col">${P("scr") ? `<div class="scr">${esc(P("scr"))}</div>` : ""}<div class="ok">${feats.map(x => `<div><span>✓</span> ${esc(x)}</div>`).join("")}</div>
-      <div class="pr">${price}</div>${mat}${pill("#F6D365", "#1F3A6E")}
-      <div class="card"><div class="lab">HORARIO</div>${cls}</div>
-      <div class="ct"><span class="ph">☏ ${esc(f.phone)}</span><br>${esc(f.addr)}</div></div>${foot}
-  </div>`;
-  if (b === "k") return `<div class="a5 sh k${many}">
-    <div class="ghost">${esc(P("name"))}<br>${esc(P("name"))}<br>${esc(P("name"))}</div><div class="arch"></div><div class="star">✶</div><div class="dot d1"></div><div class="dot d2"></div>${fig}${brand}
-    <div class="box"><div class="tag">${esc(P("tag"))}</div><h2>${esc(P("name"))}</h2>${P("scr") ? `<div class="scr">${esc(P("scr"))}</div>` : ""}<div class="ft">${feats.map(esc).join("<br>")}</div></div>
-    ${pr || price ? `<div class="stk">${price}</div>` : ""}
-    <div class="col"><div class="cls">${cls}</div>${mat}${pill("#0F6E5A", "#fff")}<div class="ct"><span class="ph">☏ ${esc(f.phone)}</span><br>${esc(f.addr)}</div></div>${foot}
-  </div>`;
-  const tag = String(P("tag") || "").split("·");
-  return `<div class="a5 sh ${b}${many}">
-    <div class="side"></div><div class="strip"></div>${fig}${brand}
-    <div class="col">${P("scr") ? `<div class="scr">${esc(P("scr"))}</div>` : ""}<h2>${esc(tag[0].trim())}</h2><h3>${esc(P("name"))}</h3>
-      <div class="pr">${price}</div><div class="ft">${feats.map(x => `<div>${esc(x)}</div>`).join("")}</div>
-      <div class="cls">${cls}</div>${mat}
-      <div class="bot">${pill("#A3262A", "#fff")}<div class="ct"><span class="ph">☏ ${esc(f.phone)}</span><br>${esc(f.addr)}</div></div></div>${foot}
+  const band = `<div class="band">${why.length ? `<div class="bt">¿Por qué Siyuan?</div><div class="bg">${why.map((x, i) => `<div><i>${ICO[i]}</i><span>${esc(x)}</span></div>`).join("")}</div>` : ""}<div class="bf"><span>${esc(f.note || "")}</span><i>${esc(f.ai || "")}</i></div></div>`;
+  const ct = `<div class="ct"><b>☏</b> ${esc(f.phone)}<br>${esc(f.addr)}</div>`;
+  const tl = flyLines(O("title"));
+  if (b === "o") {
+    const t = tl.join(" ") || "En línea";
+    const cls = rows.map(r => `<div class="r"><b>${esc(r.days)}<br>${nw(r.time)}</b>${start(r) || more(r) ? `<em>${esc(start(r))}${start(r) && more(r) ? " · " : ""}<small>${more(r)}</small></em>` : ""}</div>`).join("") || tbc;
+    return `<div class="a5 s1 o${many}">
+      <div class="deco"></div>${brand}<div class="tag">${esc(O("tag"))}</div>
+      <div class="ttl" style="font-size:${Math.min(262, Math.round(2100 / Math.max(4, t.length)))}px">${esc(t)}</div>
+      <div class="win"><div class="bar"><i></i><i></i><i></i><span>中文课</span></div></div>${fig}
+      <div class="live">● EN VIVO</div><div class="hi"><b>你好！</b><span>Nǐ hǎo</span></div>
+      <div class="col">${O("scr") ? `<div class="scr">${esc(O("scr"))}</div>` : ""}${O("sub") ? `<div class="sub">${br(O("sub"))}</div>` : ""}
+        <div class="ok">${flyLines(O("feats")).slice(0, 4).map(x => `<div><span>✓</span>&nbsp; ${esc(x)}</div>`).join("")}</div>
+        <div class="pr">${price}</div>${pill("#F6D365", "#1F3A6E")}
+        <div class="card"><div class="lab">HORARIO</div>${cls}</div><div class="ct"><b>☏</b> ${esc(f.phone).replace(/ · /, "<br>")}<br>${esc(f.addr)}</div></div>${band}
+    </div>`;
+  }
+  if (b === "k") {
+    const cls = rows.map(r => `<div class="r"><b>${esc(r.days)} ${nw(r.time)}</b>${start(r, 1) || r.price ? ` <em>· ${esc([start(r, 1), r.price].filter(Boolean).join(" · "))}</em>` : ""}</div>`).join("") || tbc;
+    const nm = esc(P("name") || "Niños");
+    return `<div class="a5 s1 k${many}">
+      <div class="ghost">${nm}<br>${nm}<br>${nm}<br>${nm}</div><div class="arch"></div><div class="star">✶</div><div class="dot d1"></div><div class="dot d2"></div>${fig}${brand}
+      <div class="box"><div class="tag">${esc(O("tag"))}</div><div class="ttl">${tl.map(esc).join("<br>")}</div>${O("scr") ? `<div class="scr">${esc(O("scr"))}</div>` : ""}<div class="ft">${flyLines(O("feats")).slice(0, 3).map(esc).join("<br>")}</div></div>
+      <div class="stk">${price}</div>
+      <div class="col"><div class="rows">${cls}</div><div class="go">${pill("#0F6E5A", "#fff")}<div class="ct"><b>☏</b> ${esc(f.phone).replace(/ · /, "<br>")}</div></div><div class="ad">${esc(f.addr)}</div></div>${band}
+    </div>`;
+  }
+  const cls = rows.map(r => `<div class="r"><b>${esc(r.days)}<br>${nw(r.time)}</b>${start(r) || more(r) ? `<em>${esc(start(r))}${start(r) && more(r) ? " · " : ""}<small>${more(r)}</small></em>` : ""}</div>`).join("") || tbc;
+  return `<div class="a5 s1 ${b}${many}">
+    <div class="sd"></div><div class="st"></div>${fig}${brand}
+    <div class="col">${O("scr") ? `<div class="scr">${esc(O("scr"))}</div>` : ""}<div class="t1">${esc(tl[0] || "")}</div>${tl[1] ? `<div class="t2">${esc(tl[1])}</div>` : ""}
+      <div class="pr">${price}</div>
+      <div class="li">${flyLines(O("feats")).slice(0, 4).map(x => `<div>${esc(x)}</div>`).join("")}</div>
+      <div class="rows">${cls}</div>
+      <div class="go">${pill("#A3262A", "#fff")}${ct}</div></div>${band}
   </div>`;
 }
 function a5All(pics = {}) {
@@ -3305,7 +3327,7 @@ function viewA5() {
   const odd = a5Odd(), on = A5_B.filter(([b]) => f[b + "_on"]).map(([b, l]) => [b, l]), own = on.filter(([b]) => flyLines(f[b + "_lines"]).length);
   const empty = on.filter(([b]) => b !== "x" && !flyLines(f[b + "_lines"]).length && !a5Ks(b).length), nod = on.flatMap(([b]) => flyLines(f[b + "_lines"]).length ? [] : a5Ks(b).filter(k => !k.start));
   const blk = (b, lab) => {
-    const P = x => b + "_" + x, n = a5Ks(b).length;
+    const P = x => b + "_" + x, Q = x => b + "1_" + x, n = a5Ks(b).length;
     return `<div class="a5ed${f[P("on")] ? "" : " off"}"><label class="row" style="gap:8px"><input type="checkbox" data-a5="${P("on")}" ${f[P("on")] ? "checked" : ""}><b>${L(lab)}</b><span class="muted" style="font-size:12.5px">${L("放在海报上")}</span></label>
       ${f[P("on")] ? `<div class="grid2">${inp(P("tag"), "小标签")}${inp(P("name"), "大字")}</div>
       <div class="grid2">${inp(P("price"), "价格（留空就写“Consulta el precio”）", "$298")}${inp(P("tax"), "价格旁边的小字", "+ 15% IVA")}</div>
@@ -3315,7 +3337,10 @@ function viewA5() {
       <div class="iphotos" style="grid-template-columns:1fr">${photo(P("photo"), "总览上这门课的照片", 70)}</div>
       <div class="iphotos" style="grid-template-columns:1fr">${photo(P("one"), "单页的人物（最好是去掉背景的 PNG；整张照片会放进框里）", 70)}</div>
       <div class="grid2">${rng(P("ax"), "总览照片 左右", 50)}${rng(P("ay"), "总览照片 上下", 40)}</div>
-      ${inp(P("scr"), "单页上的手写字")}${ta(P("feats"), "单页上的卖点（一行一条，最多 4 条；总览上也会用一行显示）", 3)}
+      ${b === "x" ? "" : `<details class="a5one"><summary><b>${L("单页上的字")}</b> <span class="muted" style="font-size:12.5px">${L("只用在这门课自己那一页，总览不变")}</span></summary>
+        ${b === "a" ? "" : inp(Q("tag"), "小标签")}${ta(Q("title"), b === "a" ? "大标题（第一行绿色，第二行红色）" : "大标题（一行一行写）", 2)}${inp(Q("scr"), "手写字")}${b === "o" ? ta(Q("sub"), "手写字下面的粗体字", 2) : ""}
+        <div class="grid2">${inp(Q("price"), "价格")}${inp(Q("tax"), "价格旁边的小字")}</div>${ta(Q("pnote"), "价格旁边的说明", 2)}${ta(Q("feats"), "卖点（一行一条）", 3)}</details>`}
+      ${ta(P("feats"), "总览上的卖点（一行一条，总览只显示前两条）", 2)}
       <label class="f">${esc(L("照片的样子"))}<select data-a5="${P("pic")}"><option value="">${esc(L("圆形头像（适合一个人）"))}</option><option value="big"${f[P("pic")] === "big" ? " selected" : ""}>${esc(L("圆角大图（适合几个人的场景）"))}</option></select></label>` : ""}</div>`;
   };
   return `<section class="panel">
@@ -3346,10 +3371,10 @@ function viewA5() {
   </section>`;
 }
 // the A5 page is drawn at its real width and shrunk to fit the preview column
-function a5Fit() { const el = $(".flyprev > .a5"); if (el) el.style.zoom = String(Math.min(1, el.parentElement.clientWidth / 794)); }
+function a5Fit() { const el = $(".flyprev > .a5"); if (el) el.style.zoom = String(Math.min(1, el.parentElement.clientWidth / (el.classList.contains("s1") ? 1080 : 794))); }
 // A5 is A4's shape, so the page is drawn at the A4 width and printed on an A5 sheet
 async function a5Pdf(root, W, fmt = "a4") {
-  const cv = await html2canvas(root, { scale: 2.5, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: W });
+  const cv = await html2canvas(root, { scale: 1985 / W, backgroundColor: "#ffffff", useCORS: true, logging: false, windowWidth: W });
   const { jsPDF } = window.jspdf, pdf = new jsPDF({ unit: "mm", format: fmt, orientation: "portrait" });
   pdf.addImage(cv.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, fmt === "a4" ? 210 : 148, fmt === "a4" ? 297 : 210);
   return pdf.output("blob");
@@ -3358,7 +3383,7 @@ const promoK = () => ["intro", "quote", "poster", "social", "brand", "a5"].inclu
 const promoHtml = (k = promoK(), pics, v = a5V()) => k === "intro" ? introHtml(pics) : k === "quote" ? quoteHtml(pics) : k === "poster" ? posterHtml(pics) : k === "social" ? socHtml(socV(), pics) : k === "brand" ? brHtml(brV(), pics) : k === "a5" ? a5Html(pics, v) : flyerHtml();
 const promoFile = (ext, k = promoK(), v = a5V()) => `${k === "brand" ? "Siyuan_Marca_" + brV() : k === "social" ? "Siyuan_" + SOC_FILE[socV()] : ({ intro: "Siyuan_Presentacion", quote: "Siyuan_Precios", poster: "Siyuan_Nivel1", a5: ({ all: "Siyuan_Cursos", a: "Siyuan_Presencial", o: "Siyuan_En_linea", k: "Siyuan_Ninos" })[v] })[k] || "Cursos_Siyuan"}_${today()}.${ext}`;
 // the poster is a phone screen (9:16); everything else is A4 wide
-const promoW = k => ["poster", "social", "brand"].includes(k) ? 720 : 794;
+const promoW = (k, v) => ["poster", "social", "brand"].includes(k) ? 720 : k === "a5" && v && v !== "all" ? 1080 : 794;
 const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) && !!navigator.share;
 function promoBar(hint) {
   const seg = [["course", "开课信息"], ["intro", "学校介绍"], ["quote", "报价"], ["poster", "竖版海报"], ["social", "社媒方图"], ["brand", "品牌图"], ["a5", "A4 海报"]].map(([k, l]) => `<button class="btn small${promoK() === k ? " primary" : ""}" data-flyk="${k}" aria-pressed="${promoK() === k}">${L(l)}</button>`).join("");
@@ -3370,7 +3395,7 @@ function promoBar(hint) {
 // draws the chosen material off screen at A4 width, hands it to fn, then clears it
 async function promoDraw(fn, k = promoK(), v = a5V()) {
   await loadPdfKit();
-  const root = $("#pdfroot"), W = promoW(k), pics = {};
+  const root = $("#pdfroot"), W = promoW(k, v), pics = {};
   if (k === "poster") await qrLoad();
   for (const id of (k === "intro" ? [intro().photo1, intro().photo2] : k === "quote" ? [quote().aPhoto, quote().kPhoto] : k === "poster" ? [poster().photo, poster().photo2, poster().photo3] : k === "social" ? [soc()[socV() + "_photo"]] : k === "brand" ? [br()[`b${brV()}_photo`]] : k === "a5" ? ["photo", ...A5_B.flatMap(([b]) => [b + "_photo", b + "_one"])].map(x => a5()[x]) : []).filter(Boolean)) { try { pics[id] = await imgData(id); } catch { } }
   root.style.width = W + "px"; root.innerHTML = promoHtml(k, pics, v);
