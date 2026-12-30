@@ -18,6 +18,9 @@ ${page}
 `;
 fs.mkdirSync(path.join(__dirname, "public/vendor"), { recursive: true });
 fs.writeFileSync(path.join(__dirname, "public/index.html"), html);
+// the built-in pictures of the 招生资料 set
+fs.mkdirSync(path.join(__dirname, "public/promo"), { recursive: true });
+for (const f of fs.readdirSync(path.join(__dirname, "web/promo"))) fs.copyFileSync(path.join(__dirname, "web/promo", f), path.join(__dirname, "public/promo", f));
 console.log("public/index.html", (html.length / 1024).toFixed(0) + " KB" + (emu ? " (emulator)" : ""));
 // the exam page students open with their code (no sign-in); it shares the marking rules with the Cloud Functions
 const exLibs = ["app", "auth", "firestore", "functions"].map(n => `<script src="https://www.gstatic.com/firebasejs/${V}/firebase-${n}-compat.js"></script>`).join("\n");
