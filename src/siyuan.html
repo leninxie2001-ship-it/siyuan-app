@@ -468,7 +468,7 @@ table.gt td, table.gt th { padding: 6px 8px; white-space: nowrap } .flywrap { di
 .soc.so .sbadge { right: 0; bottom: 74px; width: 300px; height: 118px }
 .a5 { position: relative; width: 794px; height: 1123px; overflow: hidden; background: #f5f2ea; color: #13382e; font-family: Montserrat, Arial, "Noto Sans SC", sans-serif }
 .a5 .a5pan { position: absolute; right: 0; top: 0; width: 300px; height: 470px; background: #13382e; border-radius: 0 0 0 110px }
-.a5 .a5hero { position: absolute; right: 34px; top: 64px; width: 236px; height: 360px; border-radius: 118px 118px 14px 14px; background-size: cover; background-position: 50% 20%; border: 4px solid #c9a24b } .a5 .a5hero.nop { display: grid; place-items: center; font-family: "Noto Serif SC", serif; font-size: 150px; color: #c9a24b; background: #1c4a3d }
+.a5 .a5hero { position: absolute; right: 34px; top: 64px; width: 236px; height: 360px; border-radius: 118px 118px 14px 14px; background-color: #1d4a3c; background-size: cover; background-position: 50% 20%; border: 4px solid #c9a24b } .a5 .a5hero.nop { display: grid; place-items: center; font-family: "Noto Serif SC", serif; font-size: 150px; color: #c9a24b; background: #1c4a3d }
 .a5 .a5logo { position: absolute; left: 44px; top: 36px; display: flex; align-items: center; gap: 11px; font-size: 12px; color: #4b5a53; line-height: 1.35 } .a5 .a5logo img { width: 50px; height: 50px; border-radius: 50%; background: #fff } .a5 .a5logo b { display: block; font-family: "Noto Serif SC", serif; font-size: 19px; letter-spacing: .12em; color: #13382e }
 .a5 .a5head { position: absolute; left: 44px; top: 108px; width: 440px } .a5 .a5kick { font-family: "Great Vibes", cursive; font-size: 36px; color: #c9a24b; line-height: 1 }
 .a5 h2, #pdfroot .a5 h2 { font-family: Anton, Impact, sans-serif; font-weight: 400; text-transform: uppercase; font-size: 64px; line-height: 1.1; margin: 6px 0 0; color: #13382e; border: 0; padding: 0; white-space: nowrap } .a5 h2 span { color: #0f6e5a }
@@ -1055,7 +1055,10 @@ async function compressImage(file, o = IMG.scan) {
     const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error(L("无法读取这张图片（如果是 HEIC 格式，请先转成 JPG）"))); i.src = url; });
     const max = o.max, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const cv = document.createElement("canvas"); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k);
-    const cx = cv.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    const cx = cv.getContext("2d"); cx.drawImage(img, 0, 0, cv.width, cv.height);
+    // o.alpha: a PNG with see-through parts (a cut-out figure) stays a PNG so the poster's colour shows behind it; everything else becomes a JPEG on white
+    if (o.alpha && file.type === "image/png") { const px = cx.getImageData(0, 0, cv.width, cv.height).data; for (let i = 3; i < px.length; i += 4) if (px[i] < 250) return await new Promise(ok => cv.toBlob(ok, "image/png")); }
+    cx.globalCompositeOperation = "destination-over"; cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height);
     return await new Promise(ok => cv.toBlob(ok, "image/jpeg", o.q));
   } finally { URL.revokeObjectURL(url); }
 }
@@ -3252,7 +3255,7 @@ document.addEventListener("change", e => {
     const k = el.dataset.iphoto, f = el.files[0]; el.value = "";
     if (!S.assets) return toast(L("当前账号无法上传图片（需要编辑权限）"));
     toast(L("正在上传…"));
-    compressImage(f, { max: 1800, q: 0.85 }).then(b => S.assets.upload(b, { type: "image/jpeg" })).then(r => k.startsWith("q:") ? quoteSave({ [k.slice(2)]: r.id }) : k.startsWith("s:") ? socSave({ [k.slice(2)]: r.id }) : k.startsWith("a:") ? a5Save({ [k.slice(2)]: r.id }) : k.startsWith("b:") ? createImageBitmap(f).then(bm => brSave({ [k.slice(2)]: r.id, [k.slice(2).replace(/_photo$/, "_ar")]: (bm.width / bm.height).toFixed(3), [k.slice(2).replace(/_photo$/, "_zoom")]: "100" }), () => brSave({ [k.slice(2)]: r.id })) : k.startsWith("p:") ? posterSave({ [k.slice(2)]: r.id }) : introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
+    compressImage(f, { max: 1800, q: 0.85, alpha: true }).then(b => S.assets.upload(b, { type: b.type || "image/jpeg" })).then(r => k.startsWith("q:") ? quoteSave({ [k.slice(2)]: r.id }) : k.startsWith("s:") ? socSave({ [k.slice(2)]: r.id }) : k.startsWith("a:") ? a5Save({ [k.slice(2)]: r.id }) : k.startsWith("b:") ? createImageBitmap(f).then(bm => brSave({ [k.slice(2)]: r.id, [k.slice(2).replace(/_photo$/, "_ar")]: (bm.width / bm.height).toFixed(3), [k.slice(2).replace(/_photo$/, "_zoom")]: "100" }), () => brSave({ [k.slice(2)]: r.id })) : k.startsWith("p:") ? posterSave({ [k.slice(2)]: r.id }) : introSave({ [k]: r.id })).then(() => toast(L("照片已上传"))).catch(err => toast(L("上传失败：{0}", err?.message || err?.code || err)));
   }
 });
 async function flyPdf(btn) {
