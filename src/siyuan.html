@@ -3452,7 +3452,7 @@ function viewVault() {
       ${x.url ? `<div class="vline"><span class="muted">${L("网址")}</span><a href="${esc(/^https?:\/\//i.test(x.url) ? x.url : "https://" + x.url)}" target="_blank" rel="noopener">${esc(x.url)}</a></div>` : ""}
       ${x.note ? `<div class="vline"><span class="muted">${L("备注")}</span><span>${esc(x.note)}</span></div>` : ""}
       <div class="muted" style="font-size:12px">${esc(L("{0} 更新", fmtTime(x.updatedAt)))}${x.updatedBy ? " · " + esc(x.updatedBy) : ""}</div></div>`; };
-  return `<section class="panel"><div class="row"><h2>${L("账号密码")}</h2><span class="muted">${L("{0} 个", S.vault.length)}</span><span class="spacer"></span><input id="vq" type="search" placeholder="${L("搜索")}" value="${esc(S.vq || "")}" style="max-width:220px"><button class="btn primary" data-vnew>${L("＋ 添加账号")}</button></div>
+  return `<section class="panel"><div class="row"><h2>${L("账号密码")}</h2><span class="muted">${L("{0} 个", S.vault.length)}</span><span class="spacer"></span><input id="vq" type="search" placeholder="${L("搜索")}" value="${esc(S.vq || "")}" style="max-width:220px"><button class="btn primary" data-vaultnew>${L("＋ 添加账号")}</button></div>
     <p class="muted" style="margin:4px 0 12px;font-size:12.5px">🔒 ${L("只有 {0} 能看到这个页面。密码默认隐藏，点“显示”后 30 秒自动隐藏。每天的备份 Excel 里不包含这些密码。", VAULT_IDS.join("、"))}</p>
     ${rows.length ? `<div class="vgrid">${rows.map(card).join("")}</div>` : `<div class="empty">${L(S.vault.length ? "没有符合的账号" : "还没有记录账号。点“＋ 添加账号”开始。")}</div>`}</section>`;
 }
@@ -6544,7 +6544,7 @@ document.addEventListener("click", e => {
   const zn = t.closest("[data-zoomnew]"); if (zn) { const d = S.zoomV === "week" ? 0 : S.zoomD || ((new Date().getDay() + 6) % 7) + 1; zoomForm(null, { account: zn.dataset.zoomnew, days: d ? [d] : [] }); return; }
   const zs = t.closest("[data-zslot]"); if (zs) { const [a, d, st] = zs.dataset.zslot.split("|"), h = +st.slice(0, 2) + 1; zoomForm(null, { account: a, days: [+d], start: st, end: String(h).padStart(2, "0") + ":00" }); return; }
   const zd = t.closest("[data-zday]"); if (zd) { if (zd.dataset.zday === "week") S.zoomV = "week"; else { S.zoomV = "day"; S.zoomD = +zd.dataset.zday; } render(); return; }
-  if (t.closest("[data-vnew]") && canVault()) { vaultForm(); return; }
+  if (t.closest("[data-vaultnew]") && canVault()) { vaultForm(); return; }
   const ve = t.closest("[data-vedit]"); if (ve && canVault()) { vaultForm(S.vault?.find(x => x.id === ve.dataset.vedit)); return; }
   const vc = t.closest("[data-vcopy]"); if (vc && canVault()) { vaultCopy(vc.dataset.vcopy, vc.dataset.k); return; }
   const vs = t.closest("[data-vshow]"); if (vs && canVault()) { const id = vs.dataset.vshow; if (S.vShow.has(id)) S.vShow.delete(id); else { S.vShow.add(id); setTimeout(() => { if (S.vShow.delete(id) && S.tab === "vault") render(); }, 30000); } render(); return; }
